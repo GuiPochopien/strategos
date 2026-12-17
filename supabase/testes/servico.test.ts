@@ -1,0 +1,244 @@
+/**
+ * Testes do servidor (funções em supabase/functions/_shared) contra um Postgres local.
+ * O login do Supabase é trocado por um autenticador falso: o token é o próprio id do usuário.
+ */
+import { assert, assertEquals, assertExists } from "@std/assert";
+import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarHandler } from "../functions/_shared/http.ts";
+import { ErroServico } from "../functions/_shared/erros.ts";
+import { carregarConfig, executarLote, gastarTurnos } from "../functions/_shared/deps.ts";
+
+const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
+const CONFIG = carregarConfig(CONFIG_JSON);
+const H = 3_600_000;
+const T0 = new Date(Date.UTC(2026, 11, 1, 12));
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+
+Deno.test("servidor do jogo (função jogo)", async (t) => {
+  const sql: Sql = await criarBancoDeTeste(4);
+  let agora = new Date(T0.getTime() + 2 * H);
+  const handler = criarHandler({
+    sql,
+    agora: () => agora,
+    autenticar: async (token) => {
+      if (!/^[0-9a-f-]{36}$/.test(token)) throw new ErroServico("nao_autenticado", 401, "token inválido");
+      return await Promise.resolve(token);
+    },
+  });
+  const chamar = async (rota: string, usuario: string | null, corpo?: unknown): Promise<[number, Json]> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (usuario) headers.Authorization = `Bearer ${usuario}`;
+    const r = await handler(
+      new Request(`http://local/jogo/${rota}`, {
+        method: "POST",
+        headers,
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      }),
+    );
+    return [r.status, await r.json()];
+  };
+  const novoUsuario = async (email: string) =>
+    (await sql`insert into auth.users (email) values (${email}) returning id`)[0].id as string;
+  const linhaImperio = async (u: string) => (await sql`select * from imperios where jogador_id = ${u}`)[0];
+  const acoesDe = async (u: string) => await sql`select * from acoes where jogador_id = ${u} order by id`;
+
+  try {
+    const [cfg] = await sql`insert into config_regras (versao, conteudo) values ('v0.3', ${
+      sql.json(CONFIG_JSON)
+    }) returning id`;
+    const [round] = await sql`
+      insert into rounds (nome, config_id, inicio, fim, estado)
+      values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo') returning id`;
+    const ana = await novoUsuario("ana@teste");
+    const bia = await novoUsuario("bia@teste");
+
+    await t.step("sem login, método errado e rota desconhecida", async () => {
+      assertEquals((await chamar("estado", null))[0], 401);
+      assertEquals((await chamar("estado", "lixo"))[0], 401);
+      const r = await handler(new Request("http://local/jogo/estado", { method: "GET" }));
+      assertEquals(r.status, 405);
+      await r.body?.cancel();
+      assertEquals((await chamar("roubar", ana))[0], 404);
+    });
+
+    await t.step("sem império ainda", async () => {
+      const [s, b] = await chamar("estado", ana);
+      assertEquals([s, b.erro], [404, "sem_imperio"]);
+    });
+
+    await t.step("entrar: cria perfil e império com o início do config", async () => {
+      let [s, b] = await chamar("entrar", ana, { nomeImperio: "Cartago Nova", civilizacao: "cartago" });
+      assertEquals([s, b.erro], [400, "pedido_invalido"]); // falta nomeExibicao na primeira vez
+      [s, b] = await chamar("entrar", ana, {
+        nomeExibicao: "Ana",
+        nomeImperio: "Cartago Nova",
+        civilizacao: "cartago",
+      });
+      assertEquals(s, 201);
+      assert(CONFIG.terrenos.includes(b.terreno));
+      const i = await linhaImperio(ana);
+      assertEquals([i.provincias, i.ouro, i.comida, i.turnos, i.moral], [20, 2000, 1500, 36, 75]);
+      assertEquals(i.protegido_ate.getTime(), agora.getTime() + 72 * H);
+      assertEquals((await acoesDe(ana)).map((a) => a.tipo), ["entrar"]);
+
+      [s, b] = await chamar("entrar", ana, { nomeImperio: "Outro", civilizacao: "roma" });
+      assertEquals([s, b.erro], [409, "ja_tem_imperio"]);
+      [s, b] = await chamar("entrar", bia, { nomeExibicao: "ana", nomeImperio: "Tebas", civilizacao: "egito" });
+      assertEquals([s, b.erro], [409, "nome_em_uso"]);
+      [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "CARTAGO NOVA", civilizacao: "egito" });
+      assertEquals([s, b.erro], [409, "nome_em_uso"]);
+      [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "atlantida" });
+      assertEquals([s, b.erro], [400, "civilizacao_desconhecida"]);
+      // nada ficou gravado pelas tentativas recusadas
+      assertEquals((await sql`select count(*)::int as n from jogadores where id = ${bia}`)[0].n, 0);
+      [s] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "esparta" });
+      assertEquals(s, 201);
+      assertEquals((await linhaImperio(bia)).moral, 90);
+    });
+
+    await t.step("estado: turnos pelo relógio e números derivados", async () => {
+      agora = new Date(agora.getTime() + H + 10 * 60_000); // 1h10 depois de entrar
+      const [s, b] = await chamar("estado", ana);
+      assertEquals(s, 200);
+      assertEquals(b.estado.turnos, 39);
+      assertEquals(b.derivados.msAteProximoTurno, 10 * 60_000);
+      assertEquals(b.derivados.capacidadePopulacao, 500);
+      assertEquals(b.derivados.provinciasLivres, 20);
+      assertEquals(Math.round(b.derivados.custoExplorar.ouro * 100) / 100, 128.26);
+      assertEquals(b.derivados.custoConstruir, { ouro: 80, pedra: 10, turnos: 1 });
+      assertEquals(b.exibir.recursos, { ouro: 2000, comida: 1500, pedra: 200, ferro: 200 });
+      // ler o estado não grava nada
+      assertEquals((await linhaImperio(ana)).turnos, 36);
+    });
+
+    await t.step("prévia mostra o custo e não grava", async () => {
+      const [s, b] = await chamar("previa", ana, { acao: "construir", tipo: "mercado", n: 5 });
+      assertEquals(s, 200);
+      assertEquals([b.ok, b.confirmada, b.turnosGastos], [true, false, 5]);
+      assertEquals(b.custo, { ouro: 400, comida: 0, pedra: 50, ferro: 0 });
+      assertEquals((await linhaImperio(ana)).ouro, 2000);
+      assertEquals((await acoesDe(ana)).length, 1);
+    });
+
+    await t.step("ação confirmada: grava o estado calculado pelas regras e registra o histórico", async () => {
+      const pedido = { acao: "construir", tipo: "mercado", n: 5, custo: { ouro: -99999 }, turnos: 999 };
+      const [s, b] = await chamar("acao", ana, pedido);
+      assertEquals([s, b.ok, b.confirmada], [200, true, true]);
+
+      // o mesmo cálculo feito direto pelo pacote de regras, a partir do estado inicial + 39 turnos
+      const i0 = (await acoesDe(ana))[1].estado_antes;
+      assertEquals(i0.estado.turnos, 39);
+      const esperado = executarLote(CONFIG, i0.estado, { horasDesdeEntrada: 1 + 10 / 60, medianaProvincias: 20 }, {
+        acao: "construir",
+        tipo: "mercado",
+        n: 5,
+      });
+      assert(esperado.ok);
+      const i = await linhaImperio(ana);
+      assertEquals(i.ouro, esperado.estado.recursos.ouro);
+      assertEquals(i.populacao, esperado.estado.populacao);
+      assertEquals(i.turnos, 34);
+      assertEquals(i.turnos_calculados_em.getTime(), agora.getTime() - 10 * 60_000); // sobra de 10 min preservada
+      const [{ quantidade }] =
+        await sql`select quantidade from imperio_construcoes where imperio_id = ${i.id} and tipo = 'mercado'`;
+      assertEquals(quantidade, 5);
+
+      const a = (await acoesDe(ana))[1];
+      assertEquals([a.tipo, a.aceita, a.turnos_gastos], ["construir", true, 5]);
+      assertEquals(a.pedido, pedido); // o pedido fica registrado como chegou
+      assertEquals(a.resultado.custo.ouro, 400); // mas o custo é o das regras
+      assertEquals(a.estado_depois.estado.construcoes, { mercado: 5 });
+    });
+
+    await t.step("ação recusada fica no histórico e não muda o estado", async () => {
+      // deixa Ana com pouco ouro (ajuste direto no banco, só para montar o cenário)
+      await sql`update imperios set ouro = 50 where jogador_id = ${ana}`;
+      const n = 3;
+      const antes = await linhaImperio(ana);
+      const [s, b] = await chamar("acao", ana, { acao: "explorar", n });
+      assertEquals([s, b.ok, b.motivo], [200, false, "ouro_insuficiente"]);
+      assertEquals(b.maximoPossivel, 0);
+      const depois = await linhaImperio(ana);
+      assertEquals([depois.ouro, depois.turnos, depois.provincias], [antes.ouro, antes.turnos, antes.provincias]);
+      const a = (await acoesDe(ana)).at(-1)!;
+      assertEquals([a.aceita, a.estado_depois, a.resultado.motivo], [false, null, "ouro_insuficiente"]);
+    });
+
+    await t.step("pedidos malformados são recusados e registrados", async () => {
+      for (
+        const p of [
+          { acao: "governar", n: "5" },
+          { acao: "governar", n: -3 },
+          { acao: "governar", n: 1.5 },
+          { acao: "construir", tipo: "templo", n: 1 },
+          { acao: "atacar", n: 1 },
+          [1, 2],
+        ]
+      ) {
+        const [s, b] = await chamar("acao", ana, p);
+        assertEquals([s, b.ok, b.motivo], [200, false, "pedido_invalido"], JSON.stringify(p));
+      }
+      const r = await handler(
+        new Request("http://local/jogo/acao", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${ana}` },
+          body: "{x",
+        }),
+      );
+      assertEquals(r.status, 400);
+      await r.body?.cancel();
+      const grande = await chamar("acao", ana, { acao: "governar", n: 1, lixo: "x".repeat(5000) });
+      assertEquals(grande[0], 413);
+    });
+
+    await t.step("ação espera a trava do império e enxerga o estado deixado por quem a segurava", async () => {
+      // Uma transação segura a linha da Bia (como faria outra ação ou um ataque) e,
+      // antes de soltar, deixa a Bia com 5 turnos.
+      let travou!: () => void, soltar!: () => void;
+      const travado = new Promise<void>((r) => travou = r);
+      const sinal = new Promise<void>((r) => soltar = r);
+      const outra = sql.begin(async (tx) => {
+        await tx`select id from imperios where jogador_id = ${bia} for update`;
+        travou();
+        await sinal;
+        await tx`update imperios set turnos = 5, turnos_calculados_em = ${agora} where jogador_id = ${bia}`;
+      });
+      await travado;
+
+      let terminou = false;
+      const acao = chamar("acao", bia, { acao: "governar", n: 30 }).finally(() => terminou = true);
+      await new Promise((r) => setTimeout(r, 300));
+      assertEquals(terminou, false, "a ação deveria estar esperando a trava");
+      soltar();
+      await outra;
+
+      const [s, b] = await acao;
+      assertEquals([s, b.ok, b.motivo, b.maximoPossivel], [200, false, "turnos_insuficientes", 5]);
+      assertEquals((await linhaImperio(bia)).turnos, 5);
+    });
+
+    await t.step("governar grava a produção calculada pelas regras", async () => {
+      const inicial = (await acoesDe(bia))[0].estado_depois.estado;
+      const [, b] = await chamar("acao", bia, { acao: "governar", n: 5 });
+      assert(b.ok);
+      const esperado = gastarTurnos(CONFIG, { ...inicial, turnos: 5 }, {
+        horasDesdeEntrada: 1 + 10 / 60,
+        medianaProvincias: 20,
+      }, 5);
+      assertEquals((await linhaImperio(bia)).comida, esperado.recursos.comida);
+      assertEquals((await linhaImperio(bia)).turnos, 0);
+    });
+
+    await t.step("round encerrado não aceita ações", async () => {
+      agora = new Date(T0.getTime() + 15 * 24 * H);
+      const [s, b] = await chamar("acao", ana, { acao: "governar", n: 1 });
+      assertEquals([s, b.erro], [409, "round_encerrado"]);
+    });
+
+    assertExists(round);
+  } finally {
+    await sql.end();
+  }
+});

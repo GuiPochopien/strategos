@@ -1,0 +1,236 @@
+/**
+ * Casos de uso do jogo no servidor: ver o estado, prever e executar ações, entrar no round.
+ *
+ * Cada função recebe a conexão e o id do jogador já autenticado. As regras vêm do
+ * pacote `pacotes/regras` com o config do round; aqui só há leitura, trava e gravação.
+ */
+import {
+  acumularTurnos,
+  capacidadePopulacao,
+  type Config,
+  type Contexto,
+  criarImperio,
+  custoExplorar,
+  executarLote,
+  fatorCiv,
+  msAteProximoTurno,
+  type Pedido,
+  producaoTurno,
+  provinciasLivres,
+  provinciasParaExplorar,
+  type Resultado,
+  type Sql,
+} from "./deps.ts";
+import { ErroServico, pedidoInvalido, roundEncerrado, semImperio, semRoundAtivo } from "./erros.ts";
+import { lerPedidoAcao, lerPedidoEntrar } from "./pedidos.ts";
+import {
+  configPorId,
+  gravarQuantidades,
+  type Imperio,
+  imperioDoJogador,
+  medianaProvincias,
+  registrarAcao,
+  roundAtivo,
+  salvarEstado,
+} from "./repositorio.ts";
+
+const MS_POR_HORA = 3_600_000;
+
+/** Soma os turnos que o relógio rendeu e devolve o contexto do round para as regras. */
+async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Date) {
+  const relogio = acumularTurnos(config, imp.relogio, agora.getTime());
+  const estado = { ...imp.estado, turnos: relogio.turnos };
+  const ctx: Contexto = {
+    horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) / MS_POR_HORA,
+    medianaProvincias: await medianaProvincias(sql, imp.roundId, agora),
+  };
+  return { relogio, estado, ctx };
+}
+
+function arredondarParaBaixo(r: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v)]));
+}
+
+/** Estado do império para a tela, com os números derivados já calculados pelo servidor. */
+export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
+  const imp = await imperioDoJogador(sql, jogadorId, false);
+  if (!imp) throw semImperio();
+  const config = await configPorId(sql, imp.configId);
+  const { relogio, estado, ctx } = await prepararImperio(sql, config, imp, agora);
+  const custoConstruir = {
+    ouro: config.construcoes.custo.ouro * fatorCiv(config, estado.civilizacao, "custo_construcoes"),
+    pedra: config.construcoes.custo.pedra,
+    turnos: config.construcoes.custo.turnos,
+  };
+  return {
+    imperio: { id: imp.id, nome: imp.nome, civilizacao: estado.civilizacao, terreno: estado.terreno },
+    round: { id: imp.roundId, nome: imp.roundNome, fim: imp.roundFim.toISOString() },
+    protegidoAte: imp.protegidoAte.toISOString(),
+    estado,
+    derivados: {
+      provinciasLivres: provinciasLivres(estado),
+      capacidadePopulacao: capacidadePopulacao(config, estado),
+      producaoPorTurno: producaoTurno(config, estado, ctx).liquida,
+      custoConstruir,
+      custoExplorar: {
+        ouro: custoExplorar(config, provinciasParaExplorar(config, estado)),
+        turnos: config.explorar.turnos,
+      },
+      tiposConstrucao: Object.keys(config.construcoes.tipos),
+      turnosMaximo: config.turnos.maximoAcumulado,
+      msAteProximoTurno: msAteProximoTurno(config, relogio, agora.getTime()),
+    },
+    /** Valores inteiros para exibir (recursos e população arredondados para baixo). */
+    exibir: { recursos: arredondarParaBaixo(estado.recursos), populacao: Math.floor(estado.populacao) },
+  };
+}
+
+export type RespostaAcao =
+  & { confirmada: boolean; pedido: Pedido | null }
+  & (Resultado | { ok: false; motivo: "pedido_invalido"; mensagem: string; maximoPossivel: 0 });
+
+/**
+ * Prévia (`confirmar = false`) ou execução (`confirmar = true`) de uma ação em lote.
+ *
+ * A execução roda numa transação com a linha do império travada (FOR UPDATE): duas
+ * ações simultâneas do mesmo império rodam uma depois da outra, cada uma vendo o
+ * estado deixado pela anterior. Toda ação confirmada fica em `acoes`, aceita ou não.
+ */
+export async function acaoEmLote(
+  sql: Sql,
+  jogadorId: string,
+  corpo: unknown,
+  agora: Date,
+  confirmar: boolean,
+): Promise<RespostaAcao> {
+  const executar = async (tx: Sql): Promise<RespostaAcao> => {
+    const imp = await imperioDoJogador(tx, jogadorId, confirmar);
+    if (!imp) throw semImperio();
+    if (agora >= imp.roundFim) throw roundEncerrado();
+    const config = await configPorId(tx, imp.configId);
+    const { relogio, estado, ctx } = await prepararImperio(tx, config, imp, agora);
+
+    let pedido: Pedido | null = null;
+    let resultado: RespostaAcao;
+    try {
+      pedido = lerPedidoAcao(corpo);
+      resultado = { confirmada: confirmar, pedido, ...executarLote(config, estado, ctx, pedido) };
+    } catch (e) {
+      if (!(e instanceof ErroServico) || e.codigo !== "pedido_invalido") throw e;
+      resultado = {
+        confirmada: confirmar,
+        pedido: null,
+        ok: false,
+        motivo: "pedido_invalido",
+        mensagem: e.message,
+        maximoPossivel: 0,
+      };
+    }
+    if (!confirmar) return resultado;
+
+    const antes = { estado, relogio };
+    if (resultado.ok) await salvarEstado(tx, imp.id, resultado.estado, relogio.calculadosEm);
+    await registrarAcao(tx, {
+      roundId: imp.roundId,
+      imperioId: imp.id,
+      jogadorId,
+      configId: imp.configId,
+      tipo: pedido?.acao ?? "invalida",
+      pedido: corpo ?? null,
+      aceita: resultado.ok,
+      resultado: resultado.ok
+        ? { custo: resultado.custo, producao: resultado.producao, turnosGastos: resultado.turnosGastos }
+        : { motivo: resultado.motivo, mensagem: resultado.mensagem, maximoPossivel: resultado.maximoPossivel },
+      turnosGastos: resultado.ok ? resultado.turnosGastos : 0,
+      estadoAntes: antes,
+      estadoDepois: resultado.ok
+        ? { estado: resultado.estado, relogio: { ...relogio, turnos: resultado.estado.turnos } }
+        : null,
+    });
+    return resultado;
+  };
+
+  if (!confirmar) return await executar(sql);
+  return await sql.begin((tx) => executar(tx as unknown as Sql)) as RespostaAcao;
+}
+
+/**
+ * Entra no round ativo: cria o perfil do jogador (na primeira vez) e o império,
+ * com o estado inicial do config do round e terreno sorteado pelo servidor.
+ */
+export async function entrarNoRound(
+  sql: Sql,
+  jogadorId: string,
+  corpo: unknown,
+  agora: Date,
+  sortear: (n: number) => number = (n) => Math.floor(Math.random() * n),
+) {
+  const pedido = lerPedidoEntrar(corpo);
+  return await sql.begin(async (txRaw) => {
+    const tx = txRaw as unknown as Sql;
+    const round = await roundAtivo(tx);
+    if (!round) throw semRoundAtivo();
+    if (agora >= round.fim) throw roundEncerrado();
+    const config = await configPorId(tx, round.config_id);
+
+    const [jogador] = await tx`select id from jogadores where id = ${jogadorId}`;
+    if (!jogador) {
+      if (!pedido.nomeExibicao) throw pedidoInvalido('na primeira entrada, informe "nomeExibicao"');
+      await comNomeUnico(() =>
+        tx`insert into jogadores (id, nome_exibicao) values (${jogadorId}, ${pedido.nomeExibicao})`
+      );
+    }
+    const [existente] = await tx`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
+    if (existente) throw new ErroServico("ja_tem_imperio", 409, "você já tem um império neste round");
+
+    const terreno = config.terrenos[sortear(config.terrenos.length)];
+    const novo = criarImperio(config, {
+      civilizacao: pedido.civilizacao,
+      terreno,
+      horasDesdeInicioRound: (agora.getTime() - round.inicio.getTime()) / MS_POR_HORA,
+    });
+    if (!novo.ok) throw new ErroServico(novo.motivo, novo.motivo === "entrada_encerrada" ? 409 : 400, novo.mensagem);
+    const e = novo.estado;
+
+    const [imp] = await comNomeUnico(() =>
+      tx`
+      insert into imperios (round_id, jogador_id, nome, civilizacao, terreno, provincias, provincias_max,
+                            ouro, comida, pedra, ferro, populacao, moral, prestigio, elo, turnos,
+                            turnos_calculados_em, entrada_em, protegido_ate, bonus_tardio)
+      values (${round.id}, ${jogadorId}, ${pedido.nomeImperio}, ${e.civilizacao}, ${e.terreno}, ${e.provincias},
+              ${e.provinciasMax}, ${e.recursos.ouro}, ${e.recursos.comida}, ${e.recursos.pedra}, ${e.recursos.ferro},
+              ${e.populacao}, ${e.moral}, ${e.prestigio}, ${novo.elo}, ${e.turnos}, ${agora}, ${agora},
+              ${new Date(agora.getTime() + novo.protecaoHoras * MS_POR_HORA)}, ${e.bonusTardio})
+      returning id::text`
+    );
+    await gravarQuantidades(tx, "imperio_construcoes", imp.id, e.construcoes);
+    await gravarQuantidades(tx, "imperio_tropas", imp.id, e.tropas);
+    await registrarAcao(tx, {
+      roundId: round.id,
+      imperioId: imp.id,
+      jogadorId,
+      configId: round.config_id,
+      tipo: "entrar",
+      pedido: corpo,
+      aceita: true,
+      resultado: { diasPassados: novo.diasPassados },
+      turnosGastos: 0,
+      estadoAntes: {},
+      estadoDepois: { estado: e, relogio: { turnos: e.turnos, calculadosEm: agora.getTime() } },
+    });
+    return { imperioId: imp.id, terreno };
+  });
+}
+
+/** Converte violação de nome único em erro claro para o app. */
+async function comNomeUnico<T>(f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
+  } catch (e) {
+    const err = e as { code?: string; constraint_name?: string };
+    if (err.code === "23505" && /nome/.test(err.constraint_name ?? "")) {
+      throw new ErroServico("nome_em_uso", 409, "esse nome já está em uso");
+    }
+    throw e;
+  }
+}

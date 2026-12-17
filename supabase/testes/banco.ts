@@ -11,7 +11,7 @@ const NOME_BANCO = "strategos_teste";
 
 export type Sql = ReturnType<typeof postgres>;
 
-export async function criarBancoDeTeste(): Promise<Sql> {
+export async function criarBancoDeTeste(conexoes = 1): Promise<Sql> {
   const admin = postgres(URL_ADMIN, { max: 1, onnotice: () => {} });
   await admin.unsafe(`drop database if exists ${NOME_BANCO} with (force)`);
   await admin.unsafe(`create database ${NOME_BANCO}`);
@@ -19,7 +19,7 @@ export async function criarBancoDeTeste(): Promise<Sql> {
 
   const url = new URL(URL_ADMIN);
   url.pathname = `/${NOME_BANCO}`;
-  const sql = postgres(url.toString(), { max: 1, onnotice: () => {} });
+  const sql = postgres(url.toString(), { max: conexoes, onnotice: () => {} });
 
   await sql.unsafe(Deno.readTextFileSync(new URL("./stub_supabase.sql", import.meta.url)));
   const pasta = new URL("../migrations/", import.meta.url);

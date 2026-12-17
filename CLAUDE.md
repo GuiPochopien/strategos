@@ -24,9 +24,11 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 ```
 game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
-ferramentas/            gerar_referencia.py: roda o simulador e grava os valores esperados dos testes
+ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts (admin)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
-supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (migrações num Postgres local); functions/ a fazer
+supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
+  functions/jogo/       Edge Function única com rotas /estado, /previa, /acao, /entrar
+  functions/_shared/    deps.ts (único ponto de imports externos), http, servico, repositorio, pedidos
 app/                    (a fazer) Flutter
 ```
 
@@ -52,7 +54,16 @@ python3 -I -B ferramentas/gerar_referencia.py
 # Cria o banco strategos_teste do zero, aplica testes/stub_supabase.sql (papéis e auth.uid()) e as migrações.
 cd supabase/testes && deno task test     # DATABASE_URL muda a conexão
 npx supabase migration new <nome>        # nova migração
+
+# Criar round (admin), a partir da raiz, com a conexão direta do projeto:
+DATABASE_URL=... deno run --allow-net --allow-env --allow-read=game_config.json \
+  ferramentas/criar_round.ts --nome "Alfa 1" --alfa --ativar
 ```
+
+Servidor: toda escrita passa por `acaoEmLote`/`entrarNoRound` (servico.ts) numa transação; a linha do
+império é travada com FOR UPDATE antes de ler. O app manda só a intenção ({acao, tipo, n}); qualquer
+outro campo é ignorado (mas o pedido fica no histórico como chegou). Ler o estado não grava nada: os
+turnos pelo relógio só são gravados quando uma ação é confirmada.
 
 Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Functions com conexão direta.
 `acoes`, `batalhas` e `config_regras` são só de inclusão (gatilho recusa UPDATE/DELETE).
@@ -82,5 +93,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: pacote de regras com config validado, turnos pelo relógio, economia e ações em lote
   (governar, construir, explorar) com prévia, conferidos com o simulador.
 - Feito: migração do modelo de dados com RLS, testada num Postgres 16 local.
-- Próximo: fase 1 (login, Edge Functions usando o pacote; app Flutter com login e tela do império). Verificar se uma Edge Function publicada consegue
+- Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
+  testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
+- Próximo: app Flutter com login e tela do império; publicar no Supabase (confirmar o import de
+  `pacotes/regras` em `_shared/deps.ts`). Verificar se uma Edge Function publicada consegue
   importar `pacotes/regras` direto; senão, copiar para `supabase/functions/_shared/` antes de publicar.
