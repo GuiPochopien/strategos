@@ -33,7 +33,7 @@ Deno.test(`sequências de ações iguais ao simulador (${REF.sequencias.length} 
 
 // Império inicial do simulador (Roma em planície), para os testes de lote.
 const BASE: EstadoImperio = REF.sequencias.find((s) => s.estado.civilizacao === "roma")!.estado;
-const CTX: Contexto = { horasDesdeEntrada: 10, medianaProvincias: 20 };
+const CTX: Contexto = { horasDesdeEntrada: 10, medianaProvincias: 20, diaDoRound: 0 };
 
 Deno.test("construir em lote: custo total = N × custo unitário com bônus da civilização", () => {
   const r = ok(executarLote(c, BASE, CTX, { acao: "construir", tipo: "mercado", n: 5 }));

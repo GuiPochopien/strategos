@@ -42,6 +42,10 @@ function imperio(civilizacao: string, provincias: number, casas: number): Estado
     tropas: {},
     turnos: 0,
     bonusTardio: false,
+    muralha: 0,
+    desgasteDia: 0,
+    diaAcaoMilitar: null,
+    exercicios: null,
   };
 }
 
@@ -95,7 +99,7 @@ Deno.test("gastar turnos não altera o estado original", () => {
 Deno.test("gastar mais turnos do que tem é recusado", () => {
   const e = { ...imperio("roma", 20, 0), turnos: 2 };
   assertThrows(
-    () => gastarTurnos(c, e, { horasDesdeEntrada: 0, medianaProvincias: 20 }, 3),
+    () => gastarTurnos(c, e, { horasDesdeEntrada: 0, medianaProvincias: 20, diaDoRound: 0 }, 3),
     Error,
     "turnos insuficientes",
   );

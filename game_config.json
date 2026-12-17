@@ -41,7 +41,7 @@
   "acoes_turnos": { "governar": 1, "construir": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1, "espionar": 1, "sabotar": 2, "atacar": 3, "enviar_recursos": 1 },
   "acoes_em_lote": true,
   "muralha": { "custo_pedra_por_nivel": 50, "nivel_maximo": 20, "bonus_por_nivel": 0.02, "perde_1_nivel_a_cada_horas": 48 },
-  "exercicio_militar": { "ouro_por_soldado": 0.1, "moral": 3 },
+  "exercicio_militar": { "ouro_por_soldado": 0.1, "moral": 3, "por_dia": 1, "_nota_por_dia": "dia do round (24 h desde o início); como no simulador" },
   "tropas": {
     "limite_exercito_fracao_populacao": 0.40,
     "treino_max_fracao_populacao_por_turno": 0.10,

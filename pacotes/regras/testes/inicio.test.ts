@@ -20,6 +20,10 @@ Deno.test("império novo no primeiro dia usa o início do config", () => {
     tropas: {},
     turnos: 36,
     bonusTardio: false,
+    muralha: 0,
+    desgasteDia: 1, // entrou 5 h depois do início: o desgaste do dia 0 não vale para ele
+    diaAcaoMilitar: null,
+    exercicios: null,
   });
   assertEquals(r.elo, 1200);
   assertEquals(r.protecaoHoras, 72);

@@ -24,9 +24,16 @@ export interface ConfigConstrucao {
   bonusTerreno: Record<string, number>;
   /** Capacidade de população que cada unidade acrescenta. */
   capacidadePopulacao: number;
+  /** Desconto no ouro das tropas para quem tem ao menos uma unidade (quartel). */
+  descontoTropas: number;
 }
 
+/** Tipo de tropa que não conta como soldado (fora do limite do exército e do exercício). */
+export const TIPO_ESPIAO = "espioes";
+
 export interface ConfigTropa {
+  /** Custo de treinar uma unidade, antes do fator da civilização e do quartel. */
+  custo: Partial<Recursos>;
   manutOuro: number;
   manutComida: number;
   ataque: number;
@@ -71,6 +78,22 @@ export interface Config {
   explorar: { turnos: number; base: number; a: number; b: number; usaMaiorTamanho: boolean };
   acoesTurnos: Record<string, number>;
   tropas: Record<string, ConfigTropa>;
+  treino: {
+    /** Soldados (sem espiões) podem ser no máximo esta fração da população. */
+    limiteExercitoFracaoPopulacao: number;
+    /** Cada lote de turnos de treino forma no máximo esta fração da população. */
+    maxFracaoPopulacaoPorTurno: number;
+  };
+  muralha: { custoPedraPorNivel: number; nivelMaximo: number; bonusPorNivel: number };
+  exercicio: { ouroPorSoldado: number; moral: number; porDia: number };
+  /** Aplicado a cada virada de dia do round (24 h desde o início). */
+  desgaste: {
+    /** Fração do prestígio perdida por dia (negativa: -0.03 = cai 3%). */
+    prestigioPorDia: number;
+    /** A muralha perde 1 nível a cada `muralhaACadaDias` dias. */
+    muralhaACadaDias: number;
+    moralPorDiaSemAcaoMilitar: number;
+  };
   prestigio: { explorar: number; construir: number };
   riquezaPesos: Recursos;
   inicio: {
@@ -175,6 +198,7 @@ export function carregarConfig(json: unknown): Config {
       producao: recursosParciais(json, base),
       bonusTerreno,
       capacidadePopulacao: "capacidade_populacao" in c ? num(json, `${base}.capacidade_populacao`) : 0,
+      descontoTropas: "desconto_tropas" in c ? num(json, `${base}.desconto_tropas`) : 0,
     };
   }
 
@@ -182,7 +206,10 @@ export function carregarConfig(json: unknown): Config {
   for (const tipo of Object.keys(obj(json, "tropas.tipos"))) {
     const base = `tropas.tipos.${tipo}`;
     const t = obj(json, base);
+    const custo = recursosParciais(json, base);
+    exigir(Object.keys(custo).length > 0, base, "sem custo de treino (ouro, ferro ou pedra)");
     tropas[tipo] = {
+      custo,
       manutOuro: num(json, `${base}.manut_ouro`),
       manutComida: num(json, `${base}.manut_comida`),
       ataque: "ataque" in t ? num(json, `${base}.ataque`) : 0,
@@ -258,6 +285,25 @@ export function carregarConfig(json: unknown): Config {
     },
     acoesTurnos,
     tropas,
+    treino: {
+      limiteExercitoFracaoPopulacao: num(json, "tropas.limite_exercito_fracao_populacao"),
+      maxFracaoPopulacaoPorTurno: num(json, "tropas.treino_max_fracao_populacao_por_turno"),
+    },
+    muralha: {
+      custoPedraPorNivel: num(json, "muralha.custo_pedra_por_nivel"),
+      nivelMaximo: num(json, "muralha.nivel_maximo"),
+      bonusPorNivel: num(json, "muralha.bonus_por_nivel"),
+    },
+    exercicio: {
+      ouroPorSoldado: num(json, "exercicio_militar.ouro_por_soldado"),
+      moral: num(json, "exercicio_militar.moral"),
+      porDia: num(json, "exercicio_militar.por_dia"),
+    },
+    desgaste: {
+      prestigioPorDia: num(json, "desgaste.prestigio_por_dia"),
+      muralhaACadaDias: num(json, "muralha.perde_1_nivel_a_cada_horas") / 24,
+      moralPorDiaSemAcaoMilitar: num(json, "desgaste.moral_por_dia_sem_acao_militar"),
+    },
     prestigio: {
       explorar: num(json, "prestigio.explorar"),
       construir: num(json, "prestigio.construir"),
@@ -327,7 +373,29 @@ export function carregarConfig(json: unknown): Config {
   exigir(config.turnos.porHora > 0, "turnos.por_hora", "deveria ser maior que zero");
   exigir(config.eficiencia.divisor > 0, "eficiencia.divisor", "deveria ser maior que zero");
   exigir(config.moral.minimo <= config.moral.maximo, "moral", "minimo maior que maximo");
-  exigir("espioes" in tropas, "tropas.tipos.espioes", "campo ausente");
+  exigir(TIPO_ESPIAO in tropas, `tropas.tipos.${TIPO_ESPIAO}`, "campo ausente");
+  for (const acao of ["treinar", "reforcar_muralha", "exercicio"]) {
+    exigir((acoesTurnos[acao] ?? 0) > 0, `acoes_turnos.${acao}`, "deveria ser maior que zero");
+  }
+  exigir(
+    config.treino.maxFracaoPopulacaoPorTurno > 0,
+    "tropas.treino_max_fracao_populacao_por_turno",
+    "deveria ser maior que zero",
+  );
+  exigir(
+    Number.isInteger(config.exercicio.porDia) && config.exercicio.porDia >= 1,
+    "exercicio_militar.por_dia",
+    "deveria ser um inteiro ≥ 1",
+  );
+  // O desgaste roda nas viradas de dia; "perde 1 nível a cada N horas" precisa cair numa virada
+  // e concordar com "muralha_niveis_por_48h".
+  const dias = config.desgaste.muralhaACadaDias;
+  exigir(Number.isInteger(dias) && dias >= 1, "muralha.perde_1_nivel_a_cada_horas", "deveria ser múltiplo de 24");
+  exigir(
+    num(json, "desgaste.muralha_niveis_por_48h") === -48 / (dias * 24),
+    "desgaste.muralha_niveis_por_48h",
+    "difere de muralha.perde_1_nivel_a_cada_horas",
+  );
 
   return config;
 }

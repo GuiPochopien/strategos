@@ -15,13 +15,25 @@ export interface Referencia {
     contexto: Contexto;
     passos: { acao: string; tipo: string | null; n: number; esperado: EstadoImperio }[];
   }[];
+  militar: {
+    estado: EstadoImperio;
+    medianaProvincias: number;
+    passos: {
+      dia: number;
+      horas: number;
+      acao: string;
+      tipo: string | null;
+      n: number | null;
+      esperado: EstadoImperio;
+    }[];
+  }[];
 }
 
 export const REF = lerJson("pacotes/regras/testes/referencia/economia.json") as Referencia;
 
 /** Confere todos os campos numéricos e os demais campos de um estado. */
 export function conferirEstado(real: EstadoImperio, esperado: EstadoImperio, rotulo: string): void {
-  for (const k of ["provincias", "provinciasMax", "populacao", "moral", "prestigio", "turnos"] as const) {
+  for (const k of ["provincias", "provinciasMax", "populacao", "moral", "prestigio", "turnos", "muralha"] as const) {
     quase(real[k], esperado[k], `${rotulo} ${k}`);
   }
   for (const [k, v] of Object.entries(esperado.recursos)) {
@@ -30,6 +42,9 @@ export function conferirEstado(real: EstadoImperio, esperado: EstadoImperio, rot
   for (const [k, v] of Object.entries(esperado.construcoes)) quase(real.construcoes[k] ?? 0, v, `${rotulo} ${k}`);
   for (const [k, v] of Object.entries(esperado.tropas)) quase(real.tropas[k] ?? 0, v, `${rotulo} ${k}`);
   if (real.bonusTardio !== esperado.bonusTardio) throw new Error(`${rotulo} bonusTardio`);
+  if (real.desgasteDia !== esperado.desgasteDia) throw new Error(`${rotulo} desgasteDia`);
+  if (real.diaAcaoMilitar !== esperado.diaAcaoMilitar) throw new Error(`${rotulo} diaAcaoMilitar`);
+  if (JSON.stringify(real.exercicios) !== JSON.stringify(esperado.exercicios)) throw new Error(`${rotulo} exercicios`);
   if (real.civilizacao !== esperado.civilizacao || real.terreno !== esperado.terreno) {
     throw new Error(`${rotulo} civ/terreno`);
   }

@@ -8,9 +8,11 @@ Uso (a partir da raiz do repositorio):
     python3 -I ferramentas/gerar_referencia.py
 """
 import json
+import math
 import os
 import random
 import sys
+import types
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RAIZ, 'simulador'))
@@ -40,7 +42,10 @@ def estado(i):
     return dict(civilizacao=CIV[i.civ], terreno=i.terreno, provincias=i.P, provinciasMax=max(i.Pmax, i.P),
                 recursos=dict(ouro=i.ouro, comida=i.comida, pedra=i.pedra, ferro=i.ferro),
                 populacao=i.pop, moral=i.moral, prestigio=i.prest,
-                construcoes=dict(i.b), tropas=tropas, turnos=i.turnos, bonusTardio=i.boost)
+                construcoes=dict(i.b), tropas=tropas, turnos=i.turnos, bonusTardio=i.boost,
+                muralha=i.muralha, desgasteDia=getattr(i, 'desgaste_dia', 0),
+                diaAcaoMilitar=None if i.acao_mil_dia < 0 else i.acao_mil_dia,
+                exercicios=getattr(i, 'exercicios', None))
 
 
 def aleatorio(civ):
@@ -65,7 +70,8 @@ def aleatorio(civ):
 
 def contexto():
     """Horas desde a entrada e mediana de provincias do round."""
-    return dict(horasDesdeEntrada=rng.choice([5.0, 71.5, 72.0, 300.0]), medianaProvincias=rng.choice([20, 100, 400, 2000]))
+    horas = rng.choice([5.0, 71.5, 72.0, 300.0])
+    return dict(horasDesdeEntrada=horas, medianaProvincias=rng.choice([20, 100, 400, 2000]), diaDoRound=int(horas // 24))
 
 
 def construir(i, k, hora, med):
@@ -83,8 +89,38 @@ def explorar(i, hora, med):
     i.gastar_turnos(2, hora, med)
 
 
+def treinar(i, t, n, hora, med):
+    # copiado de Mundo.treinar (simround.py), com a mistura de um tipo so
+    custo_m = S.CUSTO[t][0] * i.c.get('custo_tropa', 1)
+    fer_m = S.CUSTO[t][1]
+    lotes = max(1, math.ceil(n / max(1, i.pop * 0.1)))
+    i.tropas[t] += n
+    i.ouro -= n * custo_m; i.ferro -= n * fer_m
+    i.gastar_turnos(lotes, hora, med)
+
+
+def reforcar_muralha(i, hora, med):
+    # copiado do bloco "muralha" de Mundo.sessao (simround.py)
+    i.pedra -= 50 * (i.muralha + 1); i.muralha += 1; i.gastar_turnos(1, hora, med)
+
+
+def exercicio(i, hora, med):
+    # copiado do bloco "exercicio" de Mundo.sessao (simround.py)
+    d = int(hora // 24)
+    i.ouro -= .1 * i.soldados(); i.moral = min(100, i.moral + 3); i.acao_mil_dia = d; i.gastar_turnos(1, hora, med)
+    i.exercicios = dict(dia=d, quantidade=1)
+
+
+def desgaste(i, ate_dia):
+    # o proprio Mundo.desgaste_diario do simulador, para um imperio so
+    mundo = types.SimpleNamespace(imps=[i])
+    for d in range(getattr(i, 'desgaste_dia', 0), ate_dia):
+        S.Mundo.desgaste_diario(mundo, d)
+    i.desgaste_dia = ate_dia
+
+
 ref = {'_gerado_por': 'ferramentas/gerar_referencia.py', 'explorar': [], 'eficiencia': [], 'capacidade': [],
-       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': []}
+       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': [], 'militar': []}
 
 for P in (1, 20, 21, 50, 100, 300, 700, 1500, 5000):
     ref['explorar'].append(dict(provinciasMax=P, custo=S.custo_exp(P)))
@@ -128,7 +164,7 @@ ROTEIRO = [('construir', 'mercado', 5), ('construir', 'fazenda', 3), ('explorar'
 for civ in S.CIVS:
     for terreno in ('planicie', 'montanha'):
         i = novo(civ, terreno)
-        ctx = dict(horasDesdeEntrada=10.0, medianaProvincias=20)
+        ctx = dict(horasDesdeEntrada=10.0, medianaProvincias=20, diaDoRound=0)
         hora = i.entrada + ctx['horasDesdeEntrada']
         caso = dict(estado=estado(i), contexto=ctx, passos=[])
         for acao, tipo, n in ROTEIRO:
@@ -138,6 +174,30 @@ for civ in S.CIVS:
                 else: i.gastar_turnos(1, hora, ctx['medianaProvincias'])
             caso['passos'].append(dict(acao=acao, tipo=tipo, n=n, esperado=estado(i)))
         ref['sequencias'].append(caso)
+
+# Acoes militares e desgaste, dia a dia, a partir do imperio inicial com recursos de sobra.
+ROTEIRO_MILITAR = [  # (dia, acao, tipo, n)
+    (0, 'treinar', 'inf', 40), (0, 'treinar', 'cav', 15), (0, 'reforcar_muralha', None, 3), (0, 'exercicio', None, 1),
+    (1, 'desgaste', None, None), (1, 'governar', None, 5), (1, 'treinar', 'arq', 60),
+    (4, 'desgaste', None, None), (4, 'reforcar_muralha', None, 2), (4, 'exercicio', None, 1),
+    (9, 'desgaste', None, None), (9, 'treinar', 'lan', 10),
+]
+for civ in S.CIVS:
+    for terreno in ('planicie', 'colina'):
+        i = novo(civ, terreno)
+        i.ouro, i.pedra, i.ferro, i.comida, i.turnos = 30000., 3000., 3000., 5000., 108
+        i.prest = 150.
+        caso = dict(estado=estado(i), medianaProvincias=20, passos=[])
+        for dia, acao, t, n in ROTEIRO_MILITAR:
+            hora = dia * 24 + 10.0
+            if acao == 'desgaste': desgaste(i, dia)
+            elif acao == 'treinar': treinar(i, t, n, hora, 20)
+            elif acao == 'reforcar_muralha':
+                for _ in range(n): reforcar_muralha(i, hora, 20)
+            elif acao == 'exercicio': exercicio(i, hora, 20)
+            else: i.gastar_turnos(n, hora, 20)
+            caso['passos'].append(dict(dia=dia, horas=hora, acao=acao, tipo=TROPA.get(t), n=n, esperado=estado(i)))
+        ref['militar'].append(caso)
 
 destino = os.path.join(RAIZ, 'pacotes', 'regras', 'testes', 'referencia', 'economia.json')
 os.makedirs(os.path.dirname(destino), exist_ok=True)

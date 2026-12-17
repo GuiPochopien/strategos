@@ -18,6 +18,17 @@ export interface EstadoImperio {
   turnos: number;
   /** Bônus de produção de quem entrou tarde no round; desliga de vez ao alcançar a mediana. */
   bonusTardio: boolean;
+  /** Nível da muralha. */
+  muralha: number;
+  /**
+   * Próximo dia do round cujo desgaste ainda não foi aplicado. Os dias contam a partir
+   * de 0, de 24 em 24 h desde o início do round; o desgaste do dia d roda quando ele acaba.
+   */
+  desgasteDia: number;
+  /** Último dia do round com ação militar (exercício; depois, ataques), ou null. */
+  diaAcaoMilitar: number | null;
+  /** Exercícios feitos no dia `exerciciosDia` (o limite por dia vem do config). */
+  exercicios: { dia: number; quantidade: number } | null;
 }
 
 /** Dados do round que a regra precisa, além do próprio império. */
@@ -26,8 +37,21 @@ export interface Contexto {
   horasDesdeEntrada: number;
   /** Mediana de províncias dos impérios ativos no round. */
   medianaProvincias: number;
+  /** Dia atual do round (0 no primeiro dia). */
+  diaDoRound: number;
+}
+
+/** Dia do round (0 no primeiro dia) para um instante dado em horas desde o início. */
+export function diaDoRound(horasDesdeInicioRound: number): number {
+  return Math.floor(horasDesdeInicioRound / 24);
 }
 
 export function clonar(e: EstadoImperio): EstadoImperio {
-  return { ...e, recursos: { ...e.recursos }, construcoes: { ...e.construcoes }, tropas: { ...e.tropas } };
+  return {
+    ...e,
+    recursos: { ...e.recursos },
+    construcoes: { ...e.construcoes },
+    tropas: { ...e.tropas },
+    exercicios: e.exercicios && { ...e.exercicios },
+  };
 }

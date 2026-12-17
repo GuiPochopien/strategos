@@ -4,7 +4,7 @@
  * dia passado desde o início do round, bônus de produção, dia limite para entrar).
  */
 import { civ, type Config } from "./config.ts";
-import type { EstadoImperio } from "./estado.ts";
+import { diaDoRound, type EstadoImperio } from "./estado.ts";
 
 export interface PedidoNovoImperio {
   civilizacao: string;
@@ -28,7 +28,7 @@ export function criarImperio(config: Config, pedido: PedidoNovoImperio): Resulta
   if (!config.terrenos.includes(pedido.terreno)) {
     return { ok: false, motivo: "terreno_desconhecido", mensagem: `terreno desconhecido: ${pedido.terreno}` };
   }
-  const dias = Math.max(0, Math.floor(pedido.horasDesdeInicioRound / 24));
+  const dias = Math.max(0, diaDoRound(pedido.horasDesdeInicioRound));
   const tardia = config.entradaTardia;
   if (dias > tardia.diaLimite) {
     return { ok: false, motivo: "entrada_encerrada", mensagem: `só é possível entrar até o dia ${tardia.diaLimite}` };
@@ -54,6 +54,11 @@ export function criarImperio(config: Config, pedido: PedidoNovoImperio): Resulta
       ? Math.min(tardia.turnosMax, config.turnos.iniciais + tardia.turnosPorDia * dias)
       : config.turnos.iniciais,
     bonusTardio: dias > 0,
+    muralha: 0,
+    // Como no simulador: o desgaste de um dia só vale para quem já estava no round quando ele começou.
+    desgasteDia: Math.max(0, Math.ceil(pedido.horasDesdeInicioRound / 24)),
+    diaAcaoMilitar: null,
+    exercicios: null,
   };
   return { ok: true, estado, elo: config.eloInicial, protecaoHoras: ini.protecaoHoras, diasPassados: dias };
 }
