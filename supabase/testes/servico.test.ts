@@ -155,7 +155,11 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       // o mesmo cálculo feito direto pelo pacote de regras, a partir do estado inicial + 39 turnos
       const i0 = (await acoesDe(ana))[1].estado_antes;
       assertEquals(i0.estado.turnos, 39);
-      const esperado = executarLote(CONFIG, i0.estado, { horasDesdeEntrada: 1 + 10 / 60, medianaProvincias: 20 }, {
+      const esperado = executarLote(CONFIG, i0.estado, {
+        horasDesdeEntrada: 1 + 10 / 60,
+        medianaProvincias: 20,
+        diaDoRound: 0,
+      }, {
         acao: "construir",
         tipo: "mercado",
         n: 5,
@@ -251,9 +255,57 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const esperado = gastarTurnos(CONFIG, { ...inicial, turnos: 5 }, {
         horasDesdeEntrada: 1 + 10 / 60,
         medianaProvincias: 20,
+        diaDoRound: 0,
       }, 5);
       assertEquals((await linhaImperio(bia)).comida, esperado.recursos.comida);
       assertEquals((await linhaImperio(bia)).turnos, 0);
+    });
+
+    await t.step("fase 2: treinar, exercício, muralha e desgaste pelo relógio", async () => {
+      // Ana entrou 2 h depois do início: o desgaste do dia 0 não vale para ela.
+      let i = await linhaImperio(ana);
+      assertEquals(i.desgaste_dia, 1);
+      await sql`update imperios set ouro = 5000, pedra = 1000, ferro = 1000, prestigio = 100 where id = ${i.id}`;
+
+      agora = new Date(T0.getTime() + 2 * 24 * H + 5 * H); // dia 2 do round
+      let [, b] = await chamar("estado", ana);
+      // o dia 1 acabou: prestígio −3% na leitura, mas nada é gravado ainda
+      assertEquals(b.estado.desgasteDia, 2);
+      assertEquals(b.estado.prestigio, 100 * (1 + CONFIG.desgaste.prestigioPorDia));
+      assertEquals((await linhaImperio(ana)).desgaste_dia, 1);
+      const m = b.derivados.militar;
+      assertEquals(m.custoTreino.infantaria, { ouro: 30 * 1.1, comida: 0, pedra: 0, ferro: 5 }); // Cartago
+      assertEquals([m.muralha.maximo, m.muralha.custoProximo.pedra, m.exercicio.restantesHoje], [20, 50, 1]);
+
+      [, b] = await chamar("acao", ana, { acao: "treinar", tipo: "infantaria", n: 10 });
+      assert(b.ok, b.mensagem);
+      i = await linhaImperio(ana);
+      assertEquals(i.desgaste_dia, 2); // gravado junto com a ação
+      const tropas =
+        await sql`select quantidade from imperio_tropas where imperio_id = ${i.id} and tipo = 'infantaria'`;
+      assertEquals(tropas[0].quantidade, 10);
+
+      [, b] = await chamar("acao", ana, { acao: "exercicio", n: 1 });
+      assert(b.ok, b.mensagem);
+      [, b] = await chamar("acao", ana, { acao: "exercicio", n: 1 });
+      assertEquals([b.ok, b.motivo], [false, "limite_diario"]);
+      i = await linhaImperio(ana);
+      assertEquals([i.dia_acao_militar, i.exercicios_dia, i.exercicios_quantidade], [2, 2, 1]);
+
+      [, b] = await chamar("acao", ana, { acao: "reforcar_muralha", n: 2 });
+      assertEquals([b.ok, b.custo.pedra], [true, 50 + 100]);
+      assertEquals((await linhaImperio(ana)).muralha, 2);
+
+      [, b] = await chamar("acao", ana, { acao: "treinar", tipo: "dragoes", n: 1 });
+      assertEquals([b.ok, b.motivo], [false, "pedido_invalido"]);
+
+      agora = new Date(T0.getTime() + 4 * 24 * H + 1 * H); // dia 4: o dia 3 (ímpar) tira um nível
+      [, b] = await chamar("estado", ana);
+      assertEquals([b.estado.muralha, b.estado.desgasteDia, b.derivados.militar.exercicio.restantesHoje], [1, 4, 1]);
+      [, b] = await chamar("acao", ana, { acao: "exercicio", n: 1 });
+      assert(b.ok, b.mensagem);
+      i = await linhaImperio(ana);
+      assertEquals([i.muralha, i.desgaste_dia, i.exercicios_dia], [1, 4, 4]);
     });
 
     await t.step("round encerrado não aceita ações", async () => {

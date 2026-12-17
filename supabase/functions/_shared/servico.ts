@@ -6,29 +6,33 @@
  */
 import {
   acumularTurnos,
+  aplicarDesgaste,
   capacidadePopulacao,
   type Config,
   type Contexto,
   criarImperio,
+  custoExercicio,
   custoExplorar,
+  custoMuralha,
+  custoTreino,
+  diaDoRound,
   executarLote,
+  exerciciosRestantes,
   fatorCiv,
+  limiteExercito,
   msAteProximoTurno,
+  muralhaMaxima,
   type Pedido,
   producaoTurno,
   provinciasLivres,
   provinciasParaExplorar,
   type Resultado,
   riquezaBruta,
+  soldados,
   type Sql,
+  treinoPorLote,
 } from "./deps.ts";
-import {
-  ErroServico,
-  pedidoInvalido,
-  roundEncerrado,
-  semImperio,
-  semRoundAtivo,
-} from "./erros.ts";
+import { ErroServico, pedidoInvalido, roundEncerrado, semImperio, semRoundAtivo } from "./erros.ts";
 import { lerPedidoAcao, lerPedidoEntrar } from "./pedidos.ts";
 import {
   configPorId,
@@ -43,29 +47,21 @@ import {
 
 const MS_POR_HORA = 3_600_000;
 
-/** Soma os turnos que o relógio rendeu e devolve o contexto do round para as regras. */
-async function prepararImperio(
-  sql: Sql,
-  config: Config,
-  imp: Imperio,
-  agora: Date,
-) {
+/** Soma os turnos que o relógio rendeu, aplica o desgaste e devolve o contexto do round para as regras. */
+async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Date) {
   const relogio = acumularTurnos(config, imp.relogio, agora.getTime());
-  const estado = { ...imp.estado, turnos: relogio.turnos };
   const ctx: Contexto = {
-    horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) /
-      MS_POR_HORA,
+    horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) / MS_POR_HORA,
     medianaProvincias: await medianaProvincias(sql, imp.roundId, agora),
+    diaDoRound: diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA),
   };
+  // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
+  const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
   return { relogio, estado, ctx };
 }
 
-function arredondarParaBaixo(
-  r: Record<string, number>,
-): Record<string, number> {
-  return Object.fromEntries(
-    Object.entries(r).map(([k, v]) => [k, Math.floor(v)]),
-  );
+function arredondarParaBaixo(r: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v)]));
 }
 
 /**
@@ -76,24 +72,14 @@ export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
   const round = await roundAtivo(sql);
   if (!round) throw semRoundAtivo();
   const config = await configPorId(sql, round.config_id);
-  const [jogador] =
-    await sql`select nome_exibicao from jogadores where id = ${jogadorId}`;
-  const [imp] =
-    await sql`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
-  const dias = Math.floor(
-    (agora.getTime() - round.inicio.getTime()) / (24 * MS_POR_HORA),
-  );
+  const [jogador] = await sql`select nome_exibicao from jogadores where id = ${jogadorId}`;
+  const [imp] = await sql`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
+  const dias = Math.floor((agora.getTime() - round.inicio.getTime()) / (24 * MS_POR_HORA));
   return {
-    round: {
-      id: round.id,
-      nome: round.nome,
-      inicio: round.inicio.toISOString(),
-      fim: round.fim.toISOString(),
-    },
+    round: { id: round.id, nome: round.nome, inicio: round.inicio.toISOString(), fim: round.fim.toISOString() },
     jogador: jogador ? { nomeExibicao: jogador.nome_exibicao as string } : null,
     temImperio: Boolean(imp),
-    podeEntrar: !imp && agora < round.fim &&
-      dias <= config.entradaTardia.diaLimite,
+    podeEntrar: !imp && agora < round.fim && dias <= config.entradaTardia.diaLimite,
     civilizacoes: Object.entries(config.civilizacoes).map(([id, c]) => ({
       id,
       nome: c.nome,
@@ -108,15 +94,9 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
   const imp = await imperioDoJogador(sql, jogadorId, false);
   if (!imp) throw semImperio();
   const config = await configPorId(sql, imp.configId);
-  const { relogio, estado, ctx } = await prepararImperio(
-    sql,
-    config,
-    imp,
-    agora,
-  );
+  const { relogio, estado, ctx } = await prepararImperio(sql, config, imp, agora);
   const custoConstruir = {
-    ouro: config.construcoes.custo.ouro *
-      fatorCiv(config, estado.civilizacao, "custo_construcoes"),
+    ouro: config.construcoes.custo.ouro * fatorCiv(config, estado.civilizacao, "custo_construcoes"),
     pedra: config.construcoes.custo.pedra,
     turnos: config.construcoes.custo.turnos,
   };
@@ -125,8 +105,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       id: imp.id,
       nome: imp.nome,
       civilizacao: estado.civilizacao,
-      civilizacaoNome: config.civilizacoes[estado.civilizacao]?.nome ??
-        estado.civilizacao,
+      civilizacaoNome: config.civilizacoes[estado.civilizacao]?.nome ?? estado.civilizacao,
       terreno: estado.terreno,
     },
     round: {
@@ -151,23 +130,32 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       moralMaximo: config.moral.maximo,
       riquezaPorTurno: riquezaBruta(config, estado),
       msAteProximoTurno: msAteProximoTurno(config, relogio, agora.getTime()),
+      militar: {
+        soldados: soldados(estado),
+        limiteExercito: Math.floor(limiteExercito(config, estado)),
+        tiposTropa: Object.keys(config.tropas),
+        custoTreino: Object.fromEntries(Object.keys(config.tropas).map((t) => [t, custoTreino(config, estado, t)])),
+        /** Cada lote de turnos de treino forma até `porLote` unidades e gasta `turnos`. */
+        treino: { porLote: Math.floor(treinoPorLote(config, estado)), turnos: config.acoesTurnos.treinar },
+        muralha: {
+          maximo: muralhaMaxima(config, estado.civilizacao),
+          custoProximo: { pedra: custoMuralha(config, estado.muralha), turnos: config.acoesTurnos.reforcar_muralha },
+        },
+        exercicio: {
+          custo: { ouro: custoExercicio(config, estado), turnos: config.acoesTurnos.exercicio },
+          moral: config.exercicio.moral,
+          restantesHoje: exerciciosRestantes(config, estado, ctx.diaDoRound),
+        },
+      },
     },
     /** Valores inteiros para exibir (recursos e população arredondados para baixo). */
-    exibir: {
-      recursos: arredondarParaBaixo(estado.recursos),
-      populacao: Math.floor(estado.populacao),
-    },
+    exibir: { recursos: arredondarParaBaixo(estado.recursos), populacao: Math.floor(estado.populacao) },
   };
 }
 
 export type RespostaAcao =
   & { confirmada: boolean; pedido: Pedido | null }
-  & (Resultado | {
-    ok: false;
-    motivo: "pedido_invalido";
-    mensagem: string;
-    maximoPossivel: 0;
-  });
+  & (Resultado | { ok: false; motivo: "pedido_invalido"; mensagem: string; maximoPossivel: 0 });
 
 /**
  * Prévia (`confirmar = false`) ou execução (`confirmar = true`) de uma ação em lote.
@@ -188,26 +176,15 @@ export async function acaoEmLote(
     if (!imp) throw semImperio();
     if (agora >= imp.roundFim) throw roundEncerrado();
     const config = await configPorId(tx, imp.configId);
-    const { relogio, estado, ctx } = await prepararImperio(
-      tx,
-      config,
-      imp,
-      agora,
-    );
+    const { relogio, estado, ctx } = await prepararImperio(tx, config, imp, agora);
 
     let pedido: Pedido | null = null;
     let resultado: RespostaAcao;
     try {
       pedido = lerPedidoAcao(corpo);
-      resultado = {
-        confirmada: confirmar,
-        pedido,
-        ...executarLote(config, estado, ctx, pedido),
-      };
+      resultado = { confirmada: confirmar, pedido, ...executarLote(config, estado, ctx, pedido) };
     } catch (e) {
-      if (!(e instanceof ErroServico) || e.codigo !== "pedido_invalido") {
-        throw e;
-      }
+      if (!(e instanceof ErroServico) || e.codigo !== "pedido_invalido") throw e;
       resultado = {
         confirmada: confirmar,
         pedido: null,
@@ -220,9 +197,7 @@ export async function acaoEmLote(
     if (!confirmar) return resultado;
 
     const antes = { estado, relogio };
-    if (resultado.ok) {
-      await salvarEstado(tx, imp.id, resultado.estado, relogio.calculadosEm);
-    }
+    if (resultado.ok) await salvarEstado(tx, imp.id, resultado.estado, relogio.calculadosEm);
     await registrarAcao(tx, {
       roundId: imp.roundId,
       imperioId: imp.id,
@@ -232,32 +207,19 @@ export async function acaoEmLote(
       pedido: corpo ?? null,
       aceita: resultado.ok,
       resultado: resultado.ok
-        ? {
-          custo: resultado.custo,
-          producao: resultado.producao,
-          turnosGastos: resultado.turnosGastos,
-        }
-        : {
-          motivo: resultado.motivo,
-          mensagem: resultado.mensagem,
-          maximoPossivel: resultado.maximoPossivel,
-        },
+        ? { custo: resultado.custo, producao: resultado.producao, turnosGastos: resultado.turnosGastos }
+        : { motivo: resultado.motivo, mensagem: resultado.mensagem, maximoPossivel: resultado.maximoPossivel },
       turnosGastos: resultado.ok ? resultado.turnosGastos : 0,
       estadoAntes: antes,
       estadoDepois: resultado.ok
-        ? {
-          estado: resultado.estado,
-          relogio: { ...relogio, turnos: resultado.estado.turnos },
-        }
+        ? { estado: resultado.estado, relogio: { ...relogio, turnos: resultado.estado.turnos } }
         : null,
     });
     return resultado;
   };
 
   if (!confirmar) return await executar(sql);
-  return await sql.begin((tx) =>
-    executar(tx as unknown as Sql)
-  ) as RespostaAcao;
+  return await sql.begin((tx) => executar(tx as unknown as Sql)) as RespostaAcao;
 }
 
 /**
@@ -279,53 +241,34 @@ export async function entrarNoRound(
     if (agora >= round.fim) throw roundEncerrado();
     const config = await configPorId(tx, round.config_id);
 
-    const [jogador] =
-      await tx`select id from jogadores where id = ${jogadorId}`;
+    const [jogador] = await tx`select id from jogadores where id = ${jogadorId}`;
     if (!jogador) {
-      if (!pedido.nomeExibicao) {
-        throw pedidoInvalido('na primeira entrada, informe "nomeExibicao"');
-      }
+      if (!pedido.nomeExibicao) throw pedidoInvalido('na primeira entrada, informe "nomeExibicao"');
       await comNomeUnico(() =>
         tx`insert into jogadores (id, nome_exibicao) values (${jogadorId}, ${pedido.nomeExibicao})`
       );
     }
-    const [existente] =
-      await tx`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
-    if (existente) {
-      throw new ErroServico(
-        "ja_tem_imperio",
-        409,
-        "você já tem um império neste round",
-      );
-    }
+    const [existente] = await tx`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
+    if (existente) throw new ErroServico("ja_tem_imperio", 409, "você já tem um império neste round");
 
     const terreno = config.terrenos[sortear(config.terrenos.length)];
     const novo = criarImperio(config, {
       civilizacao: pedido.civilizacao,
       terreno,
-      horasDesdeInicioRound: (agora.getTime() - round.inicio.getTime()) /
-        MS_POR_HORA,
+      horasDesdeInicioRound: (agora.getTime() - round.inicio.getTime()) / MS_POR_HORA,
     });
-    if (!novo.ok) {
-      throw new ErroServico(
-        novo.motivo,
-        novo.motivo === "entrada_encerrada" ? 409 : 400,
-        novo.mensagem,
-      );
-    }
+    if (!novo.ok) throw new ErroServico(novo.motivo, novo.motivo === "entrada_encerrada" ? 409 : 400, novo.mensagem);
     const e = novo.estado;
 
     const [imp] = await comNomeUnico(() =>
       tx`
       insert into imperios (round_id, jogador_id, nome, civilizacao, terreno, provincias, provincias_max,
                             ouro, comida, pedra, ferro, populacao, moral, prestigio, elo, turnos,
-                            turnos_calculados_em, entrada_em, protegido_ate, bonus_tardio)
+                            turnos_calculados_em, entrada_em, protegido_ate, bonus_tardio, desgaste_dia)
       values (${round.id}, ${jogadorId}, ${pedido.nomeImperio}, ${e.civilizacao}, ${e.terreno}, ${e.provincias},
               ${e.provinciasMax}, ${e.recursos.ouro}, ${e.recursos.comida}, ${e.recursos.pedra}, ${e.recursos.ferro},
               ${e.populacao}, ${e.moral}, ${e.prestigio}, ${novo.elo}, ${e.turnos}, ${agora}, ${agora},
-              ${new Date(
-        agora.getTime() + novo.protecaoHoras * MS_POR_HORA,
-      )}, ${e.bonusTardio})
+              ${new Date(agora.getTime() + novo.protecaoHoras * MS_POR_HORA)}, ${e.bonusTardio}, ${e.desgasteDia})
       returning id::text`
     );
     await gravarQuantidades(tx, "imperio_construcoes", imp.id, e.construcoes);
@@ -341,10 +284,7 @@ export async function entrarNoRound(
       resultado: { diasPassados: novo.diasPassados },
       turnosGastos: 0,
       estadoAntes: {},
-      estadoDepois: {
-        estado: e,
-        relogio: { turnos: e.turnos, calculadosEm: agora.getTime() },
-      },
+      estadoDepois: { estado: e, relogio: { turnos: e.turnos, calculadosEm: agora.getTime() } },
     });
     return { imperioId: imp.id, terreno };
   });

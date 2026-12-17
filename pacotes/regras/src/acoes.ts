@@ -75,6 +75,27 @@ function exerciciosNoDia(e: EstadoImperio, dia: number): number {
   return e.exercicios?.dia === dia ? e.exercicios.quantidade : 0;
 }
 
+/** Exercícios que ainda cabem no dia do round dado. */
+export function exerciciosRestantes(config: Config, e: EstadoImperio, dia: number): number {
+  return Math.max(0, config.exercicio.porDia - exerciciosNoDia(e, dia));
+}
+
+/** Pedra para subir a muralha do nível atual para o próximo. */
+export function custoMuralha(config: Config, nivelAtual: number): number {
+  // Preço por nível vezes o nível novo (decisão do dono, como no simulador).
+  return config.muralha.custoPedraPorNivel * (nivelAtual + 1);
+}
+
+/** Ouro de um exercício militar (por soldado do exército, sem espiões). */
+export function custoExercicio(config: Config, e: EstadoImperio): number {
+  return config.exercicio.ouroPorSoldado * soldados(e);
+}
+
+/** Máximo de soldados (sem espiões) para a população atual. */
+export function limiteExercito(config: Config, e: EstadoImperio): number {
+  return e.populacao * config.treino.limiteExercitoFracaoPopulacao;
+}
+
 /** Custo de um passo da ação no estado atual (ações feitas passo a passo). */
 function custoPasso(
   config: Config,
@@ -95,11 +116,10 @@ function custoPasso(
       custo.ouro = custoExplorar(config, provinciasParaExplorar(config, e));
       return { custo, turnos: config.explorar.turnos };
     case "reforcar_muralha":
-      // Cada nível custa o preço por nível vezes o nível novo (decisão do dono, como no simulador).
-      custo.pedra = config.muralha.custoPedraPorNivel * (e.muralha + 1);
+      custo.pedra = custoMuralha(config, e.muralha);
       return { custo, turnos: config.acoesTurnos.reforcar_muralha };
     case "exercicio":
-      custo.ouro = config.exercicio.ouroPorSoldado * soldados(e);
+      custo.ouro = custoExercicio(config, e);
       return { custo, turnos: config.acoesTurnos.exercicio };
   }
 }
@@ -171,7 +191,7 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
     if (pedido.acao === "reforcar_muralha" && e.muralha >= muralhaMaxima(config, e.civilizacao)) {
       return recusar("muralha_no_maximo", `a muralha já está no nível máximo (${e.muralha})`, feitos);
     }
-    if (pedido.acao === "exercicio" && exerciciosNoDia(e, ctx.diaDoRound) >= config.exercicio.porDia) {
+    if (pedido.acao === "exercicio" && exerciciosRestantes(config, e, ctx.diaDoRound) < 1) {
       return recusar(
         "limite_diario",
         `o exercício pode ser feito ${config.exercicio.porDia} vez(es) por dia; volte amanhã`,
@@ -244,7 +264,7 @@ function treinar(
     }
   }
   if (tipo !== TIPO_ESPIAO) {
-    const limite = estado.populacao * config.treino.limiteExercitoFracaoPopulacao;
+    const limite = limiteExercito(config, estado);
     limites.push({
       motivo: "limite_exercito",
       maximo: Math.max(0, Math.floor(limite - soldados(estado))),
