@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:strategos/formatos.dart';
+import 'package:strategos/modelos.dart';
+
+import 'apoio.dart';
+
+void main() {
+  test('lê as respostas reais do servidor', () {
+    final round = InfoRound.fromJson(respostaDemo('round_sem_imperio'));
+    expect(round.nome, 'Alfa 1');
+    expect(round.temImperio, isFalse);
+    expect(round.nomeExibicao, isNull);
+    expect(round.civilizacoes.map((c) => c.nome), contains('China Han'));
+
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    expect(e.nome, 'Cartago Nova');
+    expect(e.recursos.keys, containsAll(recursos));
+    expect(e.tiposConstrucao, contains('mercado'));
+    expect(e.msAteProximoTurno, isNotNull);
+
+    final p = ResultadoAcao.fromJson(respostaDemo('previa_construir'));
+    expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 5));
+  });
+
+  test('pedidos levam só a intenção', () {
+    expect(const Construir('mercado', 5).toJson(), {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
+    expect(const Explorar(2).comN(7).toJson(), {'acao': 'explorar', 'n': 7});
+    expect(
+      ResultadoAcao.fromJson({
+        'ok': false,
+        'motivo': 'ouro_insuficiente',
+        'mensagem': 'falta ouro',
+        'maximoPossivel': 3,
+      }),
+      isA<AcaoRecusada>().having((r) => r.maximoPossivel, 'max', 3),
+    );
+  });
+
+  test('formatos no padrão brasileiro', () {
+    expect(inteiro(1234567), '1.234.567');
+    expect(inteiro(999), '999');
+    expect(inteiro(-1500), '-1.500');
+    expect(decimal(24.4079), '24,4');
+    expect(decimal(1234.5, casas: 2), '1.234,50');
+    expect(decimal(12.6, casas: 0), '13');
+    expect(variacao(-3), '-3,0');
+    expect(variacao(24.44), '+24,4');
+    expect(duracao(const Duration(minutes: 13, seconds: 5)), '13 min 05 s');
+    expect(duracao(const Duration(hours: 2, minutes: 3)), '2h03');
+    expect(rotulo('ouro_mercados'), 'ouro mercados');
+  });
+}

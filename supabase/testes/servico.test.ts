@@ -124,6 +124,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const [s, b] = await chamar("estado", ana);
       assertEquals(s, 200);
       assertEquals(b.estado.turnos, 39);
+      assertEquals([b.imperio.civilizacao, b.imperio.civilizacaoNome], ["cartago", "Cartago"]);
       assertEquals(b.derivados.msAteProximoTurno, 10 * 60_000);
       assertEquals(b.derivados.capacidadePopulacao, 500);
       assertEquals(b.derivados.provinciasLivres, 20);

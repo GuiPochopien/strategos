@@ -1,0 +1,238 @@
+/// Modelos das respostas do servidor (Edge Function `jogo`).
+///
+/// O app não calcula nada de regra: todos os números (custos, produção, turnos)
+/// chegam prontos do servidor e só são exibidos.
+library;
+
+double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
+
+Map<String, double> _mapaNumeros(Object? v) => (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, _d(n)));
+
+Map<String, int> _mapaInteiros(Object? v) =>
+    (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, (n as num).toInt()));
+
+/// Ordem fixa de exibição dos recursos (nomes, não números de regra).
+const recursos = ['ouro', 'comida', 'pedra', 'ferro'];
+
+class Civilizacao {
+  const Civilizacao({required this.id, required this.nome, required this.bonus, required this.penalidade});
+
+  final String id;
+  final String nome;
+
+  /// Bônus e penalidades como estão no config do round.
+  final Map<String, dynamic> bonus;
+  final Map<String, dynamic> penalidade;
+
+  factory Civilizacao.fromJson(Map<String, dynamic> j) => Civilizacao(
+    id: j['id'] as String,
+    nome: j['nome'] as String,
+    bonus: j['bonus'] as Map<String, dynamic>? ?? {},
+    penalidade: j['penalidade'] as Map<String, dynamic>? ?? {},
+  );
+}
+
+class InfoRound {
+  const InfoRound({
+    required this.nome,
+    required this.fim,
+    required this.nomeExibicao,
+    required this.temImperio,
+    required this.podeEntrar,
+    required this.civilizacoes,
+  });
+
+  final String nome;
+  final DateTime fim;
+
+  /// Nome do jogador, ou null se ainda não tem perfil (primeira entrada).
+  final String? nomeExibicao;
+  final bool temImperio;
+  final bool podeEntrar;
+  final List<Civilizacao> civilizacoes;
+
+  factory InfoRound.fromJson(Map<String, dynamic> j) {
+    final round = j['round'] as Map<String, dynamic>;
+    final jogador = j['jogador'] as Map<String, dynamic>?;
+    return InfoRound(
+      nome: round['nome'] as String,
+      fim: DateTime.parse(round['fim'] as String),
+      nomeExibicao: jogador?['nomeExibicao'] as String?,
+      temImperio: j['temImperio'] as bool,
+      podeEntrar: j['podeEntrar'] as bool,
+      civilizacoes: [for (final c in j['civilizacoes'] as List) Civilizacao.fromJson(c as Map<String, dynamic>)],
+    );
+  }
+}
+
+/// Tudo o que a tela do império mostra, já calculado pelo servidor.
+class EstadoImperio {
+  const EstadoImperio({
+    required this.nome,
+    required this.civilizacao,
+    required this.terreno,
+    required this.roundNome,
+    required this.roundFim,
+    required this.protegidoAte,
+    required this.turnos,
+    required this.turnosMaximo,
+    required this.msAteProximoTurno,
+    required this.provincias,
+    required this.provinciasLivres,
+    required this.recursos,
+    required this.populacao,
+    required this.capacidadePopulacao,
+    required this.moral,
+    required this.prestigio,
+    required this.construcoes,
+    required this.tropas,
+    required this.producaoPorTurno,
+    required this.custoConstruir,
+    required this.custoExplorar,
+    required this.tiposConstrucao,
+  });
+
+  final String nome;
+
+  /// Nome de exibição da civilização (ex.: "China Han").
+  final String civilizacao;
+  final String terreno;
+  final String roundNome;
+  final DateTime roundFim;
+  final DateTime protegidoAte;
+  final int turnos;
+  final int turnosMaximo;
+
+  /// Milissegundos até o próximo turno no momento da leitura; null se está no máximo.
+  final int? msAteProximoTurno;
+  final int provincias;
+  final int provinciasLivres;
+
+  /// Recursos arredondados para baixo, para exibir.
+  final Map<String, int> recursos;
+  final int populacao;
+  final double capacidadePopulacao;
+  final double moral;
+  final double prestigio;
+  final Map<String, int> construcoes;
+  final Map<String, int> tropas;
+
+  /// Produção líquida de um turno (pode ser negativa).
+  final Map<String, double> producaoPorTurno;
+  final Map<String, double> custoConstruir;
+  final Map<String, double> custoExplorar;
+  final List<String> tiposConstrucao;
+
+  factory EstadoImperio.fromJson(Map<String, dynamic> j) {
+    final imperio = j['imperio'] as Map<String, dynamic>;
+    final round = j['round'] as Map<String, dynamic>;
+    final estado = j['estado'] as Map<String, dynamic>;
+    final derivados = j['derivados'] as Map<String, dynamic>;
+    final exibir = j['exibir'] as Map<String, dynamic>;
+    return EstadoImperio(
+      nome: imperio['nome'] as String,
+      civilizacao: imperio['civilizacaoNome'] as String? ?? imperio['civilizacao'] as String,
+      terreno: imperio['terreno'] as String,
+      roundNome: round['nome'] as String,
+      roundFim: DateTime.parse(round['fim'] as String),
+      protegidoAte: DateTime.parse(j['protegidoAte'] as String),
+      turnos: (estado['turnos'] as num).toInt(),
+      turnosMaximo: (derivados['turnosMaximo'] as num).toInt(),
+      msAteProximoTurno: (derivados['msAteProximoTurno'] as num?)?.toInt(),
+      provincias: (estado['provincias'] as num).toInt(),
+      provinciasLivres: (derivados['provinciasLivres'] as num).toInt(),
+      recursos: _mapaInteiros(exibir['recursos']),
+      populacao: (exibir['populacao'] as num).toInt(),
+      capacidadePopulacao: _d(derivados['capacidadePopulacao']),
+      moral: _d(estado['moral']),
+      prestigio: _d(estado['prestigio']),
+      construcoes: _mapaInteiros(estado['construcoes']),
+      tropas: _mapaInteiros(estado['tropas']),
+      producaoPorTurno: _mapaNumeros(derivados['producaoPorTurno']),
+      custoConstruir: _mapaNumeros(derivados['custoConstruir']),
+      custoExplorar: _mapaNumeros(derivados['custoExplorar']),
+      tiposConstrucao: [for (final t in derivados['tiposConstrucao'] as List) t as String],
+    );
+  }
+}
+
+/// Pedido de ação em lote: o app manda só a intenção, nunca custos.
+sealed class PedidoAcao {
+  const PedidoAcao(this.n);
+
+  final int n;
+
+  Map<String, Object> toJson();
+
+  /// O mesmo pedido com outra quantidade (ex.: usar o máximo possível).
+  PedidoAcao comN(int n);
+}
+
+class Governar extends PedidoAcao {
+  const Governar(super.n);
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'governar', 'n': n};
+
+  @override
+  Governar comN(int n) => Governar(n);
+}
+
+class Construir extends PedidoAcao {
+  const Construir(this.tipo, super.n);
+
+  final String tipo;
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'construir', 'tipo': tipo, 'n': n};
+
+  @override
+  Construir comN(int n) => Construir(tipo, n);
+}
+
+class Explorar extends PedidoAcao {
+  const Explorar(super.n);
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'explorar', 'n': n};
+
+  @override
+  Explorar comN(int n) => Explorar(n);
+}
+
+/// Resultado de prévia ou de ação confirmada.
+sealed class ResultadoAcao {
+  const ResultadoAcao();
+
+  factory ResultadoAcao.fromJson(Map<String, dynamic> j) => j['ok'] == true
+      ? AcaoAceita(
+          custo: _mapaNumeros(j['custo']),
+          producao: _mapaNumeros(j['producao']),
+          turnosGastos: (j['turnosGastos'] as num).toInt(),
+        )
+      : AcaoRecusada(
+          motivo: j['motivo'] as String,
+          mensagem: j['mensagem'] as String,
+          maximoPossivel: (j['maximoPossivel'] as num).toInt(),
+        );
+}
+
+class AcaoAceita extends ResultadoAcao {
+  const AcaoAceita({required this.custo, required this.producao, required this.turnosGastos});
+
+  final Map<String, double> custo;
+
+  /// Variação dos recursos causada pelos turnos gastos.
+  final Map<String, double> producao;
+  final int turnosGastos;
+}
+
+class AcaoRecusada extends ResultadoAcao {
+  const AcaoRecusada({required this.motivo, required this.mensagem, required this.maximoPossivel});
+
+  final String motivo;
+  final String mensagem;
+
+  /// Quantos passos do lote caberiam (0 se nem o primeiro).
+  final int maximoPossivel;
+}

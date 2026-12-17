@@ -1,0 +1,114 @@
+{
+ "round": {
+  "id": "1",
+  "nome": "Alfa 1",
+  "inicio": "2026-12-01T12:00:00.000Z",
+  "fim": "2026-12-15T12:00:00.000Z"
+ },
+ "jogador": {
+  "nomeExibicao": "Demo"
+ },
+ "temImperio": true,
+ "podeEntrar": false,
+ "civilizacoes": [
+  {
+   "id": "roma",
+   "nome": "Roma",
+   "bonus": {
+    "custo_construcoes": 0.9,
+    "defesa_infantaria": 1.1
+   },
+   "penalidade": {}
+  },
+  {
+   "id": "egito",
+   "nome": "Egito",
+   "bonus": {
+    "custo_construcoes": 0.85
+   },
+   "penalidade": {
+    "ataque": 0.9
+   }
+  },
+  {
+   "id": "persia",
+   "nome": "Pérsia",
+   "bonus": {
+    "espionagem": 1.4,
+    "duracao_sabotagem": 1.5
+   },
+   "penalidade": {
+    "defesa": 0.9
+   }
+  },
+  {
+   "id": "cartago",
+   "nome": "Cartago",
+   "bonus": {
+    "ouro_mercados": 1.12
+   },
+   "penalidade": {
+    "custo_tropas": 1.1
+   }
+  },
+  {
+   "id": "esparta",
+   "nome": "Esparta",
+   "bonus": {
+    "moral": 15,
+    "ataque": 1.05,
+    "defesa": 1.05
+   },
+   "penalidade": {
+    "capacidade_populacao": 0.9
+   }
+  },
+  {
+   "id": "mongois",
+   "nome": "Mongóis",
+   "bonus": {
+    "cavalaria": 1.2,
+    "turnos_ataque": 2
+   },
+   "penalidade": {
+    "cerco": 0.8,
+    "efeito_muralha": 0.7
+   }
+  },
+  {
+   "id": "bizancio",
+   "nome": "Bizâncio",
+   "bonus": {
+    "defesa": 1.15,
+    "muralha_nivel_maximo": 25
+   },
+   "penalidade": {
+    "ataque": 0.85
+   }
+  },
+  {
+   "id": "china_han",
+   "nome": "China Han",
+   "bonus": {
+    "minas": 1.25,
+    "fazendas": 1.1
+   },
+   "penalidade": {
+    "producao_inicial": {
+     "fator": 0.9,
+     "horas": 72
+    }
+   }
+  },
+  {
+   "id": "macedonia",
+   "nome": "Macedônia",
+   "bonus": {
+    "ataque_infantaria_lanceiros": 1.2
+   },
+   "penalidade": {
+    "custo_construcoes": 1.1
+   }
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "imperio": {
+  "id": "1",
+  "nome": "Cartago Nova",
+  "civilizacao": "cartago",
+  "civilizacaoNome": "Cartago",
+  "terreno": "montanha"
+ },
+ "round": {
+  "id": "1",
+  "nome": "Alfa 1",
+  "fim": "2026-12-15T12:00:00.000Z"
+ },
+ "protegidoAte": "2026-12-05T18:00:00.000Z",
+ "estado": {
+  "civilizacao": "cartago",
+  "terreno": "montanha",
+  "provincias": 24,
+  "provinciasMax": 24,
+  "recursos": {
+   "ouro": 2599.351430109904,
+   "comida": 2470.334541447451,
+   "pedra": 473.0382682017817,
+   "ferro": 340.4306121081654
+  },
+  "populacao": 540,
+  "moral": 75,
+  "prestigio": 19,
+  "construcoes": {
+   "mercado": 6,
+   "fazenda": 3,
+   "mina": 2
+  },
+  "tropas": {},
+  "turnos": 56,
+  "bonusTardio": false
+ },
+ "derivados": {
+  "provinciasLivres": 13,
+  "capacidadePopulacao": 540,
+  "producaoPorTurno": {
+   "ouro": 88.0708661417323,
+   "comida": 66.47716535433071,
+   "pedra": 27.559055118110237,
+   "ferro": 14.763779527559056
+  },
+  "custoConstruir": {
+   "ouro": 80,
+   "pedra": 10,
+   "turnos": 1
+  },
+  "custoExplorar": {
+   "ouro": 154.53878083010233,
+   "turnos": 2
+  },
+  "tiposConstrucao": [
+   "casa",
+   "mina",
+   "fazenda",
+   "mercado",
+   "quartel"
+  ],
+  "turnosMaximo": 108,
+  "msAteProximoTurno": 780000
+ },
+ "exibir": {
+  "recursos": {
+   "ouro": 2599,
+   "comida": 2470,
+   "pedra": 473,
+   "ferro": 340
+  },
+  "populacao": 540
+ }
+}

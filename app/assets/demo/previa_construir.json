@@ -1,0 +1,45 @@
+{
+ "confirmada": false,
+ "pedido": {
+  "acao": "construir",
+  "tipo": "mercado",
+  "n": 5
+ },
+ "ok": true,
+ "estado": {
+  "civilizacao": "cartago",
+  "terreno": "montanha",
+  "provincias": 24,
+  "provinciasMax": 24,
+  "recursos": {
+   "ouro": 2742.4616663303764,
+   "comida": 2758.4290296364275,
+   "pedra": 546.0697642647738,
+   "ferro": 414.24950974596067
+  },
+  "populacao": 540,
+  "moral": 75,
+  "prestigio": 24,
+  "construcoes": {
+   "mercado": 11,
+   "fazenda": 3,
+   "mina": 2
+  },
+  "tropas": {},
+  "turnos": 51,
+  "bonusTardio": false
+ },
+ "custo": {
+  "ouro": 400,
+  "comida": 0,
+  "pedra": 50,
+  "ferro": 0
+ },
+ "producao": {
+  "ouro": 543.1102362204724,
+  "comida": 288.09448818897636,
+  "pedra": 123.03149606299206,
+  "ferro": 73.81889763779526
+ },
+ "turnosGastos": 5
+}

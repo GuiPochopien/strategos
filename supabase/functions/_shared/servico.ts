@@ -88,7 +88,13 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     turnos: config.construcoes.custo.turnos,
   };
   return {
-    imperio: { id: imp.id, nome: imp.nome, civilizacao: estado.civilizacao, terreno: estado.terreno },
+    imperio: {
+      id: imp.id,
+      nome: imp.nome,
+      civilizacao: estado.civilizacao,
+      civilizacaoNome: config.civilizacoes[estado.civilizacao]?.nome ?? estado.civilizacao,
+      terreno: estado.terreno,
+    },
     round: { id: imp.roundId, nome: imp.roundNome, fim: imp.roundFim.toISOString() },
     protegidoAte: imp.protegidoAte.toISOString(),
     estado,
