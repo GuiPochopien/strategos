@@ -120,7 +120,7 @@ def desgaste(i, ate_dia):
 
 
 ref = {'_gerado_por': 'ferramentas/gerar_referencia.py', 'explorar': [], 'eficiencia': [], 'capacidade': [],
-       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': [], 'militar': [], 'batalhas': []}
+       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': [], 'militar': [], 'batalhas': [], 'espionagem': [], 'tregua': []}
 
 for P in (1, 20, 21, 50, 100, 300, 700, 1500, 5000):
     ref['explorar'].append(dict(provinciasMax=P, custo=S.custo_exp(P)))
@@ -273,6 +273,44 @@ for n_caso in range(150):
     caso['esperado'] = dict(atacante=estado(a), defensor=estado(d), razao=b['R'], venceu=b['venceu'],
                             elo=dict(atacante=dict(elo=a.elo, batalhas=a.nbat), defensor=dict(elo=d.elo, batalhas=d.nbat)))
     ref['batalhas'].append(caso)
+
+# Espionagem: o sorteio do simulador devolve numeros escolhidos aqui (os mesmos vao para o teste).
+class Sequencia:
+    def __init__(self, valores): self.valores = list(valores)
+    def random(self): return self.valores.pop(0)
+    def uniform(self, a, b): return a + (b - a) * self.random()
+    def gauss(self, mu, sigma): return mu
+
+
+for n_caso in range(80):
+    i = imperio_batalha(rng.choice(civs), rng.randint(20, 400))
+    alvo = imperio_batalha(rng.choice(civs), rng.randint(20, 400))
+    i.esp = float(rng.randint(1, 300))
+    alvo.esp = float(rng.choice([0, rng.randint(1, 300)]))
+    alvo.form_def = rng.choice(S.FORMS_DEF.get(alvo.civ, ['escudos', 'emboscada']) + ['nenhuma', 'emboscada'])
+    hora = 100.0
+    sorteio = [rng.random(), rng.random()]
+    caso = dict(espiao=estado(i), alvo=estado(alvo), formacaoDefesa=FORMACAO[alvo.form_def], sorteio=sorteio,
+                contexto=dict(horasDesdeEntrada=hora, medianaProvincias=100, diaDoRound=int(hora // 24)))
+    mundo = S.Mundo.__new__(S.Mundo)
+    mundo.rng, mundo.med = Sequencia(sorteio), 100
+    # a chance, como em Mundo.espionar
+    sa = i.esp / i.P * i.c.get('espiao', 1)
+    sd = alvo.esp / alvo.P * alvo.c.get('espiao', 1)
+    p = min(.95, max(.05, sa / (sa + 1.2 * sd)))
+    rep = mundo.espionar(i, alvo, hora)
+    visto = alvo.form_def if not (alvo.form_def == 'emboscada' and p <= .8) else 'nenhuma'
+    caso['esperado'] = dict(espiao=estado(i), chance=p, sucesso=rep is not None,
+                            forcaDefesa=rep['forca_def'] if rep else None,
+                            composicao={TROPA[t]: v for t, v in rep['comp'].items()} if rep else None,
+                            formacaoVista=FORMACAO[visto] if rep else None)
+    ref['espionagem'].append(caso)
+
+for _ in range(10):
+    i = imperio_batalha(rng.choice(civs), rng.randint(20, 900))
+    # custo da tregua, como no bloco "tregua" de Mundo.sessao
+    ref['tregua'].append(dict(estado=estado(i), ouro=S.CFG['tregua_base'] + S.CFG['tregua_prov'] * i.P,
+                              comida=i.soldados()))
 
 destino = os.path.join(RAIZ, 'pacotes', 'regras', 'testes', 'referencia', 'economia.json')
 os.makedirs(os.path.dirname(destino), exist_ok=True)

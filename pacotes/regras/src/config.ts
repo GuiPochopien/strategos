@@ -164,6 +164,26 @@ export interface Config {
     vitoriaPorR: number;
     vitoriaRMaximo: number;
     defesaBemSucedida: number;
+    espionagemBemSucedida: number;
+  };
+  espionagem: {
+    pesoDefensor: number;
+    chanceMin: number;
+    chanceMax: number;
+    /** Margem de erro do relatório: `apertado` com chance até 50%, caindo até `folgado` na chance máxima. */
+    margem: { apertado: number; folgado: number };
+    falhaPerdeEspioes: number;
+    validadeHoras: number;
+  };
+  tregua: {
+    duracaoHoras: number;
+    custoOuroBase: number;
+    custoOuroPorProvincia: number;
+    custoComidaPorSoldado: number;
+    usosPorDia: number;
+    /** Horas depois do fim de uma trégua até poder começar outra. */
+    recargaHoras: number;
+    podeAtacarDurante: boolean;
   };
   combate: ConfigCombate;
   /** Formações por nome (as das civilizações incluídas). */
@@ -430,6 +450,27 @@ export function carregarConfig(json: unknown): Config {
       vitoriaPorR: num(json, "prestigio.vitoria_por_R"),
       vitoriaRMaximo: num(json, "prestigio.vitoria_r_maximo"),
       defesaBemSucedida: num(json, "prestigio.defesa_bem_sucedida"),
+      espionagemBemSucedida: num(json, "prestigio.espionagem_bem_sucedida"),
+    },
+    espionagem: {
+      pesoDefensor: num(json, "espionagem.peso_defensor"),
+      chanceMin: num(json, "espionagem.chance_min"),
+      chanceMax: num(json, "espionagem.chance_max"),
+      margem: {
+        apertado: num(json, "espionagem.margem_erro.sucesso_apertado"),
+        folgado: num(json, "espionagem.margem_erro.sucesso_folgado"),
+      },
+      falhaPerdeEspioes: num(json, "espionagem.falha_perde_espioes"),
+      validadeHoras: num(json, "espionagem.validade_horas"),
+    },
+    tregua: {
+      duracaoHoras: num(json, "tregua.duracao_horas"),
+      custoOuroBase: num(json, "tregua.custo_ouro_base"),
+      custoOuroPorProvincia: num(json, "tregua.custo_ouro_por_provincia"),
+      custoComidaPorSoldado: num(json, "tregua.custo_comida_por_soldado"),
+      usosPorDia: num(json, "tregua.usos_por_dia"),
+      recargaHoras: num(json, "tregua.recarga_horas"),
+      podeAtacarDurante: bool(json, "tregua.pode_atacar_durante"),
     },
     combate: {
       vantagem: { forte: num(json, "tropas.vantagem.forte"), fraca: num(json, "tropas.vantagem.fraca") },
@@ -559,6 +600,18 @@ export function carregarConfig(json: unknown): Config {
     "difere de muralha.perde_1_nivel_a_cada_horas",
   );
 
+  exigir((acoesTurnos["espionar"] ?? 0) > 0, "acoes_turnos.espionar", "deveria ser maior que zero");
+  exigir(
+    0 < config.espionagem.chanceMin && config.espionagem.chanceMin <= config.espionagem.chanceMax &&
+      config.espionagem.chanceMax < 1 && config.espionagem.chanceMax > 0.5,
+    "espionagem",
+    "chance_min e chance_max deveriam ficar entre 0 e 1, com chance_max acima de 0,5",
+  );
+  exigir(
+    Number.isInteger(config.tregua.usosPorDia) && config.tregua.usosPorDia >= 1,
+    "tregua.usos_por_dia",
+    "deveria ser um inteiro ≥ 1",
+  );
   exigir((acoesTurnos["atacar"] ?? 0) > 0, "acoes_turnos.atacar", "deveria ser maior que zero");
   exigir(config.combate.moral.base + config.combate.moral.fator > 0, "combate.moral", "força sempre zero");
   exigir(

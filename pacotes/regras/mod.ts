@@ -7,3 +7,5 @@ export * from "./src/inicio.ts";
 export * from "./src/desgaste.ts";
 export * from "./src/sorteio.ts";
 export * from "./src/combate.ts";
+export * from "./src/espionagem.ts";
+export * from "./src/tregua.ts";

@@ -314,7 +314,9 @@ export function prepararAtaque(
     return recusar("formacao_indisponivel", `formação indisponível para atacar: ${pedido.formacao}`);
   }
 
-  if (situacao.atacanteEmTregua) return recusar("em_tregua", "durante a trégua não se pode atacar");
+  if (situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante) {
+    return recusar("em_tregua", "durante a trégua não se pode atacar");
+  }
   if (situacao.atacanteProtegido && !c.atacarEncerraProtecao) {
     return recusar("protegido", "durante a proteção de início não se pode atacar");
   }

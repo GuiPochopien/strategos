@@ -29,6 +29,8 @@ export interface Referencia {
     }[];
   }[];
   batalhas: CasoBatalha[];
+  espionagem: CasoEspionagem[];
+  tregua: { estado: EstadoImperio; ouro: number; comida: number }[];
 }
 
 export interface CasoBatalha {
@@ -43,6 +45,22 @@ export interface CasoBatalha {
     razao: number;
     venceu: boolean;
     elo: { atacante: Elo; defensor: Elo };
+  };
+}
+
+export interface CasoEspionagem {
+  espiao: EstadoImperio;
+  alvo: EstadoImperio;
+  formacaoDefesa: string | null;
+  sorteio: number[];
+  contexto: Contexto;
+  esperado: {
+    espiao: EstadoImperio;
+    chance: number;
+    sucesso: boolean;
+    forcaDefesa: number | null;
+    composicao: Record<string, number> | null;
+    formacaoVista: string | null;
   };
 }
 
