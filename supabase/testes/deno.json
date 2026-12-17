@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "test": "deno test --allow-net=localhost:5432,127.0.0.1:5432 --allow-env --allow-read=../migrations,.,../../game_config.json"
+  },
+  "fmt": { "lineWidth": 120 },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1",
+    "postgres": "npm:postgres@^3.4"
+  }
+}

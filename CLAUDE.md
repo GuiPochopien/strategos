@@ -26,7 +26,7 @@ game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py: roda o simulador e grava os valores esperados dos testes
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
-supabase/               (a fazer) migrations/, functions/ (Edge Functions), seed.sql
+supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (migrações num Postgres local); functions/ a fazer
 app/                    (a fazer) Flutter
 ```
 
@@ -47,7 +47,15 @@ deno fmt && deno lint
 
 # Regerar os valores de referência a partir do simulador (raiz do repositório)
 python3 -I -B ferramentas/gerar_referencia.py
+
+# Testes das migrações: Postgres local (no container: service postgresql start; senha local "postgres").
+# Cria o banco strategos_teste do zero, aplica testes/stub_supabase.sql (papéis e auth.uid()) e as migrações.
+cd supabase/testes && deno task test     # DATABASE_URL muda a conexão
+npx supabase migration new <nome>        # nova migração
 ```
+
+Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Functions com conexão direta.
+`acoes`, `batalhas` e `config_regras` são só de inclusão (gatilho recusa UPDATE/DELETE).
 
 ## Divergências entre simulador e config (decididas pelo dono do projeto)
 
@@ -73,6 +81,6 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 
 - Feito: pacote de regras com config validado, turnos pelo relógio, economia e ações em lote
   (governar, construir, explorar) com prévia, conferidos com o simulador.
-- Próximo: fase 1 (Supabase: migrações do modelo de dados, login, Edge Functions usando o pacote;
-  app Flutter com login e tela do império). Verificar se uma Edge Function publicada consegue
+- Feito: migração do modelo de dados com RLS, testada num Postgres 16 local.
+- Próximo: fase 1 (login, Edge Functions usando o pacote; app Flutter com login e tela do império). Verificar se uma Edge Function publicada consegue
   importar `pacotes/regras` direto; senão, copiar para `supabase/functions/_shared/` antes de publicar.
