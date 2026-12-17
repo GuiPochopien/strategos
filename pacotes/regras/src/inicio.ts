@@ -60,5 +60,5 @@ export function criarImperio(config: Config, pedido: PedidoNovoImperio): Resulta
     diaAcaoMilitar: null,
     exercicios: null,
   };
-  return { ok: true, estado, elo: config.eloInicial, protecaoHoras: ini.protecaoHoras, diasPassados: dias };
+  return { ok: true, estado, elo: config.elo.inicial, protecaoHoras: ini.protecaoHoras, diasPassados: dias };
 }

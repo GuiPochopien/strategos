@@ -120,7 +120,7 @@ def desgaste(i, ate_dia):
 
 
 ref = {'_gerado_por': 'ferramentas/gerar_referencia.py', 'explorar': [], 'eficiencia': [], 'capacidade': [],
-       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': [], 'militar': []}
+       'producao': [], 'governar': [], 'riqueza': [], 'sequencias': [], 'militar': [], 'batalhas': []}
 
 for P in (1, 20, 21, 50, 100, 300, 700, 1500, 5000):
     ref['explorar'].append(dict(provinciasMax=P, custo=S.custo_exp(P)))
@@ -198,6 +198,81 @@ for civ in S.CIVS:
             else: i.gastar_turnos(n, hora, 20)
             caso['passos'].append(dict(dia=dia, horas=hora, acao=acao, tipo=TROPA.get(t), n=n, esperado=estado(i)))
         ref['militar'].append(caso)
+
+# Batalhas sem ruido: o sorteio do simulador e trocado por um que devolve sempre 0.
+class SemRuido:
+    def gauss(self, mu, sigma): return mu
+    def random(self): return 0.5
+
+
+FORMACAO = {'escudos': 'muralha_de_escudos', 'emboscada': 'emboscada', 'testudo': 'testudo',
+            'hoplita': 'muralha_hoplita', 'besteiros': 'besteiros', 'cunha': 'cunha', 'flanco': 'flanco',
+            'mercenarios': 'mercenarios', 'falange': 'falange', 'retirada': 'retirada_fingida',
+            'carros': 'carros_de_guerra', 'nenhuma': None}
+
+
+def imperio_batalha(civ, P):
+    i = novo(civ, rng.choice(S.TERRENOS))
+    i.P = i.Pmax = P
+    restante = int(P * .8)
+    for b in ('mercado', 'fazenda', 'mina', 'casa'):
+        i.b[b] = rng.randint(0, restante // 3)
+        restante -= i.b[b]
+    i.livres = i.P - sum(i.b.values())
+    i.pop = rng.uniform(500, i.cap())
+    for t in S.TIPOS:
+        i.tropas[t] = float(rng.choice([0, rng.randint(1, 400)]))
+    if sum(i.tropas.values()) == 0: i.tropas['inf'] = 50.
+    i.esp = float(rng.randint(0, 50))
+    i.ouro, i.comida = rng.uniform(1000, 50000), rng.uniform(500, 20000)
+    i.pedra, i.ferro = rng.uniform(0, 5000), rng.uniform(0, 5000)
+    i.moral = rng.uniform(10, 100)
+    i.prest = rng.uniform(0, 500)
+    i.muralha = rng.randint(0, 15)
+    i.elo, i.nbat = rng.uniform(900, 1500), rng.randint(0, 60)
+    i.turnos = rng.randint(3, 108)
+    i.alianca = None; i.sofridos = {}
+    return i
+
+
+civs = list(S.CIVS)
+for n_caso in range(150):
+    a = imperio_batalha(rng.choice(civs), rng.randint(30, 400))
+    d = imperio_batalha(rng.choice(civs), max(10, int(a.P * rng.uniform(.5, 2.0))))
+    if d.terreno == 'planicie': a.tropas['cav'] = 0.  # o simulador nao tem o bonus da cavalaria em planicie
+    if sum(a.tropas.values()) == 0: a.tropas['inf'] = 30.
+    if n_caso % 10 == 0: d.comida = 0.  # defensor com fome
+    form_a = rng.choice(S.FORMS_ATK.get(a.civ, ['cunha', 'flanco']) + ['nenhuma'])
+    if a.civ == 'Persia': form_a = 'nenhuma'
+    a.ouro, a.comida = rng.uniform(20000, 60000), rng.uniform(2000, 20000)  # o bastante para a formacao e a marcha
+    form_d = rng.choice(S.FORMS_DEF.get(d.civ, ['escudos', 'emboscada']) + ['nenhuma'])
+    nosso_a = 'imortais' if a.civ == 'Persia' else FORMACAO[form_a]  # no simulador a Persia sempre tem as perdas menores
+    d.form_def = form_d
+    nosso_d = 'fogo_grego' if d.civ == 'Bizancio' and form_d == 'nenhuma' else FORMACAO[form_d]  # sem cerco, nao muda nada
+    info = rng.random() < .6
+    hora = 100.0 + rng.uniform(0, 200)
+    d.atacado_em = hora - rng.choice([2, 30]) if rng.random() < .4 else -999
+    tipo = rng.choice(['invasao', 'saque'])
+    caso = dict(atacante=estado(a), defensor=estado(d),
+                contexto=dict(horasDesdeEntrada=hora, medianaProvincias=100, diaDoRound=int(hora // 24)),
+                pedido=dict(tipo=tipo, formacao=nosso_a,
+                            tropas={TROPA[t]: int(a.tropas[t]) for t in S.TIPOS if a.tropas[t] > 0}),
+                situacao=dict(formacaoDefesa=nosso_d, atacanteEspionouAlvo=info, defensorEspionouAtacante=False,
+                              horasDesdeAtaqueAoDefensor=None if d.atacado_em < 0 else hora - d.atacado_em,
+                              horasDesdeInvasaoAoAlvo=None, ataquesSofridosHoje=0, atacanteProtegido=False,
+                              atacanteEmTregua=False, defensorProtegido=False, defensorEmTregua=False,
+                              elo=dict(atacante=dict(elo=a.elo, batalhas=a.nbat), defensor=dict(elo=d.elo, batalhas=d.nbat))))
+    # copiado do laco militar de Mundo.sessao (simround.py): marcha, comida, custo da cunha e batalha
+    a.gastar_turnos(a.c.get('turnos_atk', 3), hora, 100)
+    a.comida -= .2 * a.soldados()
+    if form_a == 'cunha': a.ouro -= S.CFG['cunha_ouro'] * a.soldados()
+    mundo = S.Mundo.__new__(S.Mundo)
+    mundo.rng, mundo.batalhas = SemRuido(), []
+    mundo.batalha(a, d, hora, tipo, form_a, info)
+    b = mundo.batalhas[-1]
+    caso['esperado'] = dict(atacante=estado(a), defensor=estado(d), razao=b['R'], venceu=b['venceu'],
+                            elo=dict(atacante=dict(elo=a.elo, batalhas=a.nbat), defensor=dict(elo=d.elo, batalhas=d.nbat)))
+    ref['batalhas'].append(caso)
 
 destino = os.path.join(RAIZ, 'pacotes', 'regras', 'testes', 'referencia', 'economia.json')
 os.makedirs(os.path.dirname(destino), exist_ok=True)

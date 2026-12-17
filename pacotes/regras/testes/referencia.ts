@@ -1,6 +1,7 @@
 /** Valores gerados pelo simulador (ferramentas/gerar_referencia.py). */
 import type { Recursos } from "../src/config.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
+import type { Elo, PedidoAtaque, SituacaoAtaque } from "../src/combate.ts";
 import { lerJson, quase } from "./ajuda.ts";
 
 export interface Referencia {
@@ -27,6 +28,22 @@ export interface Referencia {
       esperado: EstadoImperio;
     }[];
   }[];
+  batalhas: CasoBatalha[];
+}
+
+export interface CasoBatalha {
+  atacante: EstadoImperio;
+  defensor: EstadoImperio;
+  contexto: Contexto;
+  pedido: PedidoAtaque;
+  situacao: SituacaoAtaque;
+  esperado: {
+    atacante: EstadoImperio;
+    defensor: EstadoImperio;
+    razao: number;
+    venceu: boolean;
+    elo: { atacante: Elo; defensor: Elo };
+  };
 }
 
 export const REF = lerJson("pacotes/regras/testes/referencia/economia.json") as Referencia;

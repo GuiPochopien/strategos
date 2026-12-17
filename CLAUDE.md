@@ -96,8 +96,26 @@ Fase 2 (militar), decididas pelo dono do projeto:
 9. Muralha custa `50 × nível novo` de pedra (como no simulador).
 10. Desgaste (prestígio, muralha, moral sem ação militar) nas viradas de dia do round (a cada 24 h
     desde o início), aplicado pelo relógio quando o império é lido; só é gravado junto com uma ação.
-11. Provisório, a confirmar: espiões gastam turnos e seguem o limite por lote como as outras tropas
-    (no simulador eram comprados sem turnos). Demolir ainda não existe (o config não tem regra de reembolso).
+11. Espiões gastam turnos e seguem o limite por lote como as outras tropas (no simulador eram
+    comprados sem turnos). Demolir não existe por enquanto (o config não tem regra de reembolso).
+
+Fase 3 (combate), decididas pelo dono do projeto:
+
+12. O atacante escolhe quantas tropas de cada tipo manda; o defensor luta com tudo o que tem no território
+    (no simulador o exército inteiro atacava).
+13. Invasão: das construções nas províncias tomadas, `construcoes_destruidas` (metade) é destruída e o
+    resto passa ao atacante (no simulador o atacante recebia províncias vazias).
+14. Tropa de cerco luta com o ataque normal; o efeito contra a muralha e o ataque do tipo cerco ficam
+    para depois (não existem no simulador). Por enquanto, só invasão e saque.
+15. Imortais (Pérsia) é formação de ataque, como no config (no simulador era bônus fixo da Pérsia).
+16. Provisório, a confirmar: o R do prêmio de vitória fica limitado em `prestigio.vitoria_r_maximo` (2);
+    sem isso, atacar quem não tem soldados daria prestígio sem fim (o simulador não limita).
+17. Detalhes do combate fora do simulador (escolhas do código, conferir no alfa): contra quem não tem
+    soldados a vantagem por tipo é neutra (no simulador a força do atacante virava zero); perdas
+    arredondadas por tipo; se a invasão deixar mais construções que províncias, saem mais das mais
+    numerosas; o ataque é recusado sem ouro para a formação ou sem comida para a marcha. Valem como
+    no config, e não no simulador: cavalaria atacando em planície (×1,2), muralha de escudos no ataque
+    (×0,85), fogo grego (destrói 15% do cerco antes da batalha) e ganhos ×0,25 contra quem tem bônus tardio.
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.

@@ -63,16 +63,19 @@
     "slots_salvos": { "gratis": 5, "assinatura": 10 }
   },
   "combate": {
-    "moral": { "_formula": "0.6 + 0.6 * moral/100" },
+    "moral": { "_formula": "base + fator * moral/100", "base": 0.6, "fator": 0.6 },
     "informacao_sem_espionagem_24h": 0.9,
     "terreno_defesa": { "planicie": 1.0, "floresta": 1.1, "colina": 1.15, "montanha": 1.25 },
     "cavalaria_atacando_em_planicie": 1.2,
     "ruido_por_tipo": { "desvio": 0.067, "corte": 0.173 },
     "ruido_geral": { "desvio": 0.031 },
-    "perdas": { "atacante": { "_formula": "0.08 / sqrt(R)", "max": 0.35 }, "defensor": { "_formula": "0.06 * sqrt(R)", "max": 0.30 } },
+    "perdas": {
+      "atacante": { "_formula": "coef / sqrt(R)", "coef": 0.08, "max": 0.35 },
+      "defensor": { "_formula": "coef * sqrt(R)", "coef": 0.06, "max": 0.30 }
+    },
     "moral_vitoria": 3, "moral_derrota": -5,
     "ganhos": {
-      "invasao": { "por_R": 0.06, "max": 0.12, "construcoes_destruidas": 0.5 },
+      "invasao": { "por_R": 0.06, "max": 0.12, "construcoes_destruidas": 0.5, "provincias_minimas_defensor": 10 },
       "saque": { "por_R": 0.12, "max": 0.25 },
       "cerco": { "construcoes_por_R": 0.03, "muralha_max_niveis": 5 }
     },
@@ -101,7 +104,8 @@
     "celeiros_cheios": { "manutencao_comida": -0.30, "duracao_horas": 24 }
   },
   "desgaste": { "prestigio_por_dia": -0.03, "muralha_niveis_por_48h": -1, "moral_por_dia_sem_acao_militar": -1 },
-  "prestigio": { "explorar": 2, "construir": 1, "vitoria_por_R": 10, "defesa_bem_sucedida": 8, "espionagem_bem_sucedida": 2, "envio_por_1000_ouro": 1 },
+  "prestigio": { "explorar": 2, "construir": 1, "vitoria_por_R": 10, "defesa_bem_sucedida": 8, "espionagem_bem_sucedida": 2, "envio_por_1000_ouro": 1,
+    "vitoria_r_maximo": 2, "_nota_vitoria_r_maximo": "provisorio: o R do premio de vitoria fica limitado (sem isso, atacar quem nao tem tropas daria prestigio sem fim); os ganhos de invasao e saque ja param de crescer perto de R = 2" },
   "ranking": {
     "dominio": { "_formula": "provincias*10 + riqueza_bruta*0.5 + forca_exercito/10 + prestigio", "provincias": 10, "riqueza_bruta": 0.5, "forca_exercito": 0.1, "prestigio": 1 },
     "riqueza_pesos": { "ouro": 1, "comida": 0.5, "pedra": 1, "ferro": 2, "_nota": "riqueza bruta = producao de 1 turno, sem descontar manutencao do exercito" },

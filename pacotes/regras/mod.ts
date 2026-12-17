@@ -5,3 +5,5 @@ export * from "./src/economia.ts";
 export * from "./src/acoes.ts";
 export * from "./src/inicio.ts";
 export * from "./src/desgaste.ts";
+export * from "./src/sorteio.ts";
+export * from "./src/combate.ts";

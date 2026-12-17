@@ -38,6 +38,70 @@ export interface ConfigTropa {
   manutComida: number;
   ataque: number;
   defesa: number;
+  /** Tipos de tropa contra os quais esta tropa leva vantagem ou desvantagem ("todas" vale para qualquer tipo). */
+  forteContra: string[];
+  fracaContra: string[];
+}
+
+/** Uma formação: genérica (civilizacao null) ou própria de uma civilização. */
+export interface ConfigFormacao {
+  civilizacao: string | null;
+  /** Só pode ser usada na defesa. */
+  soDefesa: boolean;
+  /** Ouro por soldado enviado, pago ao atacar com ela. */
+  custoOuroPorSoldado: number;
+  /** Efeitos numéricos como estão no config (ver combate.ts para o significado de cada chave). */
+  efeitos: Record<string, number>;
+  /** Efeitos não numéricos (ex.: emboscada: o que o espião vê). */
+  textos: Record<string, string>;
+}
+
+/** Chaves de efeito de formação que o combate sabe aplicar. Outra chave no config é erro. */
+export const EFEITOS_FORMACAO: ReadonlySet<string> = new Set([
+  "ataque",
+  "defesa",
+  "infantaria",
+  "cavalaria",
+  "arqueiros",
+  "infantaria_lanceiros",
+  "se_inimigo_cavalaria_acima",
+  "senao",
+  "arqueiros_em_planicie",
+  "cavalaria_se_defensor_nao_espionou_24h",
+  "contra_arqueiros",
+  "contra_cavalaria",
+  "se_infantaria_lanceiros_ao_menos",
+  "perdas_no_ataque",
+  "destroi_cerco_inimigo",
+  "revelada_se_chance_espionagem_acima",
+]);
+
+export interface ConfigCombate {
+  vantagem: { forte: number; fraca: number };
+  /** Fator da moral: base + fator * moral / 100. */
+  moral: { base: number; fator: number };
+  /** Força do atacante sem espionagem do alvo nas últimas 24 h. */
+  infoSemEspionagem: number;
+  terrenoDefesa: Record<string, number>;
+  cavalariaAtacandoEmPlanicie: number;
+  /** Força das tropas de quem está sem comida. */
+  fomeForca: number;
+  ruidoPorTipo: { desvio: number; corte: number };
+  ruidoGeral: { desvio: number };
+  perdas: { atacante: { coef: number; max: number }; defensor: { coef: number; max: number } };
+  moralVitoria: number;
+  moralDerrota: number;
+  invasao: { porR: number; max: number; construcoesDestruidas: number; provinciasMinimasDefensor: number };
+  saque: { porR: number; max: number };
+  comidaMarchaPorSoldado: number;
+  alcance: { min: number; max: number };
+  mesmoAlvoInvasaoHoras: number;
+  ganhosPelaMetadeHoras: number;
+  limiteAtaquesSofridosPorDia: number;
+  /** Fator dos ganhos contra quem ainda tem o bônus de entrada tardia. */
+  ganhosContraBonusTardio:
+    number; /** Atacar encerra a própria proteção de início (o app avisa antes); se false, quem está protegido não ataca. */
+  atacarEncerraProtecao: boolean;
 }
 
 export interface ConfigCivilizacao {
@@ -94,7 +158,17 @@ export interface Config {
     muralhaACadaDias: number;
     moralPorDiaSemAcaoMilitar: number;
   };
-  prestigio: { explorar: number; construir: number };
+  prestigio: {
+    explorar: number;
+    construir: number;
+    vitoriaPorR: number;
+    vitoriaRMaximo: number;
+    defesaBemSucedida: number;
+  };
+  combate: ConfigCombate;
+  /** Formações por nome (as das civilizações incluídas). */
+  formacoes: Record<string, ConfigFormacao>;
+  elo: { inicial: number; kInicial: number; batalhasAteKMenor: number; kDepois: number };
   riquezaPesos: Recursos;
   inicio: {
     provincias: number;
@@ -114,7 +188,6 @@ export interface Config {
     ouroPorDia: number;
     diaLimite: number;
   };
-  eloInicial: number;
   terrenos: string[];
   civilizacoes: Record<string, ConfigCivilizacao>;
 }
@@ -166,6 +239,14 @@ function mapaNum(raiz: unknown, caminho: string): Record<string, number> {
   return r;
 }
 
+function textos(raiz: unknown, caminho: string): string[] {
+  const v = pegar(raiz, caminho);
+  if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) {
+    throw new ErroConfig(caminho, "deveria ser uma lista de textos");
+  }
+  return v;
+}
+
 function recursosParciais(raiz: unknown, caminho: string): Partial<Recursos> {
   const o = obj(raiz, caminho);
   const r: Partial<Recursos> = {};
@@ -214,7 +295,43 @@ export function carregarConfig(json: unknown): Config {
       manutComida: num(json, `${base}.manut_comida`),
       ataque: "ataque" in t ? num(json, `${base}.ataque`) : 0,
       defesa: "defesa" in t ? num(json, `${base}.defesa`) : 0,
+      forteContra: "forte_contra" in t ? textos(json, `${base}.forte_contra`) : [],
+      fracaContra: "fraca_contra" in t ? textos(json, `${base}.fraca_contra`) : [],
     };
+  }
+  // Alvos de vantagem: outro tipo de tropa, "todas" ou "muralha" (efeito do cerco, ainda não usado).
+  for (const [tipo, t] of Object.entries(tropas)) {
+    for (const alvo of [...t.forteContra, ...t.fracaContra]) {
+      exigir(
+        alvo in tropas || alvo === "todas" || alvo === "muralha",
+        `tropas.tipos.${tipo}`,
+        `alvo desconhecido: ${alvo}`,
+      );
+    }
+  }
+
+  const formacoes: Record<string, ConfigFormacao> = {};
+  const lerFormacao = (caminho: string, nome: string, civilizacao: string | null) => {
+    exigir(!(nome in formacoes), caminho, "formação com nome repetido");
+    const efeitos: Record<string, number> = {};
+    const txt: Record<string, string> = {};
+    let soDefesa = false;
+    let custoOuroPorSoldado = 0;
+    for (const [chave, v] of Object.entries(obj(json, caminho))) {
+      if (chave.startsWith("_")) continue;
+      if (chave === "so_defesa") soDefesa = bool(json, `${caminho}.so_defesa`);
+      else if (chave === "custo_ouro_por_soldado") custoOuroPorSoldado = num(json, `${caminho}.${chave}`);
+      else if (typeof v === "string") txt[chave] = v;
+      else {
+        exigir(EFEITOS_FORMACAO.has(chave), `${caminho}.${chave}`, "efeito de formação desconhecido");
+        efeitos[chave] = num(json, `${caminho}.${chave}`);
+      }
+    }
+    formacoes[nome] = { civilizacao, soDefesa, custoOuroPorSoldado, efeitos, textos: txt };
+  };
+  for (const nome of Object.keys(obj(json, "formacoes"))) {
+    if (nome.startsWith("_") || nome === "slots_salvos") continue;
+    lerFormacao(`formacoes.${nome}`, nome, null);
   }
 
   const civilizacoes: Record<string, ConfigCivilizacao> = {};
@@ -234,6 +351,9 @@ export function carregarConfig(json: unknown): Config {
     }
     const nome = pegar(json, `civilizacoes.${civ}.nome`);
     exigir(typeof nome === "string" && nome.length > 0, `civilizacoes.${civ}.nome`, "deveria ser um texto");
+    for (const nome of Object.keys(obj(json, `civilizacoes.${civ}.formacao`))) {
+      lerFormacao(`civilizacoes.${civ}.formacao.${nome}`, nome, civ);
+    }
     civilizacoes[civ] = {
       nome: nome as string,
       bonus: obj(json, `civilizacoes.${civ}.bonus`),
@@ -307,6 +427,49 @@ export function carregarConfig(json: unknown): Config {
     prestigio: {
       explorar: num(json, "prestigio.explorar"),
       construir: num(json, "prestigio.construir"),
+      vitoriaPorR: num(json, "prestigio.vitoria_por_R"),
+      vitoriaRMaximo: num(json, "prestigio.vitoria_r_maximo"),
+      defesaBemSucedida: num(json, "prestigio.defesa_bem_sucedida"),
+    },
+    combate: {
+      vantagem: { forte: num(json, "tropas.vantagem.forte"), fraca: num(json, "tropas.vantagem.fraca") },
+      moral: { base: num(json, "combate.moral.base"), fator: num(json, "combate.moral.fator") },
+      infoSemEspionagem: num(json, "combate.informacao_sem_espionagem_24h"),
+      terrenoDefesa: mapaNum(json, "combate.terreno_defesa"),
+      cavalariaAtacandoEmPlanicie: num(json, "combate.cavalaria_atacando_em_planicie"),
+      fomeForca: num(json, "populacao.fome.forca_tropas"),
+      ruidoPorTipo: {
+        desvio: num(json, "combate.ruido_por_tipo.desvio"),
+        corte: num(json, "combate.ruido_por_tipo.corte"),
+      },
+      ruidoGeral: { desvio: num(json, "combate.ruido_geral.desvio") },
+      perdas: {
+        atacante: { coef: num(json, "combate.perdas.atacante.coef"), max: num(json, "combate.perdas.atacante.max") },
+        defensor: { coef: num(json, "combate.perdas.defensor.coef"), max: num(json, "combate.perdas.defensor.max") },
+      },
+      moralVitoria: num(json, "combate.moral_vitoria"),
+      moralDerrota: num(json, "combate.moral_derrota"),
+      invasao: {
+        porR: num(json, "combate.ganhos.invasao.por_R"),
+        max: num(json, "combate.ganhos.invasao.max"),
+        construcoesDestruidas: num(json, "combate.ganhos.invasao.construcoes_destruidas"),
+        provinciasMinimasDefensor: num(json, "combate.ganhos.invasao.provincias_minimas_defensor"),
+      },
+      saque: { porR: num(json, "combate.ganhos.saque.por_R"), max: num(json, "combate.ganhos.saque.max") },
+      comidaMarchaPorSoldado: num(json, "combate.comida_marcha_por_soldado"),
+      alcance: { min: num(json, "combate.alcance.min"), max: num(json, "combate.alcance.max") },
+      mesmoAlvoInvasaoHoras: num(json, "combate.mesmo_alvo_invasao_intervalo_horas"),
+      ganhosPelaMetadeHoras: num(json, "combate.ganhos_pela_metade_se_atacado_nas_ultimas_horas"),
+      limiteAtaquesSofridosPorDia: num(json, "combate.limite_ataques_sofridos_por_dia"),
+      ganhosContraBonusTardio: num(json, "entrada_tardia.ganhos_contra_quem_tem_bonus"),
+      atacarEncerraProtecao: bool(json, "combate.atacar_encerra_protecao_com_aviso"),
+    },
+    formacoes,
+    elo: {
+      inicial: num(json, "ranking.estratego_elo.inicial"),
+      kInicial: num(json, "ranking.estratego_elo.k_inicial"),
+      batalhasAteKMenor: num(json, "ranking.estratego_elo.batalhas_ate_k_menor"),
+      kDepois: num(json, "ranking.estratego_elo.k_depois"),
     },
     riquezaPesos: {
       ouro: num(json, "ranking.riqueza_pesos.ouro"),
@@ -336,7 +499,6 @@ export function carregarConfig(json: unknown): Config {
       ouroPorDia: num(json, "entrada_tardia.ouro.por_dia_passado"),
       diaLimite: num(json, "entrada_tardia.dia_limite_para_entrar"),
     },
-    eloInicial: num(json, "ranking.estratego_elo.inicial"),
     terrenos,
     civilizacoes,
   };
@@ -396,6 +558,17 @@ export function carregarConfig(json: unknown): Config {
     "desgaste.muralha_niveis_por_48h",
     "difere de muralha.perde_1_nivel_a_cada_horas",
   );
+
+  exigir((acoesTurnos["atacar"] ?? 0) > 0, "acoes_turnos.atacar", "deveria ser maior que zero");
+  exigir(config.combate.moral.base + config.combate.moral.fator > 0, "combate.moral", "força sempre zero");
+  exigir(
+    config.combate.invasao.construcoesDestruidas >= 0 && config.combate.invasao.construcoesDestruidas <= 1,
+    "combate.ganhos.invasao.construcoes_destruidas",
+    "deveria estar entre 0 e 1",
+  );
+  for (const t of terrenos) {
+    exigir(t in config.combate.terrenoDefesa, `combate.terreno_defesa.${t}`, "campo ausente");
+  }
 
   return config;
 }
