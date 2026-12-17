@@ -68,7 +68,25 @@ export interface Config {
   tropas: Record<string, ConfigTropa>;
   prestigio: { explorar: number; construir: number };
   riquezaPesos: Recursos;
-  entradaTardia: { bonusProducao: number; bonusAteFracaoMediana: number };
+  inicio: {
+    provincias: number;
+    recursos: Recursos;
+    populacao: number;
+    moral: number;
+    prestigio: number;
+    /** Tropas iniciais por tipo, espiões incluídos. */
+    tropas: Record<string, number>;
+    protecaoHoras: number;
+  };
+  entradaTardia: {
+    bonusProducao: number;
+    bonusAteFracaoMediana: number;
+    turnosPorDia: number;
+    turnosMax: number;
+    ouroPorDia: number;
+    diaLimite: number;
+  };
+  eloInicial: number;
   terrenos: string[];
   civilizacoes: Record<string, ConfigCivilizacao>;
 }
@@ -237,10 +255,29 @@ export function carregarConfig(json: unknown): Config {
       pedra: num(json, "ranking.riqueza_pesos.pedra"),
       ferro: num(json, "ranking.riqueza_pesos.ferro"),
     },
+    inicio: {
+      provincias: num(json, "inicio.provincias"),
+      recursos: {
+        ouro: num(json, "inicio.ouro"),
+        comida: num(json, "inicio.comida"),
+        pedra: num(json, "inicio.pedra"),
+        ferro: num(json, "inicio.ferro"),
+      },
+      populacao: num(json, "inicio.populacao"),
+      moral: num(json, "inicio.moral"),
+      prestigio: num(json, "inicio.prestigio"),
+      tropas: { ...mapaNum(json, "inicio.exercito"), espioes: num(json, "inicio.espioes") },
+      protecaoHoras: num(json, "inicio.protecao_horas"),
+    },
     entradaTardia: {
       bonusProducao: num(json, "entrada_tardia.bonus_producao"),
       bonusAteFracaoMediana: num(json, "entrada_tardia.bonus_ate_fracao_mediana"),
+      turnosPorDia: num(json, "entrada_tardia.turnos.por_dia_passado"),
+      turnosMax: num(json, "entrada_tardia.turnos.max"),
+      ouroPorDia: num(json, "entrada_tardia.ouro.por_dia_passado"),
+      diaLimite: num(json, "entrada_tardia.dia_limite_para_entrar"),
     },
+    eloInicial: num(json, "ranking.estratego_elo.inicial"),
     terrenos,
     civilizacoes,
   };
@@ -251,6 +288,19 @@ export function carregarConfig(json: unknown): Config {
     "acoes_turnos.construir",
     "difere de construcoes.custo.turnos",
   );
+  exigir(
+    num(json, "entrada_tardia.turnos.base") === config.turnos.iniciais,
+    "entrada_tardia.turnos.base",
+    "difere de turnos.iniciais",
+  );
+  exigir(
+    num(json, "entrada_tardia.ouro.base") === config.inicio.recursos.ouro,
+    "entrada_tardia.ouro.base",
+    "difere de inicio.ouro",
+  );
+  for (const tipo of Object.keys(config.inicio.tropas)) {
+    exigir(tipo in tropas, `inicio.exercito.${tipo}`, "tipo de tropa desconhecido");
+  }
   // Toda ação gasta ao menos um turno; isso também limita o tamanho dos lotes.
   exigir(num(json, "acoes_turnos.governar") > 0, "acoes_turnos.governar", "deveria ser maior que zero");
   exigir(config.construcoes.custo.turnos > 0, "construcoes.custo.turnos", "deveria ser maior que zero");
