@@ -27,7 +27,9 @@ export function provinciasLivres(estado: EstadoImperio): number {
 export function capacidadePopulacao(config: Config, estado: EstadoImperio): number {
   const p = config.populacao;
   let cap = p.capacidadeCapital + p.capacidadePorProvincia * estado.provincias;
-  for (const [tipo, q] of Object.entries(estado.construcoes)) cap += q * tipoConstrucao(config, tipo).capacidadePopulacao;
+  for (const [tipo, q] of Object.entries(estado.construcoes)) {
+    cap += q * tipoConstrucao(config, tipo).capacidadePopulacao;
+  }
   return cap * fatorCiv(config, estado.civilizacao, "capacidade_populacao");
 }
 
@@ -133,7 +135,10 @@ export function gastarTurnos(config: Config, estado: EstadoImperio, ctx: Context
       e.populacao *= 1 - p.fome.encolhePorTurno;
       e.moral = Math.max(config.moral.minimo, Math.min(config.moral.maximo, e.moral + p.fome.moralPorTurno));
     } else {
-      e.populacao = Math.min(capacidadePopulacao(config, e), e.populacao * (1 + p.crescimentoPorTurno) + p.crescimentoFixoPorTurno);
+      e.populacao = Math.min(
+        capacidadePopulacao(config, e),
+        e.populacao * (1 + p.crescimentoPorTurno) + p.crescimentoFixoPorTurno,
+      );
     }
   }
   e.turnos -= n;

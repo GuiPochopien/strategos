@@ -24,9 +24,13 @@ export function conferirEstado(real: EstadoImperio, esperado: EstadoImperio, rot
   for (const k of ["provincias", "provinciasMax", "populacao", "moral", "prestigio", "turnos"] as const) {
     quase(real[k], esperado[k], `${rotulo} ${k}`);
   }
-  for (const [k, v] of Object.entries(esperado.recursos)) quase(real.recursos[k as keyof Recursos], v, `${rotulo} ${k}`);
+  for (const [k, v] of Object.entries(esperado.recursos)) {
+    quase(real.recursos[k as keyof Recursos], v, `${rotulo} ${k}`);
+  }
   for (const [k, v] of Object.entries(esperado.construcoes)) quase(real.construcoes[k] ?? 0, v, `${rotulo} ${k}`);
   for (const [k, v] of Object.entries(esperado.tropas)) quase(real.tropas[k] ?? 0, v, `${rotulo} ${k}`);
   if (real.bonusTardio !== esperado.bonusTardio) throw new Error(`${rotulo} bonusTardio`);
-  if (real.civilizacao !== esperado.civilizacao || real.terreno !== esperado.terreno) throw new Error(`${rotulo} civ/terreno`);
+  if (real.civilizacao !== esperado.civilizacao || real.terreno !== esperado.terreno) {
+    throw new Error(`${rotulo} civ/terreno`);
+  }
 }

@@ -19,6 +19,49 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 - **Ataques em transação com trava**: dois ataques ao mesmo alvo nunca rodam ao mesmo tempo.
 - **Toda ação registrada num histórico** (para investigar trapaças e desfazer erros).
 
+## Estrutura do repositório (aprovada)
+
+```
+game_config.json        fonte única dos números
+simulador/              Python, só referência (não muda)
+ferramentas/            gerar_referencia.py: roda o simulador e grava os valores esperados dos testes
+pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
+supabase/               (a fazer) migrations/, functions/ (Edge Functions), seed.sql
+app/                    (a fazer) Flutter
+```
+
+Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
+`imperio_tropas`, `acoes` (histórico com estado antes/depois), `batalhas` (com a semente do sorteio).
+Ações mutantes rodam numa transação Postgres com `SELECT … FOR UPDATE` na linha do império; ataques
+travam atacante e defensor em ordem de id. Turnos inteiros; recursos e população fracionários
+(exibidos arredondados para baixo); tropas, províncias e construções inteiros.
+
+## Comandos
+
+```
+# Deno (se não estiver instalado: baixar o zip de github.com/denoland/deno/releases)
+cd pacotes/regras
+deno task test        # testes do pacote de regras
+deno task check       # checagem de tipos
+deno fmt && deno lint
+
+# Regerar os valores de referência a partir do simulador (raiz do repositório)
+python3 -I -B ferramentas/gerar_referencia.py
+```
+
+## Divergências entre simulador e config (decididas pelo dono do projeto)
+
+1. População cresce `+2` fixo por turno além dos 2%: `populacao.crescimento_fixo_por_turno`.
+2. Fome tira 0,2 de moral por turno: `populacao.fome.moral_por_turno`.
+3. Riqueza bruta segue os pesos do config (a pedra das minas conta); o simulador a deixava de fora.
+   O teste confere `regras = simulador + pedra das minas`.
+4. Bônus de ouro de Cartago vale só para mercados: `civilizacoes.cartago.bonus.ouro_mercados`.
+5. Taxa de imposto fixa em `taxa_padrao` (`taxa_ajustavel: false`) até o efeito de subir a taxa ser definido.
+6. Testes de economia usam o estado inicial do simulador (config + recompensas do tutorial, 2 minas).
+
+Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
+`producao_inicial: { fator, horas }`.
+
 ## Como trabalhar neste repositório
 
 - Idioma: código, nomes de domínio, comentários e mensagens em português (como o `game_config.json`).
@@ -28,5 +71,8 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 
 ## Estado atual
 
-- Kit inicial: regras v0.3, simulador, LEIA-ME.
-- Próximo passo: aprovação da estrutura do repositório e do modelo de dados; depois, o pacote de regras em TypeScript (economia) com testes conferindo os números do simulador.
+- Feito: pacote de regras com config validado, turnos pelo relógio, economia e ações em lote
+  (governar, construir, explorar) com prévia, conferidos com o simulador.
+- Próximo: fase 1 (Supabase: migrações do modelo de dados, login, Edge Functions usando o pacote;
+  app Flutter com login e tela do império). Verificar se uma Edge Function publicada consegue
+  importar `pacotes/regras` direto; senão, copiar para `supabase/functions/_shared/` antes de publicar.

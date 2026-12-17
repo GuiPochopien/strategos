@@ -246,12 +246,21 @@ export function carregarConfig(json: unknown): Config {
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.
-  exigir(num(json, "acoes_turnos.construir") === config.construcoes.custo.turnos, "acoes_turnos.construir",
-    "difere de construcoes.custo.turnos");
+  exigir(
+    num(json, "acoes_turnos.construir") === config.construcoes.custo.turnos,
+    "acoes_turnos.construir",
+    "difere de construcoes.custo.turnos",
+  );
+  // Toda ação gasta ao menos um turno; isso também limita o tamanho dos lotes.
   exigir(num(json, "acoes_turnos.governar") > 0, "acoes_turnos.governar", "deveria ser maior que zero");
+  exigir(config.construcoes.custo.turnos > 0, "construcoes.custo.turnos", "deveria ser maior que zero");
+  exigir(config.explorar.turnos > 0, "explorar.turnos", "deveria ser maior que zero");
   const casa = tiposConstrucao["casa"];
-  exigir(casa !== undefined && casa.capacidadePopulacao === num(json, "populacao.capacidade_por_casa"),
-    "populacao.capacidade_por_casa", "difere de construcoes.casa.capacidade_populacao");
+  exigir(
+    casa !== undefined && casa.capacidadePopulacao === num(json, "populacao.capacidade_por_casa"),
+    "populacao.capacidade_por_casa",
+    "difere de construcoes.casa.capacidade_populacao",
+  );
   exigir(config.turnos.porHora > 0, "turnos.por_hora", "deveria ser maior que zero");
   exigir(config.eficiencia.divisor > 0, "eficiencia.divisor", "deveria ser maior que zero");
   exigir(config.moral.minimo <= config.moral.maximo, "moral", "minimo maior que maximo");

@@ -30,9 +30,18 @@ Deno.test("eficiência igual ao simulador", () => {
 
 function imperio(civilizacao: string, provincias: number, casas: number): EstadoImperio {
   return {
-    civilizacao, terreno: "planicie", provincias, provinciasMax: provincias,
-    recursos: { ouro: 0, comida: 0, pedra: 0, ferro: 0 }, populacao: 0, moral: 75, prestigio: 0,
-    construcoes: { casa: casas }, tropas: {}, turnos: 0, bonusTardio: false,
+    civilizacao,
+    terreno: "planicie",
+    provincias,
+    provinciasMax: provincias,
+    recursos: { ouro: 0, comida: 0, pedra: 0, ferro: 0 },
+    populacao: 0,
+    moral: 75,
+    prestigio: 0,
+    construcoes: { casa: casas },
+    tropas: {},
+    turnos: 0,
+    bonusTardio: false,
   };
 }
 
@@ -42,8 +51,11 @@ Deno.test("capacidade inicial de população é 500", () => {
 
 Deno.test("capacidade de população igual ao simulador (todas as civilizações)", () => {
   for (const r of REF.capacidade) {
-    quase(capacidadePopulacao(c, imperio(r.civilizacao, r.provincias, r.casas)), r.capacidade,
-      `${r.civilizacao} P=${r.provincias} casas=${r.casas}`);
+    quase(
+      capacidadePopulacao(c, imperio(r.civilizacao, r.provincias, r.casas)),
+      r.capacidade,
+      `${r.civilizacao} P=${r.provincias} casas=${r.casas}`,
+    );
   }
 });
 
@@ -57,7 +69,11 @@ Deno.test(`produção de um turno igual ao simulador (${REF.producao.length} cas
 
 Deno.test(`governar N turnos igual ao simulador, com e sem fome (${REF.governar.length} casos)`, () => {
   REF.governar.forEach((r, i) => {
-    conferirEstado(gastarTurnos(c, r.estado, r.contexto, r.n), r.esperado, `caso ${i} ${r.estado.civilizacao} n=${r.n}`);
+    conferirEstado(
+      gastarTurnos(c, r.estado, r.contexto, r.n),
+      r.esperado,
+      `caso ${i} ${r.estado.civilizacao} n=${r.n}`,
+    );
   });
 });
 
@@ -78,5 +94,9 @@ Deno.test("gastar turnos não altera o estado original", () => {
 
 Deno.test("gastar mais turnos do que tem é recusado", () => {
   const e = { ...imperio("roma", 20, 0), turnos: 2 };
-  assertThrows(() => gastarTurnos(c, e, { horasDesdeEntrada: 0, medianaProvincias: 20 }, 3), Error, "turnos insuficientes");
+  assertThrows(
+    () => gastarTurnos(c, e, { horasDesdeEntrada: 0, medianaProvincias: 20 }, 3),
+    Error,
+    "turnos insuficientes",
+  );
 });

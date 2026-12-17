@@ -27,7 +27,10 @@ Deno.test("acessos frequentes rendem o mesmo que um acesso só", () => {
 });
 
 Deno.test("máximo de 108 acumulados", () => {
-  assertEquals(acumularTurnos(c, { turnos: 100, calculadosEm: T0 }, T0 + 3 * H), { turnos: 108, calculadosEm: T0 + 3 * H });
+  assertEquals(acumularTurnos(c, { turnos: 100, calculadosEm: T0 }, T0 + 3 * H), {
+    turnos: 108,
+    calculadosEm: T0 + 3 * H,
+  });
   assertEquals(acumularTurnos(c, { turnos: 0, calculadosEm: T0 }, T0 + 30 * 24 * H).turnos, 108);
   // depois de bater no máximo, a sobra foi descartada: gastar e voltar 10 min depois não rende turno
   const r = acumularTurnos(c, { turnos: 100, calculadosEm: T0 + 5 * MIN }, T0 + 3 * H);
@@ -35,7 +38,10 @@ Deno.test("máximo de 108 acumulados", () => {
 });
 
 Deno.test("entrada tardia acima do máximo não perde turnos nem ganha novos", () => {
-  assertEquals(acumularTurnos(c, { turnos: 250, calculadosEm: T0 }, T0 + 5 * H), { turnos: 250, calculadosEm: T0 + 5 * H });
+  assertEquals(acumularTurnos(c, { turnos: 250, calculadosEm: T0 }, T0 + 5 * H), {
+    turnos: 250,
+    calculadosEm: T0 + 5 * H,
+  });
 });
 
 Deno.test("relógio para trás não muda nada", () => {

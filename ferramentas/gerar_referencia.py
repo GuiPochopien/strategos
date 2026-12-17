@@ -37,7 +37,7 @@ def estado(i):
     """Estado do imperio no formato do pacote de regras."""
     tropas = {TROPA[t]: i.tropas[t] for t in S.TIPOS}
     tropas['espioes'] = i.esp
-    return dict(civilizacao=CIV[i.civ], terreno=i.terreno, provincias=i.P, provinciasMax=i.Pmax,
+    return dict(civilizacao=CIV[i.civ], terreno=i.terreno, provincias=i.P, provinciasMax=max(i.Pmax, i.P),
                 recursos=dict(ouro=i.ouro, comida=i.comida, pedra=i.pedra, ferro=i.ferro),
                 populacao=i.pop, moral=i.moral, prestigio=i.prest,
                 construcoes=dict(i.b), tropas=tropas, turnos=i.turnos, bonusTardio=i.boost)

@@ -6067,7 +6067,7 @@
       "civilizacao": "cartago",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1661.375836618031,
        "comida": 2437.9798743954,
@@ -6102,7 +6102,7 @@
       "civilizacao": "cartago",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2273.5805610274792,
        "comida": 3022.279086993826,
@@ -6137,7 +6137,7 @@
       "civilizacao": "cartago",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2230.3427657518887,
        "comida": 3129.8966617969754,
@@ -6172,7 +6172,7 @@
       "civilizacao": "cartago",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2180.1562737833847,
        "comida": 3224.1363393780775,
@@ -6207,7 +6207,7 @@
       "civilizacao": "cartago",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 2046.0831069904636,
        "comida": 3526.948274603112,
@@ -6350,7 +6350,7 @@
       "civilizacao": "cartago",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1661.375836618031,
        "comida": 2437.9798743954,
@@ -6385,7 +6385,7 @@
       "civilizacao": "cartago",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2273.5805610274792,
        "comida": 3022.279086993826,
@@ -6420,7 +6420,7 @@
       "civilizacao": "cartago",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2230.3427657518887,
        "comida": 3129.8966617969754,
@@ -6455,7 +6455,7 @@
       "civilizacao": "cartago",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2180.1562737833847,
        "comida": 3224.1363393780775,
@@ -6490,7 +6490,7 @@
       "civilizacao": "cartago",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 2046.0831069904636,
        "comida": 3526.948274603112,
@@ -6633,7 +6633,7 @@
       "civilizacao": "roma",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1659.1222512697336,
        "comida": 2437.9798743954,
@@ -6668,7 +6668,7 @@
       "civilizacao": "roma",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2224.0828811909946,
        "comida": 3022.279086993826,
@@ -6703,7 +6703,7 @@
       "civilizacao": "roma",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2187.396267017766,
        "comida": 3129.8966617969754,
@@ -6738,7 +6738,7 @@
       "civilizacao": "roma",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2143.760956151624,
        "comida": 3224.1363393780775,
@@ -6773,7 +6773,7 @@
       "civilizacao": "roma",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1981.3784758806244,
        "comida": 3526.948274603112,
@@ -6916,7 +6916,7 @@
       "civilizacao": "roma",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1659.1222512697336,
        "comida": 2437.9798743954,
@@ -6951,7 +6951,7 @@
       "civilizacao": "roma",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2224.0828811909946,
        "comida": 3022.279086993826,
@@ -6986,7 +6986,7 @@
       "civilizacao": "roma",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2187.396267017766,
        "comida": 3129.8966617969754,
@@ -7021,7 +7021,7 @@
       "civilizacao": "roma",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2143.760956151624,
        "comida": 3224.1363393780775,
@@ -7056,7 +7056,7 @@
       "civilizacao": "roma",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1981.3784758806244,
        "comida": 3526.948274603112,
@@ -7199,7 +7199,7 @@
       "civilizacao": "egito",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1691.1222512697336,
        "comida": 2437.9798743954,
@@ -7234,7 +7234,7 @@
       "civilizacao": "egito",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2256.0828811909946,
        "comida": 3022.279086993826,
@@ -7269,7 +7269,7 @@
       "civilizacao": "egito",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2227.396267017766,
        "comida": 3129.8966617969754,
@@ -7304,7 +7304,7 @@
       "civilizacao": "egito",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2191.760956151624,
        "comida": 3224.1363393780775,
@@ -7339,7 +7339,7 @@
       "civilizacao": "egito",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 2029.3784758806244,
        "comida": 3526.948274603112,
@@ -7482,7 +7482,7 @@
       "civilizacao": "egito",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1691.1222512697336,
        "comida": 2437.9798743954,
@@ -7517,7 +7517,7 @@
       "civilizacao": "egito",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2256.0828811909946,
        "comida": 3022.279086993826,
@@ -7552,7 +7552,7 @@
       "civilizacao": "egito",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2227.396267017766,
        "comida": 3129.8966617969754,
@@ -7587,7 +7587,7 @@
       "civilizacao": "egito",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2191.760956151624,
        "comida": 3224.1363393780775,
@@ -7622,7 +7622,7 @@
       "civilizacao": "egito",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 2029.3784758806244,
        "comida": 3526.948274603112,
@@ -7765,7 +7765,7 @@
       "civilizacao": "china_han",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1484.409500207845,
        "comida": 2372.0165074882216,
@@ -7800,7 +7800,7 @@
       "civilizacao": "china_han",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1972.874067136978,
        "comida": 2910.5480035512137,
@@ -7835,7 +7835,7 @@
       "civilizacao": "china_han",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1905.4561143810727,
        "comida": 3009.8978618189303,
@@ -7870,7 +7870,7 @@
       "civilizacao": "china_han",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1831.7843346015452,
        "comida": 3097.0509252268043,
@@ -7905,7 +7905,7 @@
       "civilizacao": "china_han",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1625.233989223909,
        "comida": 3375.977650176464,
@@ -8048,7 +8048,7 @@
       "civilizacao": "china_han",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1484.409500207845,
        "comida": 2372.0165074882216,
@@ -8083,7 +8083,7 @@
       "civilizacao": "china_han",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1972.874067136978,
        "comida": 2910.5480035512137,
@@ -8118,7 +8118,7 @@
       "civilizacao": "china_han",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1905.4561143810727,
        "comida": 3009.8978618189303,
@@ -8153,7 +8153,7 @@
       "civilizacao": "china_han",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1831.7843346015452,
        "comida": 3097.0509252268043,
@@ -8188,7 +8188,7 @@
       "civilizacao": "china_han",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1625.233989223909,
        "comida": 3375.977650176464,
@@ -8331,7 +8331,7 @@
       "civilizacao": "bizancio",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -8366,7 +8366,7 @@
       "civilizacao": "bizancio",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -8401,7 +8401,7 @@
       "civilizacao": "bizancio",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -8436,7 +8436,7 @@
       "civilizacao": "bizancio",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -8471,7 +8471,7 @@
       "civilizacao": "bizancio",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
@@ -8614,7 +8614,7 @@
       "civilizacao": "bizancio",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -8649,7 +8649,7 @@
       "civilizacao": "bizancio",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -8684,7 +8684,7 @@
       "civilizacao": "bizancio",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -8719,7 +8719,7 @@
       "civilizacao": "bizancio",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -8754,7 +8754,7 @@
       "civilizacao": "bizancio",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
@@ -8897,7 +8897,7 @@
       "civilizacao": "macedonia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1531.1222512697336,
        "comida": 2437.9798743954,
@@ -8932,7 +8932,7 @@
       "civilizacao": "macedonia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2096.0828811909946,
        "comida": 3022.279086993826,
@@ -8967,7 +8967,7 @@
       "civilizacao": "macedonia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2027.3962670177664,
        "comida": 3129.8966617969754,
@@ -9002,7 +9002,7 @@
       "civilizacao": "macedonia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1951.7609561516247,
        "comida": 3224.1363393780775,
@@ -9037,7 +9037,7 @@
       "civilizacao": "macedonia",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1789.3784758806248,
        "comida": 3526.948274603112,
@@ -9180,7 +9180,7 @@
       "civilizacao": "macedonia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1531.1222512697336,
        "comida": 2437.9798743954,
@@ -9215,7 +9215,7 @@
       "civilizacao": "macedonia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2096.0828811909946,
        "comida": 3022.279086993826,
@@ -9250,7 +9250,7 @@
       "civilizacao": "macedonia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2027.3962670177664,
        "comida": 3129.8966617969754,
@@ -9285,7 +9285,7 @@
       "civilizacao": "macedonia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1951.7609561516247,
        "comida": 3224.1363393780775,
@@ -9320,7 +9320,7 @@
       "civilizacao": "macedonia",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1789.3784758806248,
        "comida": 3526.948274603112,
@@ -9463,7 +9463,7 @@
       "civilizacao": "esparta",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1581.5279186063283,
        "comida": 2460.9598743953998,
@@ -9498,7 +9498,7 @@
       "civilizacao": "esparta",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2136.92161939373,
        "comida": 3061.4590869938243,
@@ -9533,7 +9533,7 @@
       "civilizacao": "esparta",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2082.3024855354624,
        "comida": 3172.3490617969737,
@@ -9568,7 +9568,7 @@
       "civilizacao": "esparta",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2020.656581189006,
        "comida": 3269.993344338076,
@@ -9603,7 +9603,7 @@
       "civilizacao": "esparta",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1851.8514718009721,
        "comida": 3583.69527956311,
@@ -9746,7 +9746,7 @@
       "civilizacao": "esparta",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1581.5279186063283,
        "comida": 2460.9598743953998,
@@ -9781,7 +9781,7 @@
       "civilizacao": "esparta",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2136.92161939373,
        "comida": 3061.4590869938243,
@@ -9816,7 +9816,7 @@
       "civilizacao": "esparta",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2082.3024855354624,
        "comida": 3172.3490617969737,
@@ -9851,7 +9851,7 @@
       "civilizacao": "esparta",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2020.656581189006,
        "comida": 3269.993344338076,
@@ -9886,7 +9886,7 @@
       "civilizacao": "esparta",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1851.8514718009721,
        "comida": 3583.69527956311,
@@ -10029,7 +10029,7 @@
       "civilizacao": "persia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -10064,7 +10064,7 @@
       "civilizacao": "persia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -10099,7 +10099,7 @@
       "civilizacao": "persia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -10134,7 +10134,7 @@
       "civilizacao": "persia",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -10169,7 +10169,7 @@
       "civilizacao": "persia",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
@@ -10312,7 +10312,7 @@
       "civilizacao": "persia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -10347,7 +10347,7 @@
       "civilizacao": "persia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -10382,7 +10382,7 @@
       "civilizacao": "persia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -10417,7 +10417,7 @@
       "civilizacao": "persia",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -10452,7 +10452,7 @@
       "civilizacao": "persia",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
@@ -10595,7 +10595,7 @@
       "civilizacao": "mongois",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -10630,7 +10630,7 @@
       "civilizacao": "mongois",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -10665,7 +10665,7 @@
       "civilizacao": "mongois",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -10700,7 +10700,7 @@
       "civilizacao": "mongois",
       "terreno": "planicie",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -10735,7 +10735,7 @@
       "civilizacao": "mongois",
       "terreno": "planicie",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
@@ -10878,7 +10878,7 @@
       "civilizacao": "mongois",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 1595.1222512697336,
        "comida": 2437.9798743954,
@@ -10913,7 +10913,7 @@
       "civilizacao": "mongois",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2160.0828811909946,
        "comida": 3022.279086993826,
@@ -10948,7 +10948,7 @@
       "civilizacao": "mongois",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2107.396267017766,
        "comida": 3129.8966617969754,
@@ -10983,7 +10983,7 @@
       "civilizacao": "mongois",
       "terreno": "montanha",
       "provincias": 24,
-      "provinciasMax": 23,
+      "provinciasMax": 24,
       "recursos": {
        "ouro": 2047.7609561516244,
        "comida": 3224.1363393780775,
@@ -11018,7 +11018,7 @@
       "civilizacao": "mongois",
       "terreno": "montanha",
       "provincias": 27,
-      "provinciasMax": 26,
+      "provinciasMax": 27,
       "recursos": {
        "ouro": 1885.3784758806248,
        "comida": 3526.948274603112,
