@@ -1,2 +1,4 @@
 export * from "./src/config.ts";
 export * from "./src/turnos.ts";
+export * from "./src/estado.ts";
+export * from "./src/economia.ts";
