@@ -29,3 +29,16 @@ String duracao(Duration d) {
 
 /// "ouro_mercados" → "ouro mercados".
 String rotulo(String chave) => chave.replaceAll('_', ' ');
+
+/// "ouro" → "Ouro", "ouro_mercados" → "Ouro mercados".
+String rotuloRecurso(String chave) {
+  final r = rotulo(chave);
+  return r.isEmpty ? r : r[0].toUpperCase() + r.substring(1);
+}
+
+/// "05/12 às 18:00" no horário local.
+String dataHora(DateTime d) {
+  final l = d.toLocal();
+  String dois(int n) => n.toString().padLeft(2, '0');
+  return '${dois(l.day)}/${dois(l.month)} às ${dois(l.hour)}:${dois(l.minute)}';
+}

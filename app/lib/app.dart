@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'api/jogo_api.dart';
 import 'api/sessao.dart';
 import 'modelos.dart';
+import 'tema.dart';
 import 'telas/entrada_tela.dart';
-import 'telas/imperio_tela.dart';
+import 'telas/jogo_tela.dart';
 import 'telas/login_tela.dart';
 
 class StrategosApp extends StatelessWidget {
@@ -20,18 +21,48 @@ class StrategosApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = MaterialApp(
+    return MaterialApp(
       title: 'Strategos',
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: const Color(0xFF8B5A2B)),
-        visualDensity: .compact,
+      theme: temaStrategos(),
+      // O protótipo é de celular: no navegador largo, a coluna fica no centro.
+      builder: (context, child) => ColoredBox(
+        color: Cores.borda,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                if (demo) const _FaixaDemo(),
+                Expanded(child: child!),
+              ],
+            ),
+          ),
+        ),
       ),
       home: Portao(sessao: sessao, api: api),
     );
-    if (!demo) return app;
-    return Directionality(
-      textDirection: .ltr,
-      child: Banner(message: 'DEMO', location: .bottomStart, child: app),
+  }
+}
+
+class _FaixaDemo extends StatelessWidget {
+  const _FaixaDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Material(
+      color: Cores.ouroVelho,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: .symmetric(vertical: 3),
+          child: Text(
+            'Modo demonstração: respostas de exemplo, nada é gravado',
+            textAlign: .center,
+            style: TextStyle(fontSize: 11, fontWeight: .w600, color: Cores.texto),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -91,7 +122,7 @@ class _PortaoState extends State<Portao> {
         }
         final info = snap.data;
         if (info == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        if (info.temImperio) return ImperioTela(api: widget.api, sair: widget.sessao.sair);
+        if (info.temImperio) return JogoTela(api: widget.api, sair: widget.sessao.sair);
         if (info.podeEntrar) return EntradaTela(api: widget.api, info: info, aoEntrar: _recarregar);
         return _Aviso(
           mensagem: 'As inscrições do round "${info.nome}" estão encerradas. Aguarde o próximo round.',

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/sessao.dart';
+import '../tema.dart';
 
 class LoginTela extends StatefulWidget {
   const LoginTela({super.key, required this.sessao});
@@ -61,9 +62,16 @@ class _LoginTelaState extends State<LoginTela> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
+                  const Center(child: Brasao(casca: Casca(Cores.carmim, Cores.fundo), largura: 56)),
+                  const SizedBox(height: 12),
                   Text('Strategos', style: texto.headlineMedium, textAlign: .center),
-                  Text('"Toda guerra é baseada no engano."', style: texto.bodySmall, textAlign: .center),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '“Toda guerra é baseada no engano.”',
+                    style: TextStyle(fontStyle: .italic, color: Cores.textoSuave),
+                    textAlign: .center,
+                  ),
+                  const SizedBox(height: 28),
                   TextFormField(
                     controller: _email,
                     decoration: const InputDecoration(labelText: 'E-mail'),
@@ -71,6 +79,7 @@ class _LoginTelaState extends State<LoginTela> {
                     autofillHints: const [AutofillHints.email],
                     validator: (v) => (v ?? '').contains('@') ? null : 'Informe um e-mail',
                   ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _senha,
                     decoration: const InputDecoration(labelText: 'Senha'),

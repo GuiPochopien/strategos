@@ -6,6 +6,9 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 
 - `game_config.json`: **todos** os números das regras v0.3. Nenhum número de regra fica fixo no código.
 - `simulador/simround.py` (+ `simulador/regras_v03.json`): simulador em Python que validou as regras. É a referência numérica para os testes do pacote de regras. Não editar sem combinar com o dono do projeto.
+- Protótipo de telas (claude.ai, Design "Protótipo das telas do jogo", slug 56aa9edd-1cc2-4dda-8b13-a43b5ee1d653):
+  **fonte do visual do app**. Telas Império, Exército, Atacar, Relatório, Ranking, Oponente; pergaminho
+  (#F3EEE4), carmim (#8C2F23), ouro velho (#C9A24B), títulos em Cinzel, números em Inter. Tokens em `app/lib/tema.dart`.
 - `LEIA-ME.md`: visão geral do kit, ordem das fases e pontos para observar no alfa.
 
 ## Decisões fixas
@@ -100,7 +103,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: migração do modelo de dados com RLS, testada num Postgres 16 local.
 - Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
-- Feito: app Flutter (login, entrada no round, tela do império, ações em lote com prévia), testes de
-  widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
+- Feito: app Flutter no visual do protótipo (login, entrada no round, aba Império com ações em lote
+  numa folha com prévia; abas Exército/Atacar/Ranking como "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
 - Próximo: publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

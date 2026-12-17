@@ -69,9 +69,11 @@ class InfoRound {
 class EstadoImperio {
   const EstadoImperio({
     required this.nome,
+    required this.civilizacaoId,
     required this.civilizacao,
     required this.terreno,
     required this.roundNome,
+    required this.roundInicio,
     required this.roundFim,
     required this.protegidoAte,
     required this.turnos,
@@ -83,7 +85,9 @@ class EstadoImperio {
     required this.populacao,
     required this.capacidadePopulacao,
     required this.moral,
+    required this.moralMaximo,
     required this.prestigio,
+    required this.riquezaPorTurno,
     required this.construcoes,
     required this.tropas,
     required this.producaoPorTurno,
@@ -94,10 +98,14 @@ class EstadoImperio {
 
   final String nome;
 
+  /// Chave da civilização no config (ex.: "china_han"); escolhe a casca visual.
+  final String civilizacaoId;
+
   /// Nome de exibição da civilização (ex.: "China Han").
   final String civilizacao;
   final String terreno;
   final String roundNome;
+  final DateTime roundInicio;
   final DateTime roundFim;
   final DateTime protegidoAte;
   final int turnos;
@@ -113,7 +121,11 @@ class EstadoImperio {
   final int populacao;
   final double capacidadePopulacao;
   final double moral;
+  final double moralMaximo;
   final double prestigio;
+
+  /// Riqueza bruta de um turno (pesos do config), calculada pelo servidor.
+  final double riquezaPorTurno;
   final Map<String, int> construcoes;
   final Map<String, int> tropas;
 
@@ -131,9 +143,11 @@ class EstadoImperio {
     final exibir = j['exibir'] as Map<String, dynamic>;
     return EstadoImperio(
       nome: imperio['nome'] as String,
+      civilizacaoId: imperio['civilizacao'] as String,
       civilizacao: imperio['civilizacaoNome'] as String? ?? imperio['civilizacao'] as String,
       terreno: imperio['terreno'] as String,
       roundNome: round['nome'] as String,
+      roundInicio: DateTime.parse(round['inicio'] as String),
       roundFim: DateTime.parse(round['fim'] as String),
       protegidoAte: DateTime.parse(j['protegidoAte'] as String),
       turnos: (estado['turnos'] as num).toInt(),
@@ -145,7 +159,9 @@ class EstadoImperio {
       populacao: (exibir['populacao'] as num).toInt(),
       capacidadePopulacao: _d(derivados['capacidadePopulacao']),
       moral: _d(estado['moral']),
+      moralMaximo: _d(derivados['moralMaximo']),
       prestigio: _d(estado['prestigio']),
+      riquezaPorTurno: _d(derivados['riquezaPorTurno']),
       construcoes: _mapaInteiros(estado['construcoes']),
       tropas: _mapaInteiros(estado['tropas']),
       producaoPorTurno: _mapaNumeros(derivados['producaoPorTurno']),
@@ -154,6 +170,10 @@ class EstadoImperio {
       tiposConstrucao: [for (final t in derivados['tiposConstrucao'] as List) t as String],
     );
   }
+
+  /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
+  (int, int) diaDoRound(DateTime agora) =>
+      (agora.difference(roundInicio).inDays + 1, (roundFim.difference(roundInicio).inHours / 24).ceil());
 }
 
 /// Pedido de ação em lote: o app manda só a intenção, nunca custos.

@@ -2,7 +2,13 @@
  * Leitura e gravação do império no banco, convertendo entre as linhas das tabelas
  * e o `EstadoImperio` do pacote de regras. Nenhuma regra de jogo aqui.
  */
-import { carregarConfig, type Config, type EstadoImperio, type RelogioTurnos, type Sql } from "./deps.ts";
+import {
+  carregarConfig,
+  type Config,
+  type EstadoImperio,
+  type RelogioTurnos,
+  type Sql,
+} from "./deps.ts";
 
 export interface Imperio {
   id: string;
@@ -26,7 +32,8 @@ const cacheConfig = new Map<string, Config>();
 export async function configPorId(sql: Sql, id: string): Promise<Config> {
   const guardada = cacheConfig.get(id);
   if (guardada) return guardada;
-  const [linha] = await sql`select conteudo from config_regras where id = ${id}`;
+  const [linha] =
+    await sql`select conteudo from config_regras where id = ${id}`;
   if (!linha) throw new Error(`config ${id} não existe`);
   const config = carregarConfig(linha.conteudo);
   cacheConfig.set(id, config);
@@ -36,14 +43,24 @@ export async function configPorId(sql: Sql, id: string): Promise<Config> {
 export async function roundAtivo(sql: Sql) {
   const [r] = await sql`
     select id::text, nome, config_id::text, inicio, fim from rounds where estado = 'ativo'`;
-  return r as { id: string; nome: string; config_id: string; inicio: Date; fim: Date } | undefined;
+  return r as {
+    id: string;
+    nome: string;
+    config_id: string;
+    inicio: Date;
+    fim: Date;
+  } | undefined;
 }
 
 /**
  * Império do jogador no round ativo. Com `travar`, segura a linha até o fim da
  * transação (SELECT … FOR UPDATE): outra ação no mesmo império espera esta terminar.
  */
-export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: boolean): Promise<Imperio | null> {
+export async function imperioDoJogador(
+  sql: Sql,
+  jogadorId: string,
+  travar: boolean,
+): Promise<Imperio | null> {
   const trava = travar ? sql`for update of i` : sql``;
   const [l] = await sql`
     select i.*, i.id::text as id, i.round_id::text as round_id, r.config_id::text as config_id,
@@ -54,11 +71,17 @@ export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: bool
   if (!l) return null;
 
   const construcoes: Record<string, number> = {};
-  for (const c of await sql`select tipo, quantidade from imperio_construcoes where imperio_id = ${l.id}`) {
+  for (
+    const c
+      of await sql`select tipo, quantidade from imperio_construcoes where imperio_id = ${l.id}`
+  ) {
     construcoes[c.tipo] = c.quantidade;
   }
   const tropas: Record<string, number> = {};
-  for (const t of await sql`select tipo, quantidade from imperio_tropas where imperio_id = ${l.id}`) {
+  for (
+    const t
+      of await sql`select tipo, quantidade from imperio_tropas where imperio_id = ${l.id}`
+  ) {
     tropas[t.tipo] = t.quantidade;
   }
 
@@ -73,13 +96,21 @@ export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: bool
     roundFim: l.round_fim,
     entradaEm: l.entrada_em,
     protegidoAte: l.protegido_ate,
-    relogio: { turnos: l.turnos, calculadosEm: l.turnos_calculados_em.getTime() },
+    relogio: {
+      turnos: l.turnos,
+      calculadosEm: l.turnos_calculados_em.getTime(),
+    },
     estado: {
       civilizacao: l.civilizacao,
       terreno: l.terreno,
       provincias: l.provincias,
       provinciasMax: l.provincias_max,
-      recursos: { ouro: l.ouro, comida: l.comida, pedra: l.pedra, ferro: l.ferro },
+      recursos: {
+        ouro: l.ouro,
+        comida: l.comida,
+        pedra: l.pedra,
+        ferro: l.ferro,
+      },
       populacao: l.populacao,
       moral: l.moral,
       prestigio: l.prestigio,
@@ -93,7 +124,9 @@ export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: bool
 
 function exigirInteiros(rotulo: string, valores: Record<string, number>): void {
   for (const [k, v] of Object.entries(valores)) {
-    if (!Number.isInteger(v) || v < 0) throw new Error(`${rotulo}.${k} deveria ser inteiro não negativo: ${v}`);
+    if (!Number.isInteger(v) || v < 0) {
+      throw new Error(`${rotulo}.${k} deveria ser inteiro não negativo: ${v}`);
+    }
   }
 }
 
@@ -106,7 +139,11 @@ export async function salvarEstado(
 ): Promise<void> {
   exigirInteiros("construcoes", e.construcoes);
   exigirInteiros("tropas", e.tropas);
-  exigirInteiros("imperio", { provincias: e.provincias, provinciasMax: e.provinciasMax, turnos: e.turnos });
+  exigirInteiros("imperio", {
+    provincias: e.provincias,
+    provinciasMax: e.provinciasMax,
+    turnos: e.turnos,
+  });
 
   await sql`
     update imperios set
@@ -114,7 +151,9 @@ export async function salvarEstado(
       ouro = ${e.recursos.ouro}, comida = ${e.recursos.comida},
       pedra = ${e.recursos.pedra}, ferro = ${e.recursos.ferro},
       populacao = ${e.populacao}, moral = ${e.moral}, prestigio = ${e.prestigio},
-      turnos = ${e.turnos}, turnos_calculados_em = ${new Date(turnosCalculadosEm)},
+      turnos = ${e.turnos}, turnos_calculados_em = ${new Date(
+    turnosCalculadosEm,
+  )},
       bonus_tardio = ${e.bonusTardio}, atualizado_em = now()
     where id = ${imperioId}`;
   await gravarQuantidades(sql, "imperio_construcoes", imperioId, e.construcoes);
@@ -127,7 +166,11 @@ export async function gravarQuantidades(
   imperioId: string,
   quantidades: Record<string, number>,
 ): Promise<void> {
-  const linhas = Object.entries(quantidades).map(([tipo, quantidade]) => ({ imperio_id: imperioId, tipo, quantidade }));
+  const linhas = Object.entries(quantidades).map(([tipo, quantidade]) => ({
+    imperio_id: imperioId,
+    tipo,
+    quantidade,
+  }));
   if (linhas.length === 0) return;
   await sql`
     insert into ${sql(tabela)} ${sql(linhas)}
@@ -135,7 +178,11 @@ export async function gravarQuantidades(
 }
 
 /** Mediana de províncias dos impérios do round que já tinham entrado em `agora`. */
-export async function medianaProvincias(sql: Sql, roundId: string, agora: Date): Promise<number> {
+export async function medianaProvincias(
+  sql: Sql,
+  roundId: string,
+  agora: Date,
+): Promise<number> {
   const [r] = await sql`
     select percentile_cont(0.5) within group (order by provincias) as mediana
     from imperios where round_id = ${roundId} and entrada_em <= ${agora}`;
@@ -156,13 +203,20 @@ export interface RegistroAcao {
   estadoDepois: unknown | null;
 }
 
-export async function registrarAcao(sql: Sql, a: RegistroAcao): Promise<string> {
+export async function registrarAcao(
+  sql: Sql,
+  a: RegistroAcao,
+): Promise<string> {
   const [r] = await sql`
     insert into acoes (round_id, imperio_id, jogador_id, config_id, tipo, pedido, aceita, resultado,
                        turnos_gastos, estado_antes, estado_depois)
     values (${a.roundId}, ${a.imperioId}, ${a.jogadorId}, ${a.configId}, ${a.tipo},
-            ${sql.json(a.pedido as never)}, ${a.aceita}, ${sql.json(a.resultado as never)}, ${a.turnosGastos},
-            ${sql.json(a.estadoAntes as never)}, ${a.estadoDepois === null ? null : sql.json(a.estadoDepois as never)})
+            ${sql.json(a.pedido as never)}, ${a.aceita}, ${
+    sql.json(a.resultado as never)
+  }, ${a.turnosGastos},
+            ${sql.json(a.estadoAntes as never)}, ${
+    a.estadoDepois === null ? null : sql.json(a.estadoDepois as never)
+  })
     returning id::text`;
   return r.id;
 }

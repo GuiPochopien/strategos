@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
+import '../tema.dart';
 
 /// Primeira entrada no round: nome do jogador (só na primeira vez), nome do império e civilização.
 class EntradaTela extends StatefulWidget {
@@ -64,32 +65,52 @@ class _EntradaTelaState extends State<EntradaTela> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const .all(16),
+          padding: const .all(20),
           children: [
-            if (_primeiraVez)
+            const Text('Fundar um império', style: estiloTitulo),
+            const SizedBox(height: 12),
+            if (_primeiraVez) ...[
               TextFormField(
                 controller: _nomeJogador,
                 decoration: const InputDecoration(labelText: 'Seu nome no jogo'),
                 validator: (v) => _tamanho(v, 3, 24),
               ),
+              const SizedBox(height: 12),
+            ],
             TextFormField(
               controller: _nomeImperio,
               decoration: const InputDecoration(labelText: 'Nome do império'),
               validator: (v) => _tamanho(v, 3, 30),
             ),
-            const SizedBox(height: 16),
-            Text('Civilização', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 20),
+            const Text('Civilização', style: estiloTitulo),
+            const SizedBox(height: 8),
             RadioGroup<String>(
               groupValue: _civilizacao,
               onChanged: (v) => setState(() => _civilizacao = v),
               child: Column(
                 children: [
                   for (final c in widget.info.civilizacoes)
-                    RadioListTile<String>(
-                      value: c.id,
-                      title: Text(c.nome),
-                      subtitle: Text(_descricao(c)),
-                      isThreeLine: true,
+                    Padding(
+                      padding: const .only(bottom: 8),
+                      child: Card(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: .circular(8),
+                          side: BorderSide(
+                            color: c.id == _civilizacao ? Cores.carmim : Cores.borda,
+                            width: c.id == _civilizacao ? 1.5 : 1,
+                          ),
+                        ),
+                        clipBehavior: .antiAlias,
+                        child: RadioListTile<String>(
+                          value: c.id,
+                          controlAffinity: .trailing,
+                          secondary: Brasao(casca: Casca.de(c.id), largura: 32),
+                          title: Text(c.nome, style: const TextStyle(fontWeight: .w600)),
+                          subtitle: Text(_descricao(c), style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+                          isThreeLine: true,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -99,6 +120,7 @@ class _EntradaTelaState extends State<EntradaTela> {
                 padding: const .symmetric(vertical: 8),
                 child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
+            const SizedBox(height: 8),
             FilledButton(onPressed: _enviando ? null : _fundar, child: const Text('Fundar império')),
           ],
         ),

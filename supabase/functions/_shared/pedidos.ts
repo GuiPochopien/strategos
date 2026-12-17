@@ -18,7 +18,9 @@ function objeto(corpo: unknown): Obj {
 function texto(o: Obj, campo: string, max = 60): string {
   const v = o[campo];
   if (typeof v !== "string" || v.trim().length === 0 || v.length > max) {
-    throw pedidoInvalido(`campo "${campo}" deve ser um texto de até ${max} caracteres`);
+    throw pedidoInvalido(
+      `campo "${campo}" deve ser um texto de até ${max} caracteres`,
+    );
   }
   return v.trim();
 }
@@ -43,7 +45,9 @@ export function lerPedidoAcao(corpo: unknown): Pedido {
     case "construir":
       return { acao, tipo: texto(o, "tipo", 30), n };
     default:
-      throw pedidoInvalido('campo "acao" deve ser "governar", "construir" ou "explorar"');
+      throw pedidoInvalido(
+        'campo "acao" deve ser "governar", "construir" ou "explorar"',
+      );
   }
 }
 
@@ -56,7 +60,9 @@ export interface PedidoEntrar {
 export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
   const o = objeto(corpo);
   return {
-    nomeExibicao: o.nomeExibicao === undefined || o.nomeExibicao === null ? null : texto(o, "nomeExibicao", 24),
+    nomeExibicao: o.nomeExibicao === undefined || o.nomeExibicao === null
+      ? null
+      : texto(o, "nomeExibicao", 24),
     nomeImperio: texto(o, "nomeImperio", 30),
     civilizacao: texto(o, "civilizacao", 30),
   };

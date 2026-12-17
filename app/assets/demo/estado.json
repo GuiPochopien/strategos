@@ -9,6 +9,7 @@
  "round": {
   "id": "1",
   "nome": "Alfa 1",
+  "inicio": "2026-12-01T12:00:00.000Z",
   "fim": "2026-12-15T12:00:00.000Z"
  },
  "protegidoAte": "2026-12-05T18:00:00.000Z",
@@ -61,6 +62,8 @@
    "quartel"
   ],
   "turnosMaximo": 108,
+  "moralMaximo": 100,
+  "riquezaPorTurno": 178.396062992126,
   "msAteProximoTurno": 780000
  },
  "exibir": {

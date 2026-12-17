@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../api/jogo_api.dart';
+import '../formatos.dart';
+import '../modelos.dart';
+import '../tema.dart';
+import 'em_breve_tela.dart';
+import 'imperio_tela.dart';
+
+/// Abas da barra inferior, na ordem do protótipo.
+enum Aba {
+  imperio('Império'),
+  exercito('Exército'),
+  atacar('Atacar'),
+  ranking('Ranking');
+
+  const Aba(this.rotulo);
+
+  final String rotulo;
+}
+
+/// Casca do jogo depois de entrar no round: carrega o estado do servidor e mostra
+/// cabeçalho (brasão, nome, turnos) + aba escolhida + barra de navegação.
+class JogoTela extends StatefulWidget {
+  const JogoTela({super.key, required this.api, required this.sair});
+
+  final JogoApi api;
+  final Future<void> Function() sair;
+
+  @override
+  State<JogoTela> createState() => _JogoTelaState();
+}
+
+class _JogoTelaState extends State<JogoTela> {
+  late Future<EstadoImperio> _estado = widget.api.estado();
+
+  /// Última leitura que chegou: continua na tela enquanto a próxima carrega.
+  EstadoImperio? _ultimo;
+  Aba _aba = .imperio;
+
+  void _recarregar() {
+    setState(() {
+      _estado = widget.api.estado();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<EstadoImperio>(
+      future: _estado,
+      builder: (context, snap) {
+        if (snap.data case final e?) _ultimo = e;
+        final e = _ultimo;
+        if (e == null) {
+          return Scaffold(
+            body: Center(
+              child: snap.hasError
+                  ? _Erro(mensagem: '${snap.error}', tentar: _recarregar, sair: widget.sair)
+                  : const CircularProgressIndicator(),
+            ),
+          );
+        }
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                _Cabecalho(estado: e, aoGanharTurno: _recarregar, atualizar: _recarregar, sair: widget.sair),
+                if (snap.hasError)
+                  _Erro(mensagem: '${snap.error}', tentar: _recarregar, sair: widget.sair)
+                else
+                  Expanded(
+                    child: switch (_aba) {
+                      .imperio => ImperioPainel(
+                        estado: e,
+                        api: widget.api,
+                        recarregar: _recarregar,
+                        abrirAba: (a) => setState(() => _aba = a),
+                      ),
+                      .exercito => const EmBreveTela.exercito(),
+                      .atacar => const EmBreveTela.atacar(),
+                      .ranking => const EmBreveTela.ranking(),
+                    },
+                  ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: _BarraAbas(atual: _aba, escolher: (a) => setState(() => _aba = a)),
+        );
+      },
+    );
+  }
+}
+
+/// Cabeçalho do protótipo: brasão, nome do império, civilização · dia · províncias, e turnos.
+class _Cabecalho extends StatelessWidget {
+  const _Cabecalho({required this.estado, required this.aoGanharTurno, required this.atualizar, required this.sair});
+
+  final EstadoImperio estado;
+  final VoidCallback aoGanharTurno;
+  final VoidCallback atualizar;
+  final Future<void> Function() sair;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final (dia, dias) = e.diaDoRound(DateTime.now());
+    return Container(
+      padding: const .fromLTRB(20, 16, 8, 12),
+      decoration: const BoxDecoration(
+        color: Cores.cartao,
+        border: Border(bottom: BorderSide(color: Cores.borda)),
+      ),
+      child: Row(
+        children: [
+          Brasao(casca: Casca.de(e.civilizacaoId)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                Text(
+                  e.nome,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),
+                ),
+                Text(
+                  '${e.civilizacao} · Dia ${dia.clamp(1, dias)} de $dias · ${inteiro(e.provincias)} províncias',
+                  style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+                ),
+              ],
+            ),
+          ),
+          _Turnos(estado: e, aoGanharTurno: aoGanharTurno),
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Menu',
+            icon: const Icon(Icons.more_vert, color: Cores.textoSuave),
+            onSelected: (f) => f(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: atualizar, child: const Text('Atualizar')),
+              PopupMenuItem(value: sair, child: const Text('Sair')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "TURNOS 56/108" e a contagem até o próximo; ao chegar a zero, pede o estado de novo.
+class _Turnos extends StatefulWidget {
+  const _Turnos({required this.estado, required this.aoGanharTurno});
+
+  final EstadoImperio estado;
+  final VoidCallback aoGanharTurno;
+
+  @override
+  State<_Turnos> createState() => _TurnosState();
+}
+
+class _TurnosState extends State<_Turnos> {
+  Timer? _timer;
+  DateTime? _proximo;
+
+  @override
+  void initState() {
+    super.initState();
+    _iniciar();
+  }
+
+  @override
+  void didUpdateWidget(_Turnos antigo) {
+    super.didUpdateWidget(antigo);
+    if (!identical(antigo.estado, widget.estado)) _iniciar();
+  }
+
+  void _iniciar() {
+    _timer?.cancel();
+    final ms = widget.estado.msAteProximoTurno;
+    _proximo = ms == null ? null : DateTime.now().add(Duration(milliseconds: ms));
+    if (_proximo == null) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (DateTime.now().isAfter(_proximo!)) {
+        _timer?.cancel();
+        widget.aoGanharTurno();
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.estado;
+    final proximo = _proximo;
+    return Column(
+      crossAxisAlignment: .end,
+      children: [
+        const Text('TURNOS', style: TextStyle(fontSize: 11, color: Cores.textoSuave, letterSpacing: 0.7)),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${e.turnos}'),
+              TextSpan(
+                text: '/${e.turnosMaximo}',
+                style: const TextStyle(fontWeight: .w500, fontSize: 12, color: Cores.textoSuave),
+              ),
+            ],
+          ),
+          style: estiloNumero.copyWith(fontSize: 18),
+        ),
+        Text(
+          proximo == null ? 'no máximo' : '+1 em ${duracao(proximo.difference(DateTime.now()))}',
+          style: const TextStyle(fontSize: 11, color: Cores.textoSuave, fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarraAbas extends StatelessWidget {
+  const _BarraAbas({required this.atual, required this.escolher});
+
+  final Aba atual;
+  final ValueChanged<Aba> escolher;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Cores.cartao,
+        border: Border(top: BorderSide(color: Cores.borda)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final a in Aba.values)
+              Expanded(
+                child: Semantics(
+                  selected: a == atual,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => escolher(a),
+                    child: Container(
+                      padding: const .symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: a == atual ? Cores.carmim : Colors.transparent, width: 2),
+                        ),
+                      ),
+                      child: Text(
+                        a.rotulo,
+                        textAlign: .center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: a == atual ? .w700 : .w500,
+                          color: a == atual ? Cores.carmim : Cores.textoMedio,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Erro extends StatelessWidget {
+  const _Erro({required this.mensagem, required this.tentar, required this.sair});
+
+  final String mensagem;
+  final VoidCallback tentar;
+  final Future<void> Function() sair;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .all(24),
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          Text(mensagem, textAlign: .center),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: tentar, child: const Text('Tentar de novo')),
+          TextButton(onPressed: sair, child: const Text('Sair')),
+        ],
+      ),
+    );
+  }
+}

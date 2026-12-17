@@ -6,7 +6,7 @@ import { assert, assertEquals, assertExists } from "@std/assert";
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
-import { carregarConfig, executarLote, gastarTurnos } from "../functions/_shared/deps.ts";
+import { carregarConfig, executarLote, gastarTurnos, riquezaBruta } from "../functions/_shared/deps.ts";
 
 const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
 const CONFIG = carregarConfig(CONFIG_JSON);
@@ -130,6 +130,9 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals(b.derivados.provinciasLivres, 20);
       assertEquals(Math.round(b.derivados.custoExplorar.ouro * 100) / 100, 128.26);
       assertEquals(b.derivados.custoConstruir, { ouro: 80, pedra: 10, turnos: 1 });
+      assertEquals(b.derivados.moralMaximo, CONFIG.moral.maximo);
+      assertEquals(b.derivados.riquezaPorTurno, riquezaBruta(CONFIG, b.estado));
+      assertExists(b.round.inicio);
       assertEquals(b.exibir.recursos, { ouro: 2000, comida: 1500, pedra: 200, ferro: 200 });
       // ler o estado não grava nada
       assertEquals((await linhaImperio(ana)).turnos, 36);

@@ -3,26 +3,52 @@ import 'package:material_ui/material_ui.dart';
 import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
+import '../tema.dart';
 
-/// Ações em lote: escolhe a ação e a quantidade, vê o custo calculado pelo servidor
-/// (prévia) e só então confirma.
+enum TipoAcao {
+  governar('Governar'),
+  construir('Construir'),
+  explorar('Explorar');
+
+  const TipoAcao(this.titulo);
+
+  final String titulo;
+}
+
+/// Abre a ação em lote numa folha inferior. Devolve o resumo da ação confirmada
+/// (para a linha "última ação"), ou null se o jogador fechou sem confirmar.
+Future<String?> mostrarPainelAcao(
+  BuildContext context, {
+  required JogoApi api,
+  required TipoAcao tipo,
+  required List<String> tiposConstrucao,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Cores.fundo,
+    shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
+    builder: (_) => Padding(
+      padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: PainelAcao(api: api, tipo: tipo, tiposConstrucao: tiposConstrucao),
+    ),
+  );
+}
+
+/// Ação em lote: quantidade (e tipo de construção), custo calculado pelo servidor
+/// (prévia) e só então confirmação. Ao confirmar, fecha devolvendo o resumo.
 class PainelAcao extends StatefulWidget {
-  const PainelAcao({super.key, required this.api, required this.tiposConstrucao, required this.aoExecutar});
+  const PainelAcao({super.key, required this.api, required this.tipo, required this.tiposConstrucao});
 
   final JogoApi api;
+  final TipoAcao tipo;
   final List<String> tiposConstrucao;
-
-  /// Chamado depois de uma ação aceita, para recarregar o estado.
-  final VoidCallback aoExecutar;
 
   @override
   State<PainelAcao> createState() => _PainelAcaoState();
 }
 
-enum _Tipo { governar, construir, explorar }
-
 class _PainelAcaoState extends State<PainelAcao> {
-  _Tipo _tipo = .construir;
   late String _construcao = widget.tiposConstrucao.first;
   final _quantidade = TextEditingController(text: '1');
 
@@ -40,7 +66,7 @@ class _PainelAcaoState extends State<PainelAcao> {
   PedidoAcao? get _pedido {
     final n = int.tryParse(_quantidade.text);
     if (n == null || n < 1) return null;
-    return switch (_tipo) {
+    return switch (widget.tipo) {
       .governar => Governar(n),
       .construir => Construir(_construcao, n),
       .explorar => Explorar(n),
@@ -78,72 +104,77 @@ class _PainelAcaoState extends State<PainelAcao> {
     _previa = null;
     if (!mounted) return;
     switch (r) {
-      case AcaoAceita(:final turnosGastos):
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Feito: $turnosGastos turnos gastos.')));
-        widget.aoExecutar();
+      case AcaoAceita():
+        Navigator.of(context).pop(_resumo(pedido, r));
       case AcaoRecusada(:final mensagem):
         _erro = mensagem;
     }
   });
 
-  void _usarMaximo(int n) => _mudou(() => _quantidade.text = '$n');
+  /// "Construiu 5 mercado: −400 ouro, −50 pedra · 5 turnos."
+  static String _resumo(PedidoAcao p, AcaoAceita r) {
+    final verbo = switch (p) {
+      Governar(:final n) => 'Governou $n turno(s)',
+      Construir(:final tipo, :final n) => 'Construiu $n ${rotulo(tipo)}',
+      Explorar(:final n) => 'Explorou $n província(s)',
+    };
+    final custo = listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}');
+    final producao = listaRecursos(r.producao, variacao);
+    return '$verbo · ${r.turnosGastos} turnos. Custo: $custo. Produção: $producao.';
+  }
 
   @override
   Widget build(BuildContext context) {
     final pedido = _pedido;
-    return Card(
-      child: Padding(
-        padding: const .all(12),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const .fromLTRB(20, 16, 20, 20),
         child: Column(
           crossAxisAlignment: .stretch,
+          mainAxisSize: .min,
           children: [
-            Text('Ações', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SegmentedButton<_Tipo>(
-              segments: const [
-                ButtonSegment(value: .governar, label: Text('Governar')),
-                ButtonSegment(value: .construir, label: Text('Construir')),
-                ButtonSegment(value: .explorar, label: Text('Explorar')),
-              ],
-              selected: {_tipo},
-              onSelectionChanged: (s) => _mudou(() => _tipo = s.single),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (_tipo == .construir)
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _construcao,
-                      decoration: const InputDecoration(labelText: 'Construção'),
-                      items: [
-                        for (final t in widget.tiposConstrucao) DropdownMenuItem(value: t, child: Text(rotulo(t))),
-                      ],
-                      onChanged: (v) => _mudou(() => _construcao = v!),
+            Text(widget.tipo.titulo, style: estiloTitulo.copyWith(fontSize: 18)),
+            const SizedBox(height: 12),
+            if (widget.tipo == .construir) ...[
+              const Text('Construção', style: estiloRotulo),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in widget.tiposConstrucao)
+                    ChoiceChip(
+                      label: Text(rotuloRecurso(t)),
+                      selected: t == _construcao,
+                      onSelected: (_) => _mudou(() => _construcao = t),
                     ),
-                  ),
-                if (_tipo == .construir) const SizedBox(width: 12),
-                SizedBox(
-                  width: 110,
-                  child: TextField(
-                    key: const Key('quantidade'),
-                    controller: _quantidade,
-                    decoration: const InputDecoration(labelText: 'Quantidade'),
-                    keyboardType: .number,
-                    onChanged: (_) => _mudou(() {}),
-                  ),
-                ),
-              ],
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              key: const Key('quantidade'),
+              controller: _quantidade,
+              decoration: InputDecoration(
+                labelText: switch (widget.tipo) {
+                  .governar => 'Quantos turnos',
+                  .construir => 'Quantas construções',
+                  .explorar => 'Quantas províncias',
+                },
+              ),
+              keyboardType: .number,
+              onChanged: (_) => _mudou(() {}),
             ),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: pedido == null || _ocupado ? null : _verCusto, child: const Text('Ver custo')),
             if (_previa case (final pedidoPrevia, final resultado))
               _CartaoPrevia(
                 resultado: resultado,
                 ocupado: _ocupado,
                 confirmar: () => _confirmar(pedidoPrevia),
-                usarMaximo: _usarMaximo,
-              ),
+                usarMaximo: (n) => _mudou(() => _quantidade.text = '$n'),
+              )
+            else
+              OutlinedButton(onPressed: pedido == null || _ocupado ? null : _verCusto, child: const Text('Ver custo')),
             if (_erro case final e?)
               Padding(
                 padding: const .only(top: 8),
@@ -171,36 +202,81 @@ class _CartaoPrevia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const .only(top: 12),
-      child: switch (resultado) {
-        AcaoAceita(:final custo, :final producao, :final turnosGastos) => Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Text('Custo: ${_lista(custo, (v) => inteiro(v.ceil()))} · $turnosGastos turnos'),
-            Text('Produção nesses turnos: ${_lista(producao, variacao)}'),
+    return switch (resultado) {
+      AcaoAceita(:final custo, :final producao, :final turnosGastos) => Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          _Caixa(
+            linhas: [
+              ('Custo', listaRecursos(custo, (v) => inteiro(v.ceil()))),
+              ('Turnos', '$turnosGastos'),
+              ('Produção nesses turnos', listaRecursos(producao, variacao)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: ocupado ? null : confirmar, child: const Text('Confirmar')),
+        ],
+      ),
+      AcaoRecusada(:final mensagem, :final maximoPossivel) => Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Text('Não dá: $mensagem'),
+          if (maximoPossivel > 0) ...[
             const SizedBox(height: 8),
-            FilledButton(onPressed: ocupado ? null : confirmar, child: const Text('Confirmar')),
+            OutlinedButton(onPressed: () => usarMaximo(maximoPossivel), child: Text('Usar o máximo: $maximoPossivel')),
           ],
-        ),
-        AcaoRecusada(:final mensagem, :final maximoPossivel) => Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Text('Não dá: $mensagem'),
-            if (maximoPossivel > 0)
-              TextButton(onPressed: () => usarMaximo(maximoPossivel), child: Text('Usar o máximo: $maximoPossivel')),
-          ],
-        ),
-      },
+        ],
+      ),
+    };
+  }
+}
+
+class _Caixa extends StatelessWidget {
+  const _Caixa({required this.linhas});
+
+  final List<(String, String)> linhas;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const .all(12),
+      decoration: BoxDecoration(
+        color: Cores.cartao,
+        border: Border.all(color: Cores.borda),
+        borderRadius: .circular(8),
+      ),
+      child: Column(
+        children: [
+          for (final (rotulo, valor) in linhas)
+            Padding(
+              padding: const .symmetric(vertical: 2),
+              child: Row(
+                crossAxisAlignment: .start,
+                children: [
+                  Expanded(
+                    child: Text(rotulo, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+                  ),
+                  Flexible(
+                    child: Text(
+                      valor,
+                      textAlign: .end,
+                      style: const TextStyle(fontWeight: .w600, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
+}
 
-  /// "ouro 400, pedra 50" (omite recursos zerados).
-  static String _lista(Map<String, double> valores, String Function(double) formatar) {
-    final itens = [
-      for (final r in recursos)
-        if ((valores[r] ?? 0).abs() >= 0.05) '$r ${formatar(valores[r]!)}',
-    ];
-    return itens.isEmpty ? 'nada' : itens.join(', ');
-  }
+/// "ouro 400, pedra 50" (omite recursos zerados).
+String listaRecursos(Map<String, double> valores, String Function(double) formatar) {
+  final itens = [
+    for (final r in recursos)
+      if ((valores[r] ?? 0).abs() >= 0.05) '$r ${formatar(valores[r]!)}',
+  ];
+  return itens.isEmpty ? 'nada' : itens.join(', ');
 }
