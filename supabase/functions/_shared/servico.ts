@@ -51,6 +51,31 @@ function arredondarParaBaixo(r: Record<string, number>): Record<string, number> 
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v)]));
 }
 
+/**
+ * Round ativo, civilizações disponíveis e se o jogador pode entrar.
+ * Serve a tela de entrada do app, antes de o jogador ter império.
+ */
+export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
+  const round = await roundAtivo(sql);
+  if (!round) throw semRoundAtivo();
+  const config = await configPorId(sql, round.config_id);
+  const [jogador] = await sql`select nome_exibicao from jogadores where id = ${jogadorId}`;
+  const [imp] = await sql`select id from imperios where round_id = ${round.id} and jogador_id = ${jogadorId}`;
+  const dias = Math.floor((agora.getTime() - round.inicio.getTime()) / (24 * MS_POR_HORA));
+  return {
+    round: { id: round.id, nome: round.nome, inicio: round.inicio.toISOString(), fim: round.fim.toISOString() },
+    jogador: jogador ? { nomeExibicao: jogador.nome_exibicao as string } : null,
+    temImperio: Boolean(imp),
+    podeEntrar: !imp && agora < round.fim && dias <= config.entradaTardia.diaLimite,
+    civilizacoes: Object.entries(config.civilizacoes).map(([id, c]) => ({
+      id,
+      nome: c.nome,
+      bonus: c.bonus,
+      penalidade: c.penalidade,
+    })),
+  };
+}
+
 /** Estado do império para a tela, com os números derivados já calculados pelo servidor. */
 export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
   const imp = await imperioDoJogador(sql, jogadorId, false);

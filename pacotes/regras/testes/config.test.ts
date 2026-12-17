@@ -20,6 +20,7 @@ Deno.test("bônus e penalidades de civilização", () => {
   assertEquals(fatorCiv(c, "roma", "ouro_mercados"), 1);
   assertEquals(c.civilizacoes.china_han.producaoInicial, { fator: 0.9, horas: 72 });
   assertEquals(c.civilizacoes.roma.producaoInicial, null);
+  assertEquals(c.civilizacoes.china_han.nome, "China Han");
 });
 
 Deno.test("campo ausente gera erro com o caminho", () => {

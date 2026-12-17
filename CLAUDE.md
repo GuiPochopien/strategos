@@ -27,7 +27,7 @@ simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts (admin)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
-  functions/jogo/       Edge Function única com rotas /estado, /previa, /acao, /entrar
+  functions/jogo/       Edge Function única com rotas /round, /estado, /previa, /acao, /entrar
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, repositorio, pedidos
 app/                    (a fazer) Flutter
 ```
@@ -96,5 +96,4 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
 - Próximo: app Flutter com login e tela do império; publicar no Supabase (confirmar o import de
-  `pacotes/regras` em `_shared/deps.ts`). Verificar se uma Edge Function publicada consegue
-  importar `pacotes/regras` direto; senão, copiar para `supabase/functions/_shared/` antes de publicar.
+  `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

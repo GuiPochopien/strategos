@@ -68,6 +68,25 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals([s, b.erro], [404, "sem_imperio"]);
     });
 
+    await t.step("round: civilizações do config e se pode entrar", async () => {
+      let [s, b] = await chamar("round", ana);
+      assertEquals(s, 200);
+      assertEquals([b.round.nome, b.jogador, b.temImperio, b.podeEntrar], ["Alfa 1", null, false, true]);
+      assertEquals(b.civilizacoes.length, 9);
+      assertEquals(b.civilizacoes.find((c: Json) => c.id === "cartago"), {
+        id: "cartago",
+        nome: "Cartago",
+        bonus: { ouro_mercados: 1.12 },
+        penalidade: { custo_tropas: 1.1 },
+      });
+      // depois do dia limite, ninguém entra
+      const tarde = agora;
+      agora = new Date(T0.getTime() + 21 * 24 * H);
+      [s, b] = await chamar("round", ana);
+      assertEquals(b.podeEntrar, false);
+      agora = tarde;
+    });
+
     await t.step("entrar: cria perfil e império com o início do config", async () => {
       let [s, b] = await chamar("entrar", ana, { nomeImperio: "Cartago Nova", civilizacao: "cartago" });
       assertEquals([s, b.erro], [400, "pedido_invalido"]); // falta nomeExibicao na primeira vez
@@ -94,6 +113,8 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       // nada ficou gravado pelas tentativas recusadas
       assertEquals((await sql`select count(*)::int as n from jogadores where id = ${bia}`)[0].n, 0);
       [s] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "esparta" });
+      const [, info] = await chamar("round", ana);
+      assertEquals([info.jogador, info.temImperio, info.podeEntrar], [{ nomeExibicao: "Ana" }, true, false]);
       assertEquals(s, 201);
       assertEquals((await linhaImperio(bia)).moral, 90);
     });

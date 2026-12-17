@@ -3,6 +3,7 @@
  * Recebe as dependências por parâmetro, para os testes rodarem sem o Supabase.
  *
  * Rotas (todas POST, corpo JSON, cabeçalho Authorization: Bearer <token do usuário>):
+ *   /jogo/round    → round ativo, civilizações e se o jogador pode entrar
  *   /jogo/estado   → estado do império com números derivados
  *   /jogo/previa   → custo e resultado de uma ação em lote, sem gravar
  *   /jogo/acao     → executa a ação em lote e registra no histórico
@@ -10,7 +11,7 @@
  */
 import type { Sql } from "./deps.ts";
 import { ErroServico } from "./erros.ts";
-import { acaoEmLote, entrarNoRound, obterEstado } from "./servico.ts";
+import { acaoEmLote, entrarNoRound, infoRound, obterEstado } from "./servico.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -42,7 +43,7 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
     if (req.method !== "POST") return erro(405, "metodo_nao_permitido", "use POST");
 
     const rota = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
-    if (!["estado", "previa", "acao", "entrar"].includes(rota)) return erro(404, "rota_desconhecida", rota);
+    if (!["round", "estado", "previa", "acao", "entrar"].includes(rota)) return erro(404, "rota_desconhecida", rota);
 
     try {
       const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
@@ -61,6 +62,8 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
       }
 
       switch (rota) {
+        case "round":
+          return json(200, await infoRound(deps.sql, jogadorId, agora()));
         case "estado":
           return json(200, await obterEstado(deps.sql, jogadorId, agora()));
         case "previa":

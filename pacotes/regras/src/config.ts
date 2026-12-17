@@ -34,6 +34,11 @@ export interface ConfigTropa {
 }
 
 export interface ConfigCivilizacao {
+  /** Nome para exibir (ex.: "China Han"). */
+  nome: string;
+  /** Bônus e penalidades como estão no config, para exibir ao jogador. */
+  bonus: Record<string, unknown>;
+  penalidade: Record<string, unknown>;
   /**
    * Valores numéricos de bônus e penalidade, por chave. A maioria é multiplicador
    * (ex.: custo_construcoes 0.90); alguns são valores absolutos (ex.: moral +15).
@@ -200,7 +205,15 @@ export function carregarConfig(json: unknown): Config {
         }
       }
     }
-    civilizacoes[civ] = { valores, producaoInicial };
+    const nome = pegar(json, `civilizacoes.${civ}.nome`);
+    exigir(typeof nome === "string" && nome.length > 0, `civilizacoes.${civ}.nome`, "deveria ser um texto");
+    civilizacoes[civ] = {
+      nome: nome as string,
+      bonus: obj(json, `civilizacoes.${civ}.bonus`),
+      penalidade: obj(json, `civilizacoes.${civ}.penalidade`),
+      valores,
+      producaoInicial,
+    };
   }
 
   const acoesTurnos = mapaNum(json, "acoes_turnos");
