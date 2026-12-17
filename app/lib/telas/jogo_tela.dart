@@ -7,7 +7,9 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'em_breve_tela.dart';
+import 'exercito_tela.dart';
 import 'imperio_tela.dart';
+import 'painel_acao.dart';
 
 /// Abas da barra inferior, na ordem do protótipo.
 enum Aba {
@@ -40,10 +42,49 @@ class _JogoTelaState extends State<JogoTela> {
   EstadoImperio? _ultimo;
   Aba _aba = .imperio;
 
+  /// Resultado da última ação, mostrado abaixo dos botões de ação.
+  String _ultimaAcao = 'Escolha uma ação: o custo aparece antes de confirmar.';
+
   void _recarregar() {
     setState(() {
       _estado = widget.api.estado();
     });
+  }
+
+  /// Abre a folha da ação com as opções e os custos que o servidor mandou no estado.
+  Future<void> _abrirAcao(TipoAcao tipo, {String? opcao}) async {
+    final e = _ultimo!;
+    final m = e.militar;
+    final resumo = await mostrarPainelAcao(
+      context,
+      api: widget.api,
+      tipo: tipo,
+      opcoes: switch (tipo) {
+        .construir => e.tiposConstrucao,
+        .treinar => m.tiposTropa,
+        _ => const [],
+      },
+      opcaoInicial: opcao,
+      detalhe: switch (tipo) {
+        .treinar =>
+          (t) =>
+              'Cada unidade: ${listaCusto(m.custoTreino[t] ?? const {})}. '
+              'Até ${inteiro(m.treinoPorLote)} por lote de ${m.turnosPorLote} turno(s). '
+              'Exército: ${inteiro(m.soldados)} de ${inteiro(m.limiteExercito)} soldados.',
+        .reforcarMuralha =>
+          (_) =>
+              'Nível ${e.muralha} de ${m.muralhaMaximo}. O próximo custa '
+              '${inteiro((m.custoMuralha['pedra'] ?? 0).ceil())} pedra; cada nível seguinte custa mais.',
+        .exercicio =>
+          (_) =>
+              '${variacao(m.moralExercicio, casas: 0)} moral por ${inteiro((m.custoExercicio['ouro'] ?? 0).ceil())} ouro. '
+              'Restam ${m.exerciciosRestantesHoje} hoje.',
+        _ => null,
+      },
+    );
+    if (resumo == null || !mounted) return;
+    setState(() => _ultimaAcao = resumo);
+    _recarregar();
   }
 
   @override
@@ -76,11 +117,12 @@ class _JogoTelaState extends State<JogoTela> {
                     child: switch (_aba) {
                       .imperio => ImperioPainel(
                         estado: e,
-                        api: widget.api,
+                        ultimaAcao: _ultimaAcao,
+                        abrirAcao: _abrirAcao,
                         recarregar: _recarregar,
                         abrirAba: (a) => setState(() => _aba = a),
                       ),
-                      .exercito => const EmBreveTela.exercito(),
+                      .exercito => ExercitoPainel(estado: e, ultimaAcao: _ultimaAcao, abrirAcao: _abrirAcao),
                       .atacar => const EmBreveTela.atacar(),
                       .ranking => const EmBreveTela.ranking(),
                     },

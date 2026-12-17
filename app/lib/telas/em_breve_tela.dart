@@ -2,15 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
 
-/// Abas do protótipo cujas regras ainda não existem no servidor (fase 2).
+/// Abas do protótipo cujas regras ainda não existem no servidor (combate e ranking).
 /// Mostram o que vem, sem números inventados.
 class EmBreveTela extends StatelessWidget {
-  const EmBreveTela.exercito({super.key})
-    : titulo = 'Exército',
-      texto =
-          'Treinar tropas (infantaria, arqueiros, lanceiros, cavalaria, cerco), '
-          'montar a composição e escolher a formação. Até 5 formações salvas para usar no ataque.';
-
   const EmBreveTela.atacar({super.key})
     : titulo = 'Atacar',
       texto =

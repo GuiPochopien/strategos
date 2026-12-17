@@ -75,7 +75,8 @@ void main() {
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     expect(find.text('${e.turnos}/${e.turnosMaximo}', findRichText: true), findsOneWidget);
     expect(find.textContaining('+1 em'), findsOneWidget);
-    expect(find.text('2.599'), findsOneWidget); // ouro arredondado para baixo, com milhar
+    expect(find.text(inteiro(e.recursos['ouro']!)), findsOneWidget); // ouro arredondado para baixo, com milhar
+    expect(inteiro(e.recursos['ouro']!), contains('.'));
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
     expect(find.text(inteiro(e.riquezaPorTurno)), findsOneWidget);
     expect(find.textContaining('${e.civilizacao} · Dia '), findsOneWidget);
@@ -130,7 +131,7 @@ void main() {
     final api = await abrirLogado(tester);
     api.respostaPrevia = (p) => p.n > 3
         ? const AcaoRecusada(motivo: 'ouro_insuficiente', mensagem: 'falta ouro', maximoPossivel: 3)
-        : ResultadoAcao.fromJson(respostaDemo('previa_construir'));
+        : previaDemo('construir');
 
     await tester.tap(find.text('Explorar'));
     await esperar(tester);
@@ -145,5 +146,50 @@ void main() {
     await esperar(tester);
     expect(api.previas.last, {'acao': 'explorar', 'n': 3});
     expect(find.text('Confirmar'), findsOneWidget);
+  });
+
+  testWidgets('aba Império mostra muralha e o desgaste da próxima virada', (tester) async {
+    await abrirLogado(tester);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    expect(find.text('Desgaste'), findsOneWidget);
+    expect(find.textContaining('prestígio ${inteiro(e.prestigio)} →'), findsOneWidget);
+    expect(find.textContaining('Nível ${e.muralha} · '), findsOneWidget);
+
+    await tester.tap(find.text('Reforçar muralha'));
+    await esperar(tester);
+    expect(find.textContaining('Nível ${e.muralha} de ${e.militar.muralhaMaximo}'), findsOneWidget);
+  });
+
+  testWidgets('aba Exército: treinar com prévia e exercício', (tester) async {
+    final api = await abrirLogado(tester);
+    api.respostaPrevia = (_) => previaDemo('treinar');
+    api.respostaAcao = (_) => previaDemo('treinar');
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+
+    await tester.tap(find.text('Exército').last); // aba
+    await tester.pump();
+    expect(find.textContaining('${e.soldados} soldados · limite ${inteiro(e.militar.limiteExercito)}'), findsOneWidget);
+    expect(find.text('Infantaria'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Treinar infantaria'));
+    await esperar(tester);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Infantaria')).selected, isTrue);
+    expect(find.textContaining('Cada unidade: 33 ouro, 5 ferro'), findsWidgets); // Cartago: 30 × 1,1
+    await tester.enterText(find.byKey(const Key('quantidade')), '10');
+    await tester.tap(find.text('Ver custo'));
+    await esperar(tester);
+    expect(api.previas.last, {'acao': 'treinar', 'tipo': 'infantaria', 'n': 10});
+    await tester.tap(find.text('Confirmar'));
+    await esperar(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.acoes.last, {'acao': 'treinar', 'tipo': 'infantaria', 'n': 10});
+    expect(find.textContaining('Treinou 10 infantaria'), findsOneWidget);
+
+    await tester.tap(find.text('Fazer exercício'));
+    await esperar(tester);
+    expect(find.text('Exercício militar'), findsWidgets);
+    await tester.tap(find.text('Ver custo'));
+    await esperar(tester);
+    expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
   });
 }

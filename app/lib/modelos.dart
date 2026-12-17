@@ -94,6 +94,9 @@ class EstadoImperio {
     required this.custoConstruir,
     required this.custoExplorar,
     required this.tiposConstrucao,
+    required this.muralha,
+    required this.desgaste,
+    required this.militar,
   });
 
   final String nome;
@@ -134,6 +137,12 @@ class EstadoImperio {
   final Map<String, double> custoConstruir;
   final Map<String, double> custoExplorar;
   final List<String> tiposConstrucao;
+  final int muralha;
+  final ProximoDesgaste desgaste;
+  final Militar militar;
+
+  /// Soldados do exército (sem espiões), já somados pelo servidor.
+  int get soldados => militar.soldados;
 
   factory EstadoImperio.fromJson(Map<String, dynamic> j) {
     final imperio = j['imperio'] as Map<String, dynamic>;
@@ -167,13 +176,106 @@ class EstadoImperio {
       producaoPorTurno: _mapaNumeros(derivados['producaoPorTurno']),
       custoConstruir: _mapaNumeros(derivados['custoConstruir']),
       custoExplorar: _mapaNumeros(derivados['custoExplorar']),
-      tiposConstrucao: [for (final t in derivados['tiposConstrucao'] as List) t as String],
+      tiposConstrucao: _ordenar([for (final t in derivados['tiposConstrucao'] as List) t as String], ordemConstrucoes),
+      muralha: (estado['muralha'] as num).toInt(),
+      desgaste: ProximoDesgaste.fromJson(derivados['desgaste'] as Map<String, dynamic>),
+      militar: Militar.fromJson(derivados['militar'] as Map<String, dynamic>),
     );
   }
 
   /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
   (int, int) diaDoRound(DateTime agora) =>
       (agora.difference(roundInicio).inDays + 1, (roundFim.difference(roundInicio).inHours / 24).ceil());
+}
+
+/// O que a próxima virada de dia do round vai tirar (variações, já calculadas pelo servidor).
+class ProximoDesgaste {
+  const ProximoDesgaste({
+    required this.msAteVirada,
+    required this.prestigio,
+    required this.muralha,
+    required this.moral,
+  });
+
+  final int msAteVirada;
+  final double prestigio;
+  final int muralha;
+  final double moral;
+
+  bool get algumEfeito => prestigio != 0 || muralha != 0 || moral != 0;
+
+  factory ProximoDesgaste.fromJson(Map<String, dynamic> j) => ProximoDesgaste(
+    msAteVirada: (j['msAteVirada'] as num).toInt(),
+    prestigio: _d(j['prestigio']),
+    muralha: (j['muralha'] as num).toInt(),
+    moral: _d(j['moral']),
+  );
+}
+
+/// Números militares calculados pelo servidor: custos de treino, limites, muralha, exercício.
+class Militar {
+  const Militar({
+    required this.soldados,
+    required this.limiteExercito,
+    required this.tiposTropa,
+    required this.custoTreino,
+    required this.treinoPorLote,
+    required this.turnosPorLote,
+    required this.muralhaMaximo,
+    required this.custoMuralha,
+    required this.custoExercicio,
+    required this.moralExercicio,
+    required this.exerciciosRestantesHoje,
+  });
+
+  final int soldados;
+  final int limiteExercito;
+  final List<String> tiposTropa;
+
+  /// Custo de uma unidade, por tipo de tropa.
+  final Map<String, Map<String, double>> custoTreino;
+  final int treinoPorLote;
+  final int turnosPorLote;
+  final int muralhaMaximo;
+
+  /// Pedra e turnos do próximo nível da muralha.
+  final Map<String, double> custoMuralha;
+
+  /// Ouro e turnos de um exercício.
+  final Map<String, double> custoExercicio;
+  final double moralExercicio;
+  final int exerciciosRestantesHoje;
+
+  factory Militar.fromJson(Map<String, dynamic> j) {
+    final treino = j['treino'] as Map<String, dynamic>;
+    final muralha = j['muralha'] as Map<String, dynamic>;
+    final exercicio = j['exercicio'] as Map<String, dynamic>;
+    return Militar(
+      soldados: (j['soldados'] as num).toInt(),
+      limiteExercito: (j['limiteExercito'] as num).toInt(),
+      tiposTropa: _ordenar([for (final t in j['tiposTropa'] as List) t as String], ordemTropas),
+      custoTreino: (j['custoTreino'] as Map<String, dynamic>).map((k, v) => MapEntry(k, _mapaNumeros(v))),
+      treinoPorLote: (treino['porLote'] as num).toInt(),
+      turnosPorLote: (treino['turnos'] as num).toInt(),
+      muralhaMaximo: (muralha['maximo'] as num).toInt(),
+      custoMuralha: _mapaNumeros(muralha['custoProximo']),
+      custoExercicio: _mapaNumeros(exercicio['custo']),
+      moralExercicio: _d(exercicio['moral']),
+      exerciciosRestantesHoje: (exercicio['restantesHoje'] as num).toInt(),
+    );
+  }
+}
+
+/// Ordem de exibição das tropas, como no protótipo (só nomes; tipos novos vão para o fim).
+const ordemTropas = ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco', 'espioes'];
+
+/// Ordem de exibição das construções (só nomes; tipos novos vão para o fim).
+const ordemConstrucoes = ['casa', 'fazenda', 'mercado', 'mina', 'quartel'];
+
+/// O banco (jsonb) não guarda a ordem das chaves: o app ordena pelos nomes conhecidos.
+List<String> _ordenar(List<String> tipos, List<String> ordem) {
+  int pos(String t) => ordem.contains(t) ? ordem.indexOf(t) : ordem.length;
+  return [...tipos]..sort((a, b) => pos(a).compareTo(pos(b)));
 }
 
 /// Pedido de ação em lote: o app manda só a intenção, nunca custos.
@@ -218,6 +320,38 @@ class Explorar extends PedidoAcao {
 
   @override
   Explorar comN(int n) => Explorar(n);
+}
+
+class Treinar extends PedidoAcao {
+  const Treinar(this.tipo, super.n);
+
+  final String tipo;
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'treinar', 'tipo': tipo, 'n': n};
+
+  @override
+  Treinar comN(int n) => Treinar(tipo, n);
+}
+
+class ReforcarMuralha extends PedidoAcao {
+  const ReforcarMuralha(super.n);
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'reforcar_muralha', 'n': n};
+
+  @override
+  ReforcarMuralha comN(int n) => ReforcarMuralha(n);
+}
+
+class Exercicio extends PedidoAcao {
+  const Exercicio(super.n);
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'exercicio', 'n': n};
+
+  @override
+  Exercicio comN(int n) => Exercicio(n);
 }
 
 /// Resultado de prévia ou de ação confirmada.

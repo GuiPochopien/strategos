@@ -1,0 +1,353 @@
+{
+ "previas": [
+  {
+   "pedido": {
+    "acao": "governar",
+    "n": 5
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "governar",
+     "n": 5
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 24,
+     "provinciasMax": 24,
+     "recursos": {
+      "ouro": 3637.115209637467,
+      "comida": 4674.943990266345,
+      "pedra": 1397.841417808082,
+      "ferro": 666.2180136829691
+     },
+     "populacao": 540,
+     "moral": 74,
+     "prestigio": 18.43,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 40,
+      "arqueiros": 10
+     },
+     "turnos": 73,
+     "bonusTardio": false,
+     "muralha": 2,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": null,
+     "exercicios": null
+    },
+    "custo": {
+     "ouro": 0,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 0
+    },
+    "producao": {
+     "ouro": 365.3543307086625,
+     "comida": 282.3858267716514,
+     "pedra": 137.79527559055168,
+     "ferro": 73.81889763779554
+    },
+    "turnosGastos": 5
+   }
+  },
+  {
+   "pedido": {
+    "acao": "construir",
+    "tipo": "mercado",
+    "n": 5
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "construir",
+     "tipo": "mercado",
+     "n": 5
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 24,
+     "provinciasMax": 24,
+     "recursos": {
+      "ouro": 3339.871115149277,
+      "comida": 4630.65265168367,
+      "pedra": 1333.077638280523,
+      "ferro": 666.2180136829691
+     },
+     "populacao": 540,
+     "moral": 74,
+     "prestigio": 23.43,
+     "construcoes": {
+      "mercado": 11,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 40,
+      "arqueiros": 10
+     },
+     "turnos": 73,
+     "bonusTardio": false,
+     "muralha": 2,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": null,
+     "exercicios": null
+    },
+    "custo": {
+     "ouro": 400,
+     "comida": 0,
+     "pedra": 50,
+     "ferro": 0
+    },
+    "producao": {
+     "ouro": 468.1102362204724,
+     "comida": 238.09448818897636,
+     "pedra": 123.03149606299257,
+     "ferro": 73.81889763779554
+    },
+    "turnosGastos": 5
+   }
+  },
+  {
+   "pedido": {
+    "acao": "explorar",
+    "n": 1
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "explorar",
+     "n": 1
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 25,
+     "provinciasMax": 25,
+     "recursos": {
+      "ouro": 3267.359803016735,
+      "comida": 4511.0057044783,
+      "pedra": 1317.095322545399,
+      "ferro": 621.9073127664849
+     },
+     "populacao": 550,
+     "moral": 74,
+     "prestigio": 20.43,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 40,
+      "arqueiros": 10
+     },
+     "turnos": 76,
+     "bonusTardio": false,
+     "muralha": 2,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": null,
+     "exercicios": null
+    },
+    "custo": {
+     "ouro": 154.53878083010233,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 0
+    },
+    "producao": {
+     "ouro": 150.13770491803263,
+     "comida": 118.4475409836059,
+     "pedra": 57.049180327868726,
+     "ferro": 29.50819672131138
+    },
+    "turnosGastos": 2
+   }
+  },
+  {
+   "pedido": {
+    "acao": "treinar",
+    "tipo": "infantaria",
+    "n": 10
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "treinar",
+     "tipo": "infantaria",
+     "n": 10
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 24,
+     "provinciasMax": 24,
+     "recursos": {
+      "ouro": 3011.831745070537,
+      "comida": 4447.035328849024,
+      "pedra": 1287.6051973356407,
+      "ferro": 557.1628955727326
+     },
+     "populacao": 540,
+     "moral": 74,
+     "prestigio": 18.43,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 50,
+      "arqueiros": 10
+     },
+     "turnos": 77,
+     "bonusTardio": false,
+     "muralha": 2,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": null,
+     "exercicios": null
+    },
+    "custo": {
+     "ouro": 330,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 50
+    },
+    "producao": {
+     "ouro": 70.0708661417325,
+     "comida": 54.47716535433028,
+     "pedra": 27.559055118110336,
+     "ferro": 14.763779527559109
+    },
+    "turnosGastos": 1
+   }
+  },
+  {
+   "pedido": {
+    "acao": "reforcar_muralha",
+    "n": 1
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "reforcar_muralha",
+     "n": 1
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 24,
+     "provinciasMax": 24,
+     "recursos": {
+      "ouro": 3344.831745070537,
+      "comida": 4449.035328849024,
+      "pedra": 1137.6051973356407,
+      "ferro": 607.1628955727326
+     },
+     "populacao": 540,
+     "moral": 74,
+     "prestigio": 18.43,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 40,
+      "arqueiros": 10
+     },
+     "turnos": 77,
+     "bonusTardio": false,
+     "muralha": 3,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": null,
+     "exercicios": null
+    },
+    "custo": {
+     "ouro": 0,
+     "comida": 0,
+     "pedra": 150,
+     "ferro": 0
+    },
+    "producao": {
+     "ouro": 73.0708661417325,
+     "comida": 56.47716535433028,
+     "pedra": 27.559055118110336,
+     "ferro": 14.763779527559109
+    },
+    "turnosGastos": 1
+   }
+  },
+  {
+   "pedido": {
+    "acao": "exercicio",
+    "n": 1
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "exercicio",
+     "n": 1
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "colina",
+     "provincias": 24,
+     "provinciasMax": 24,
+     "recursos": {
+      "ouro": 3339.831745070537,
+      "comida": 4449.035328849024,
+      "pedra": 1287.6051973356407,
+      "ferro": 607.1628955727326
+     },
+     "populacao": 540,
+     "moral": 77,
+     "prestigio": 18.43,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 2
+     },
+     "tropas": {
+      "infantaria": 40,
+      "arqueiros": 10
+     },
+     "turnos": 77,
+     "bonusTardio": false,
+     "muralha": 2,
+     "desgasteDia": 3,
+     "diaAcaoMilitar": 3,
+     "exercicios": {
+      "dia": 3,
+      "quantidade": 1
+     }
+    },
+    "custo": {
+     "ouro": 5,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 0
+    },
+    "producao": {
+     "ouro": 73.0708661417325,
+     "comida": 56.47716535433028,
+     "pedra": 27.559055118110336,
+     "ferro": 14.763779527559109
+    },
+    "turnosGastos": 1
+   }
+  }
+ ]
+}

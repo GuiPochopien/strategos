@@ -1,0 +1,159 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../formatos.dart';
+import '../modelos.dart';
+import '../tema.dart';
+import 'componentes.dart';
+import 'painel_acao.dart';
+
+/// Aba Exército do protótipo: tropas atuais com a parte de cada tipo no exército,
+/// botão de treinar por tipo e o exercício militar. Formações chegam com o combate.
+class ExercitoPainel extends StatelessWidget {
+  const ExercitoPainel({super.key, required this.estado, required this.ultimaAcao, required this.abrirAcao});
+
+  final EstadoImperio estado;
+  final String ultimaAcao;
+  final void Function(TipoAcao tipo, {String? opcao}) abrirAcao;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final m = e.militar;
+    final espioes = e.tropas['espioes'] ?? 0;
+    return ListView(
+      padding: const .fromLTRB(20, 16, 20, 24),
+      children: [
+        Text('Exército', style: estiloTitulo.copyWith(fontSize: 20)),
+        Text(
+          '${inteiro(m.soldados)} soldados · limite ${inteiro(m.limiteExercito)} (fração da população) · '
+          '${inteiro(espioes)} espiões',
+          style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+        ),
+        const SizedBox(height: 16),
+        const Text('Tropas', style: estiloTitulo),
+        const SizedBox(height: 8),
+        for (final tipo in m.tiposTropa) ...[
+          _LinhaTropa(
+            tipo: tipo,
+            quantidade: e.tropas[tipo] ?? 0,
+            // espiões ficam fora da conta do exército
+            parte: tipo == 'espioes' || m.soldados == 0 ? null : (e.tropas[tipo] ?? 0) / m.soldados,
+            custo: m.custoTreino[tipo] ?? const {},
+            treinar: () => abrirAcao(.treinar, opcao: tipo),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          'Cada ${inteiro(m.treinoPorLote)} unidades gastam ${m.turnosPorLote} turno(s) de treino.',
+          style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+        ),
+        const SizedBox(height: 16),
+        const Text('Exercício militar', style: estiloTitulo),
+        const SizedBox(height: 8),
+        BotaoAcao(
+          titulo: 'Fazer exercício',
+          detalhe: m.exerciciosRestantesHoje > 0
+              ? '${variacao(m.moralExercicio, casas: 0)} moral · '
+                    '${inteiro((m.custoExercicio['ouro'] ?? 0).ceil())} ouro · '
+                    '${inteiro(m.custoExercicio['turnos'] ?? 0)} turno · '
+                    '${m.exerciciosRestantesHoje} restante(s) hoje'
+              : 'já feito hoje · volte amanhã',
+          destaque: m.exerciciosRestantesHoje > 0,
+          aoTocar: m.exerciciosRestantesHoje > 0 ? () => abrirAcao(.exercicio) : null,
+        ),
+        const SizedBox(height: 8),
+        Text(ultimaAcao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+        const SizedBox(height: 16),
+        const Text('Formação', style: estiloTitulo),
+        const SizedBox(height: 8),
+        const Aviso(
+          titulo: 'Em breve',
+          texto:
+              'Composição, formação de defesa e formações salvas para o ataque chegam junto com o combate '
+              '(próxima fase).',
+        ),
+      ],
+    );
+  }
+}
+
+class _LinhaTropa extends StatelessWidget {
+  const _LinhaTropa({
+    required this.tipo,
+    required this.quantidade,
+    required this.parte,
+    required this.custo,
+    required this.treinar,
+  });
+
+  final String tipo;
+  final int quantidade;
+
+  /// Fração do exército (0 a 1), ou null para espiões.
+  final double? parte;
+  final Map<String, double> custo;
+  final VoidCallback treinar;
+
+  @override
+  Widget build(BuildContext context) {
+    final parte = this.parte;
+    return Container(
+      padding: const .symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Cores.cartao,
+        border: Border.all(color: Cores.borda),
+        borderRadius: .circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(rotuloRecurso(tipo), style: const TextStyle(fontWeight: .w600, fontSize: 13)),
+                    ),
+                    Text(
+                      parte == null
+                          ? inteiro(quantidade)
+                          : '${inteiro((parte * 100).round())}% · ${inteiro(quantidade)}',
+                      style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                  ],
+                ),
+                if (parte != null) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: .circular(3),
+                    child: LinearProgressIndicator(
+                      value: parte,
+                      minHeight: 6,
+                      color: Cores.carmim,
+                      backgroundColor: const Color(0xFFE8E0D2),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text('Cada unidade: ${listaCusto(custo)}', style: estiloRotulo),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          IconButton.outlined(
+            tooltip: 'Treinar ${rotulo(tipo)}',
+            onPressed: treinar,
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(44),
+              backgroundColor: Cores.fundo,
+              side: const BorderSide(color: Cores.borda),
+              shape: RoundedRectangleBorder(borderRadius: .circular(8)),
+            ),
+            icon: const Text('+', style: TextStyle(fontSize: 18, color: Cores.texto)),
+          ),
+        ],
+      ),
+    );
+  }
+}

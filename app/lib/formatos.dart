@@ -27,14 +27,26 @@ String duracao(Duration d) {
   return '${d.inSeconds} s';
 }
 
-/// "ouro_mercados" → "ouro mercados".
-String rotulo(String chave) => chave.replaceAll('_', ' ');
+/// "ouro_mercados" → "ouro mercados", "espioes" → "espiões".
+String rotulo(String chave) => _comAcento[chave] ?? chave.replaceAll('_', ' ');
 
-/// "ouro" → "Ouro", "ouro_mercados" → "Ouro mercados".
+/// Chaves do config sem acento (elas são identificadores) e o nome para exibir.
+const _comAcento = {'espioes': 'espiões'};
+
+/// "ouro" → "Ouro", "ouro_mercados" → "Ouro mercados", "espioes" → "Espiões".
 String rotuloRecurso(String chave) {
-  final r = rotulo(chave);
+  final r = _comAcento[chave] ?? rotulo(chave);
   return r.isEmpty ? r : r[0].toUpperCase() + r.substring(1);
 }
+
+/// Número curto: sem casas se for inteiro (tolerando ponto flutuante), senão uma casa ("49,5").
+String numeroCurto(num v) => (v - v.round()).abs() < 0.005 ? inteiro(v.round()) : decimal(v);
+
+/// "33 ouro, 5 ferro" (omite recursos zerados).
+String listaCusto(Map<String, double> custo) => [
+  for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+    if ((custo[r] ?? 0) > 0) '${numeroCurto(custo[r]!)} $r',
+].join(', ');
 
 /// "05/12 às 18:00" no horário local.
 String dataHora(DateTime d) {

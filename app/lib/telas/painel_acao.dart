@@ -6,13 +6,20 @@ import '../modelos.dart';
 import '../tema.dart';
 
 enum TipoAcao {
-  governar('Governar'),
-  construir('Construir'),
-  explorar('Explorar');
+  governar('Governar', 'Quantos turnos'),
+  construir('Construir', 'Quantas construções'),
+  explorar('Explorar', 'Quantas províncias'),
+  treinar('Treinar', 'Quantas unidades'),
+  reforcarMuralha('Reforçar muralha', 'Quantos níveis'),
+  exercicio('Exercício militar', 'Quantos exercícios');
 
-  const TipoAcao(this.titulo);
+  const TipoAcao(this.titulo, this.rotuloQuantidade);
 
   final String titulo;
+  final String rotuloQuantidade;
+
+  /// Ações que pedem um tipo (de construção ou de tropa).
+  bool get temOpcoes => this == construir || this == treinar;
 }
 
 /// Abre a ação em lote numa folha inferior. Devolve o resumo da ação confirmada
@@ -21,7 +28,9 @@ Future<String?> mostrarPainelAcao(
   BuildContext context, {
   required JogoApi api,
   required TipoAcao tipo,
-  required List<String> tiposConstrucao,
+  List<String> opcoes = const [],
+  String? opcaoInicial,
+  String Function(String? opcao)? detalhe,
 }) {
   return showModalBottomSheet<String>(
     context: context,
@@ -30,26 +39,39 @@ Future<String?> mostrarPainelAcao(
     shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
     builder: (_) => Padding(
       padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: PainelAcao(api: api, tipo: tipo, tiposConstrucao: tiposConstrucao),
+      child: PainelAcao(api: api, tipo: tipo, opcoes: opcoes, opcaoInicial: opcaoInicial, detalhe: detalhe),
     ),
   );
 }
 
-/// Ação em lote: quantidade (e tipo de construção), custo calculado pelo servidor
-/// (prévia) e só então confirmação. Ao confirmar, fecha devolvendo o resumo.
+/// Ação em lote: quantidade (e tipo de construção ou de tropa), custo calculado pelo
+/// servidor (prévia) e só então confirmação. Ao confirmar, fecha devolvendo o resumo.
 class PainelAcao extends StatefulWidget {
-  const PainelAcao({super.key, required this.api, required this.tipo, required this.tiposConstrucao});
+  const PainelAcao({
+    super.key,
+    required this.api,
+    required this.tipo,
+    this.opcoes = const [],
+    this.opcaoInicial,
+    this.detalhe,
+  });
 
   final JogoApi api;
   final TipoAcao tipo;
-  final List<String> tiposConstrucao;
+
+  /// Tipos de construção ou de tropa, para construir e treinar.
+  final List<String> opcoes;
+  final String? opcaoInicial;
+
+  /// Linha de ajuda com números do servidor (ex.: custo de uma unidade), para a opção escolhida.
+  final String Function(String? opcao)? detalhe;
 
   @override
   State<PainelAcao> createState() => _PainelAcaoState();
 }
 
 class _PainelAcaoState extends State<PainelAcao> {
-  late String _construcao = widget.tiposConstrucao.first;
+  late String? _opcao = widget.opcaoInicial ?? widget.opcoes.firstOrNull;
   final _quantidade = TextEditingController(text: '1');
 
   /// Prévia do pedido atual; some quando o pedido muda.
@@ -68,8 +90,11 @@ class _PainelAcaoState extends State<PainelAcao> {
     if (n == null || n < 1) return null;
     return switch (widget.tipo) {
       .governar => Governar(n),
-      .construir => Construir(_construcao, n),
+      .construir => Construir(_opcao!, n),
       .explorar => Explorar(n),
+      .treinar => Treinar(_opcao!, n),
+      .reforcarMuralha => ReforcarMuralha(n),
+      .exercicio => Exercicio(n),
     };
   }
 
@@ -117,6 +142,9 @@ class _PainelAcaoState extends State<PainelAcao> {
       Governar(:final n) => 'Governou $n turno(s)',
       Construir(:final tipo, :final n) => 'Construiu $n ${rotulo(tipo)}',
       Explorar(:final n) => 'Explorou $n província(s)',
+      Treinar(:final tipo, :final n) => 'Treinou $n ${rotulo(tipo)}',
+      ReforcarMuralha(:final n) => 'Reforçou a muralha em $n nível(is)',
+      Exercicio() => 'Fez exercício militar',
     };
     final custo = listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}');
     final producao = listaRecursos(r.producao, variacao);
@@ -135,33 +163,31 @@ class _PainelAcaoState extends State<PainelAcao> {
           children: [
             Text(widget.tipo.titulo, style: estiloTitulo.copyWith(fontSize: 18)),
             const SizedBox(height: 12),
-            if (widget.tipo == .construir) ...[
-              const Text('Construção', style: estiloRotulo),
+            if (widget.tipo.temOpcoes) ...[
+              Text(widget.tipo == .construir ? 'Construção' : 'Tropa', style: estiloRotulo),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final t in widget.tiposConstrucao)
+                  for (final t in widget.opcoes)
                     ChoiceChip(
                       label: Text(rotuloRecurso(t)),
-                      selected: t == _construcao,
-                      onSelected: (_) => _mudou(() => _construcao = t),
+                      selected: t == _opcao,
+                      onSelected: (_) => _mudou(() => _opcao = t),
                     ),
                 ],
               ),
               const SizedBox(height: 12),
             ],
+            if (widget.detalhe case final detalhe?) ...[
+              Text(detalhe(_opcao), style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+              const SizedBox(height: 12),
+            ],
             TextField(
               key: const Key('quantidade'),
               controller: _quantidade,
-              decoration: InputDecoration(
-                labelText: switch (widget.tipo) {
-                  .governar => 'Quantos turnos',
-                  .construir => 'Quantas construções',
-                  .explorar => 'Quantas províncias',
-                },
-              ),
+              decoration: InputDecoration(labelText: widget.tipo.rotuloQuantidade),
               keyboardType: .number,
               onChanged: (_) => _mudou(() {}),
             ),

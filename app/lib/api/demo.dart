@@ -29,11 +29,16 @@ class DemoJogoApi implements JogoApi {
 
   @override
   Future<ResultadoAcao> previa(PedidoAcao pedido) async {
-    if (pedido case Construir(tipo: 'mercado', n: 5)) {
-      return ResultadoAcao.fromJson(await _ler('previa_construir'));
+    final gravadas = (await _ler('previas'))['previas'] as List;
+    final quero = jsonEncode(pedido.toJson());
+    for (final p in gravadas.cast<Map<String, dynamic>>()) {
+      if (jsonEncode(p['pedido']) == quero) return ResultadoAcao.fromJson(p['resposta'] as Map<String, dynamic>);
     }
-    throw const ErroJogo('demo', 'Modo demonstração: só há prévia de exemplo para construir 5 mercados.');
+    final exemplos = [for (final p in gravadas.cast<Map<String, dynamic>>()) _descrever(p['pedido'] as Map)];
+    throw ErroJogo('demo', 'Modo demonstração: só há prévias de exemplo para ${exemplos.join('; ')}.');
   }
+
+  static String _descrever(Map p) => [p['acao'], ?p['tipo'], p['n']].join(' ');
 
   @override
   Future<ResultadoAcao> acao(PedidoAcao pedido) async => throw const ErroJogo('demo', _avisoAcao);

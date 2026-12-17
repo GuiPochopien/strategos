@@ -16,15 +16,23 @@ void main() {
     expect(e.nome, 'Cartago Nova');
     expect(e.recursos.keys, containsAll(recursos));
     expect(e.tiposConstrucao, contains('mercado'));
-    expect(e.msAteProximoTurno, isNotNull);
+    expect(e.tiposConstrucao.first, 'casa'); // ordem de exibição, não a do jsonb
+    expect(e.militar.tiposTropa.first, 'infantaria');
+    expect(e.militar.custoTreino['infantaria']!['ouro'], greaterThan(0));
+    expect(e.soldados, 50);
+    expect(e.muralha, 2);
+    expect(e.desgaste.algumEfeito, isTrue);
 
-    final p = ResultadoAcao.fromJson(respostaDemo('previa_construir'));
+    final p = previaDemo('construir');
     expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 5));
   });
 
   test('pedidos levam só a intenção', () {
     expect(const Construir('mercado', 5).toJson(), {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
     expect(const Explorar(2).comN(7).toJson(), {'acao': 'explorar', 'n': 7});
+    expect(const Treinar('cavalaria', 3).toJson(), {'acao': 'treinar', 'tipo': 'cavalaria', 'n': 3});
+    expect(const ReforcarMuralha(2).toJson(), {'acao': 'reforcar_muralha', 'n': 2});
+    expect(const Exercicio(1).comN(1).toJson(), {'acao': 'exercicio', 'n': 1});
     expect(
       ResultadoAcao.fromJson({
         'ok': false,

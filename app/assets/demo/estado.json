@@ -4,7 +4,7 @@
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "colina"
  },
  "round": {
   "id": "1",
@@ -15,33 +15,40 @@
  "protegidoAte": "2026-12-05T18:00:00.000Z",
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "colina",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2599.351430109904,
-   "comida": 2470.334541447451,
-   "pedra": 473.0382682017817,
-   "ferro": 340.4306121081654
+   "ouro": 3271.7608789288047,
+   "comida": 4392.558163494694,
+   "pedra": 1260.0461422175304,
+   "ferro": 592.3991160451735
   },
   "populacao": 540,
-  "moral": 75,
-  "prestigio": 19,
+  "moral": 74,
+  "prestigio": 18.43,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
    "mina": 2
   },
-  "tropas": {},
-  "turnos": 56,
-  "bonusTardio": false
+  "tropas": {
+   "infantaria": 40,
+   "arqueiros": 10
+  },
+  "turnos": 78,
+  "bonusTardio": false,
+  "muralha": 2,
+  "desgasteDia": 3,
+  "diaAcaoMilitar": null,
+  "exercicios": null
  },
  "derivados": {
   "provinciasLivres": 13,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 88.0708661417323,
-   "comida": 66.47716535433071,
+   "ouro": 73.0708661417323,
+   "comida": 56.47716535433071,
    "pedra": 27.559055118110237,
    "ferro": 14.763779527559056
   },
@@ -64,14 +71,89 @@
   "turnosMaximo": 108,
   "moralMaximo": 100,
   "riquezaPorTurno": 178.396062992126,
-  "msAteProximoTurno": 780000
+  "msAteProximoTurno": 780000,
+  "desgaste": {
+   "msAteVirada": 53580000,
+   "prestigio": -0.5529000000000011,
+   "muralha": -1,
+   "moral": -1
+  },
+  "militar": {
+   "soldados": 50,
+   "limiteExercito": 216,
+   "tiposTropa": [
+    "cerco",
+    "espioes",
+    "arqueiros",
+    "cavalaria",
+    "lanceiros",
+    "infantaria"
+   ],
+   "custoTreino": {
+    "cerco": {
+     "ouro": 165,
+     "comida": 0,
+     "pedra": 20,
+     "ferro": 30
+    },
+    "espioes": {
+     "ouro": 60,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 0
+    },
+    "arqueiros": {
+     "ouro": 49.50000000000001,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 5
+    },
+    "cavalaria": {
+     "ouro": 99.00000000000001,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 15
+    },
+    "lanceiros": {
+     "ouro": 44,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 10
+    },
+    "infantaria": {
+     "ouro": 33,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 5
+    }
+   },
+   "treino": {
+    "porLote": 54,
+    "turnos": 1
+   },
+   "muralha": {
+    "maximo": 20,
+    "custoProximo": {
+     "pedra": 150,
+     "turnos": 1
+    }
+   },
+   "exercicio": {
+    "custo": {
+     "ouro": 5,
+     "turnos": 1
+    },
+    "moral": 3,
+    "restantesHoje": 1
+   }
+  }
  },
  "exibir": {
   "recursos": {
-   "ouro": 2599,
-   "comida": 2470,
-   "pedra": 473,
-   "ferro": 340
+   "ouro": 3271,
+   "comida": 4392,
+   "pedra": 1260,
+   "ferro": 592
   },
   "populacao": 540
  }
