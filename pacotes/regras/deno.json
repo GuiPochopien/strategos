@@ -1,0 +1,12 @@
+{
+  "name": "@strategos/regras",
+  "exports": "./mod.ts",
+  "tasks": {
+    "test": "deno test --allow-read=../../game_config.json,testes/referencia",
+    "check": "deno check mod.ts testes/"
+  },
+  "fmt": { "lineWidth": 120 },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1"
+  }
+}
