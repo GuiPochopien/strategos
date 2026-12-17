@@ -29,7 +29,7 @@ pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, econo
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única com rotas /round, /estado, /previa, /acao, /entrar
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, repositorio, pedidos
-app/                    (a fazer) Flutter
+app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/telas, test/
 ```
 
 Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
@@ -54,6 +54,11 @@ python3 -I -B ferramentas/gerar_referencia.py
 # Cria o banco strategos_teste do zero, aplica testes/stub_supabase.sql (papéis e auth.uid()) e as migrações.
 cd supabase/testes && deno task test     # DATABASE_URL muda a conexão
 npx supabase migration new <nome>        # nova migração
+
+# App Flutter (no container: /opt/flutter/bin). Material vem do pacote material_ui (Flutter 3.50+).
+cd app && flutter analyze && flutter test
+flutter run -d chrome   # sem --dart-define = modo demonstração (assets/demo/, respostas reais do servidor)
+# com servidor: --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=<chave publishable/anon>
 
 # Criar round (admin), a partir da raiz, com a conexão direta do projeto:
 DATABASE_URL=... deno run --allow-net --allow-env --allow-read=game_config.json \
@@ -95,5 +100,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: migração do modelo de dados com RLS, testada num Postgres 16 local.
 - Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
-- Próximo: app Flutter com login e tela do império; publicar no Supabase (confirmar o import de
+- Feito: app Flutter (login, entrada no round, tela do império, ações em lote com prévia), testes de
+  widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
+- Próximo: publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).
