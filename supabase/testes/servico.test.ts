@@ -2,7 +2,7 @@
  * Testes do servidor (funções em supabase/functions/_shared) contra um Postgres local.
  * O login do Supabase é trocado por um autenticador falso: o token é o próprio id do usuário.
  */
-import { assert, assertEquals, assertExists } from "@std/assert";
+import { assert, assertAlmostEquals, assertEquals, assertExists } from "@std/assert";
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
@@ -273,6 +273,10 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals(b.estado.desgasteDia, 2);
       assertEquals(b.estado.prestigio, 100 * (1 + CONFIG.desgaste.prestigioPorDia));
       assertEquals((await linhaImperio(ana)).desgaste_dia, 1);
+      // aviso da próxima virada (fim do dia 2, daqui a 19 h): prestígio −3%, moral −1 (sem ação militar)
+      const d = b.derivados.desgaste;
+      assertEquals([d.msAteVirada, d.muralha, d.moral], [19 * H, 0, -1]);
+      assertAlmostEquals(d.prestigio, b.estado.prestigio * CONFIG.desgaste.prestigioPorDia, 1e-9);
       const m = b.derivados.militar;
       assertEquals(m.custoTreino.infantaria, { ouro: 30 * 1.1, comida: 0, pedra: 0, ferro: 5 }); // Cartago
       assertEquals([m.muralha.maximo, m.muralha.custoProximo.pedra, m.exercicio.restantesHoje], [20, 50, 1]);

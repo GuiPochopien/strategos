@@ -16,6 +16,7 @@ import {
   custoMuralha,
   custoTreino,
   diaDoRound,
+  type EstadoImperio,
   executarLote,
   exerciciosRestantes,
   fatorCiv,
@@ -58,6 +59,20 @@ async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Da
   // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
   const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
   return { relogio, estado, ctx };
+}
+
+/**
+ * O que a próxima virada de dia vai tirar do império, para o aviso de desgaste:
+ * as próprias regras aplicadas ao dia seguinte, comparadas com o estado de agora.
+ */
+function proximoDesgaste(config: Config, estado: EstadoImperio, dia: number, inicioRound: Date, agora: Date) {
+  const depois = aplicarDesgaste(config, estado, dia + 1);
+  return {
+    msAteVirada: inicioRound.getTime() + (dia + 1) * 24 * MS_POR_HORA - agora.getTime(),
+    prestigio: depois.prestigio - estado.prestigio,
+    muralha: depois.muralha - estado.muralha,
+    moral: depois.moral - estado.moral,
+  };
 }
 
 function arredondarParaBaixo(r: Record<string, number>): Record<string, number> {
@@ -130,6 +145,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       moralMaximo: config.moral.maximo,
       riquezaPorTurno: riquezaBruta(config, estado),
       msAteProximoTurno: msAteProximoTurno(config, relogio, agora.getTime()),
+      desgaste: proximoDesgaste(config, estado, ctx.diaDoRound, imp.roundInicio, agora),
       militar: {
         soldados: soldados(estado),
         limiteExercito: Math.floor(limiteExercito(config, estado)),
