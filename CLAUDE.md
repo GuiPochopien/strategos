@@ -56,6 +56,9 @@ python3 -I -B ferramentas/gerar_referencia.py
 # Testes das migrações: Postgres local (no container: service postgresql start; senha local "postgres").
 # Cria o banco strategos_teste do zero, aplica testes/stub_supabase.sql (papéis e auth.uid()) e as migrações.
 cd supabase/testes && deno task test     # DATABASE_URL muda a conexão
+# Servidor (supabase/functions não tem deno.json): deno fmt --line-width 120 && deno lint
+# Regerar o modo demonstração do app (app/assets/demo/) com o servidor real e o Postgres local:
+cd supabase/testes && deno run -A --config deno.json ../../ferramentas/gerar_demo.ts
 npx supabase migration new <nome>        # nova migração
 
 # App Flutter (no container: /opt/flutter/bin). Material vem do pacote material_ui (Flutter 3.50+).
@@ -86,6 +89,16 @@ Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Funct
 5. Taxa de imposto fixa em `taxa_padrao` (`taxa_ajustavel: false`) até o efeito de subir a taxa ser definido.
 6. Testes de economia usam o estado inicial do simulador (config + recompensas do tutorial, 2 minas).
 
+Fase 2 (militar), decididas pelo dono do projeto:
+
+7. Quartel: 1 ou mais dão 10% de desconto no ouro das tropas (não acumula).
+8. Exercício militar: no máximo `exercicio_militar.por_dia` (1) por dia do round; recusa sem ouro.
+9. Muralha custa `50 × nível novo` de pedra (como no simulador).
+10. Desgaste (prestígio, muralha, moral sem ação militar) nas viradas de dia do round (a cada 24 h
+    desde o início), aplicado pelo relógio quando o império é lido; só é gravado junto com uma ação.
+11. Provisório, a confirmar: espiões gastam turnos e seguem o limite por lote como as outras tropas
+    (no simulador eram comprados sem turnos). Demolir ainda não existe (o config não tem regra de reembolso).
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -105,5 +118,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
 - Feito: app Flutter no visual do protótipo (login, entrada no round, aba Império com ações em lote
   numa folha com prévia; abas Exército/Atacar/Ranking como "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
-- Próximo: publicar no Supabase (confirmar o import de
+- Feito (fase 2): treinar, reforçar muralha, exercício militar e desgaste diário nas regras (conferidos
+  com o simulador), no servidor e no app (aba Exército; aviso de desgaste no Império).
+- Próximo: fase 3 (combate, espionagem, formações, trégua) ou publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).
