@@ -11,6 +11,7 @@ import {
   type Config,
   criarSorteio,
   espionar,
+  forcaAtaqueEstimada,
   formacoesDisponiveis,
   iniciarTregua,
   novaSemente,
@@ -54,6 +55,16 @@ async function espionouComSucesso(sql: Sql, config: Config, espiao: string, alvo
     where espiao_id = ${espiao} and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
     limit 1`;
   return Boolean(r);
+}
+
+/** Composição do alvo no último relatório bem-sucedido de `espiao` ainda válido, ou null. */
+async function composicaoConhecida(sql: Sql, config: Config, espiao: string, alvo: string, agora: Date) {
+  const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
+  const [r] = await sql`
+    select relatorio->'composicao' as composicao from espionagens
+    where espiao_id = ${espiao} and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
+    order by criado_em desc, id desc limit 1`;
+  return (r?.composicao ?? null) as Record<string, number> | null;
 }
 
 async function situacaoDoAtaque(
@@ -101,7 +112,8 @@ function recusa(motivo: string, mensagem: string) {
 
 /**
  * Prévia (`confirmar = false`) ou execução de uma ação de combate. A prévia mostra só
- * custos e recusas, nunca nada sobre o alvo (força, tropas, resultado da espionagem).
+ * custos, recusas e a força estimada do próprio ataque (feita só com o que o atacante já
+ * sabe), nunca nada novo sobre o alvo (força, tropas, resultado da espionagem).
  */
 export async function acaoCombate(
   sql: Sql,
@@ -221,6 +233,14 @@ async function atacar(
     producao: preparado.producao,
     turnosGastos: preparado.turnosGastos,
     encerraProtecao: preparado.encerraProtecao,
+    // Só com o que o atacante já sabe (as próprias tropas e o relatório do espião dele).
+    forcaAtaqueEstimada: forcaAtaqueEstimada(
+      config,
+      preparado,
+      pedido.formacao,
+      await composicaoConhecida(tx, config, atk.id, def.id, agora),
+      situacao.atacanteEspionouAlvo,
+    ),
   };
   if (!confirmar) return previa;
 

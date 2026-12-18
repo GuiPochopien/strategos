@@ -20,7 +20,7 @@
     "em": "2026-12-04T21:00:00.000Z",
     "validaAte": "2026-12-05T21:00:00.000Z",
     "relatorio": {
-     "chance": 0.7225433526011561,
+     "chance": 0.6756756756756757,
      "sucesso": true,
      "composicao": {
       "cerco": 0,
@@ -29,10 +29,10 @@
       "lanceiros": 0.2,
       "infantaria": 0.4
      },
-     "margemErro": 0.17636480411046881,
+     "margemErro": 0.2024024024024024,
      "formacaoDefesa": "muralha_de_escudos",
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 365.6708142166919
+     "forcaDefesaEstimada": 414.742272169466
     }
    }
   },

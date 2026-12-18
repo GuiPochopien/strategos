@@ -2,7 +2,7 @@
  * Testes do combate no servidor (alvos, ataque, espionagem, trégua, formação, relatórios)
  * contra um Postgres local, com o autenticador falso de servico.test.ts.
  */
-import { assert, assertEquals, assertExists, assertFalse } from "@std/assert";
+import { assert, assertEquals, assertExists, assertFalse, assertNotEquals } from "@std/assert";
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
@@ -126,6 +126,10 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals(p.encerraProtecao, true);
       assertEquals(p.relatorio, undefined); // a prévia não mostra nada da batalha
       assertEquals(p.turnosGastos, CONFIG_JSON.acoes_turnos.atacar);
+      // a força estimada do próprio ataque não depende do alvo (sem espionagem, nada se sabe dele)
+      assert(p.forcaAtaqueEstimada > 0);
+      const outro = await previa(ana, { acao: "atacar", alvo: t20, tipo: "invasao", tropas: { infantaria: 150 } });
+      assertEquals(outro.forcaAtaqueEstimada, p.forcaAtaqueEstimada);
       // nada gravado pela prévia
       assertEquals((await sql`select count(*)::int as n from batalhas`)[0].n, 0);
     });
@@ -171,12 +175,16 @@ Deno.test("combate no servidor", async (t) => {
       em(80); // proteções de início acabaram
       const p = await previa(ana, { acao: "espionar", alvo: t20 });
       assertEquals(p, { confirmada: false, pedido: { acao: "espionar", alvo: t20 }, ok: true, turnosGastos: 1 });
+      const ataque = { acao: "atacar", alvo: t20, tipo: "saque", tropas: { infantaria: 10 }, formacao: null };
+      const antes = (await previa(ana, ataque)).forcaAtaqueEstimada;
       let r: Json = null;
       for (let i = 0; i < 25 && !r?.relatorio?.sucesso; i++) r = await acao(ana, { acao: "espionar", alvo: t20 });
       assert(r.relatorio.sucesso, "a chance é alta; deveria ter acertado");
       const alvo = (await chamar("alvos", ana)).alvos.find((a: Json) => a.id === t20);
       assertEquals(alvo.espionagem.relatorio.forcaDefesaEstimada, r.relatorio.forcaDefesaEstimada);
       assertEquals(alvo.espionagem.relatorio.formacaoDefesa, "muralha_de_escudos");
+      // com o relatório, a estimativa passa a contar a composição vista e a espionagem
+      assertNotEquals((await previa(ana, ataque)).forcaAtaqueEstimada, antes);
       // depois da validade, o relatório some da lista
       em(80 + CONFIG_JSON.espionagem.validade_horas + 1);
       assertEquals((await chamar("alvos", ana)).alvos.find((a: Json) => a.id === t20).espionagem, null);

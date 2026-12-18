@@ -237,6 +237,10 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               CombateAceito() => Column(
                 crossAxisAlignment: .stretch,
                 children: [
+                  if (resultado.forcaAtaqueEstimada case final forca?) ...[
+                    _Comparacao(forcaAtaque: forca, relatorio: widget.relatorio?.$2),
+                    const SizedBox(height: 8),
+                  ],
                   CaixaLinhas(linhas: linhasPrevia(resultado)),
                   if (resultado.encerraProtecao) ...[
                     const SizedBox(height: 8),
@@ -245,11 +249,6 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                       texto: 'Atacar agora encerra a sua proteção de iniciante: você também passa a poder ser atacado.',
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  const Text(
-                    'A força do alvo e a sorte de cada tipo de tropa só são sorteadas na batalha.',
-                    style: TextStyle(fontSize: 12, color: Cores.textoSuave),
-                  ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _ocupado ? null : () => _confirmar(pedido),
@@ -269,6 +268,78 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               padding: const .only(top: 8),
               child: Text(e, style: TextStyle(color: corErro(context))),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Força estimada do próprio ataque (do servidor) ao lado da defesa estimada pelo espião,
+/// como a "Chance estimada" do protótipo: uma faixa, porque o relatório tem margem de erro.
+class _Comparacao extends StatelessWidget {
+  const _Comparacao({required this.forcaAtaque, required this.relatorio});
+
+  final double forcaAtaque;
+
+  /// Relatório válido do espião; sem ele não há com o que comparar.
+  final RelatorioEspionagem? relatorio;
+
+  @override
+  Widget build(BuildContext context) {
+    final defesa = relatorio?.forcaDefesaEstimada;
+    final margem = relatorio?.margemErro ?? 0;
+    // A defesa real fica entre defesa/(1+m) e defesa/(1−m); a razão ataque/defesa, entre estes dois.
+    final faixa = defesa == null || defesa <= 0
+        ? null
+        : (forcaAtaque * (1 - margem) / defesa, forcaAtaque * (1 + margem) / defesa);
+    final (texto, cor) = switch (faixa) {
+      null => ('sem relatório do espião', Cores.textoSuave),
+      (final a, _) when a > 1 => ('vantagem sua', Cores.verde),
+      (_, final b) when b < 1 => ('vantagem dele', Cores.carmim),
+      _ => ('incerto', Cores.ouroVelho),
+    };
+    return Container(
+      padding: const .all(12),
+      decoration: BoxDecoration(
+        color: Cores.cartao,
+        border: Border.all(color: Cores.borda),
+        borderRadius: .circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Row(
+            crossAxisAlignment: .baseline,
+            textBaseline: .alphabetic,
+            children: [
+              const Expanded(
+                child: Text('Força do seu ataque', style: TextStyle(fontWeight: .w600)),
+              ),
+              Text(inteiro(forcaAtaque.round()), style: estiloNumero.copyWith(fontSize: 22, color: Cores.carmim)),
+            ],
+          ),
+          if (faixa case (final a, final b)) ...[
+            const SizedBox(height: 6),
+            CaixaLinhas(
+              linhas: [
+                ('Defesa estimada pelo espião', '${inteiro(defesa!.round())} (±${percentual(margem)})'),
+                ('Ataque ÷ defesa', '${decimal(a, casas: 2)} a ${decimal(b, casas: 2)}'),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'O ataque vence acima de 1: $texto.',
+              style: TextStyle(fontSize: 13, fontWeight: .w600, color: cor),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            faixa == null
+                ? 'Espione o alvo para comparar com a defesa dele. Sem espionagem recente, o ataque vai às cegas.'
+                : 'Estimativa: o espião mediu a defesa contra o seu exército daquela hora, e a sorte de cada '
+                      'tipo de tropa só é sorteada na batalha.',
+            style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+          ),
         ],
       ),
     );

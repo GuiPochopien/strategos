@@ -50,9 +50,14 @@ void main() {
     final ataque = r.batalhas.firstWhere((b) => b.ataque);
     expect(ataque.relatorio.enviadas.values.fold(0, (a, b) => a + b), greaterThan(0));
     expect(ataque.venceu, ataque.relatorio.atacanteVenceu);
-    expect(r.espionagens.single.alvo, espionado.nome);
+    expect(r.espionagens.firstWhere((e) => e.relatorio.sucesso).alvo, espionado.nome);
 
-    expect(previaCombateDemo('atacar'), isA<CombateAceito>().having((a) => a.turnosGastos, 'turnos', 3));
+    expect(
+      previaCombateDemo('atacar'),
+      isA<CombateAceito>()
+          .having((a) => a.turnosGastos, 'turnos', 3)
+          .having((a) => a.forcaAtaqueEstimada, 'força estimada', greaterThan(0)),
+    );
     expect(previaCombateDemo('espionar'), isA<CombateAceito>());
   });
 

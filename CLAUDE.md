@@ -84,8 +84,8 @@ turnos pelo relógio só são gravados quando uma ação é confirmada.
 
 Combate (servico_combate.ts): o app manda {acao: "atacar", alvo, tipo, tropas, formacao}, {acao: "espionar",
 alvo}, {acao: "tregua"} ou {acao: "formacao_defesa", formacao} pelas mesmas rotas /previa e /acao. O ataque
-trava atacante e defensor em ordem de id; a semente é sorteada no servidor. A prévia nunca mostra nada do
-alvo. /alvos mostra só o público (nome, civilização, províncias, prestígio) mais a espionagem válida.
+trava atacante e defensor em ordem de id; a semente é sorteada no servidor. A prévia nunca mostra nada novo
+do alvo (a força estimada do próprio ataque usa só o relatório que o atacante já tem). /alvos mostra só o público (nome, civilização, províncias, prestígio) mais a espionagem válida.
 
 Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Functions com conexão direta.
 `acoes`, `batalhas` e `config_regras` são só de inclusão (gatilho recusa UPDATE/DELETE).
@@ -155,8 +155,11 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito (fase 3, app): aba Atacar (alcance, alvos públicos, formação de defesa em destaque, trégua),
   página do oponente (relatório do espião, espionar), montagem do ataque (tipo, tropas por tipo,
   formação, prévia do servidor; cerco aparece "em breve"), relatório de batalha e lista de relatórios.
-  Formação de defesa também na aba Exército. O app não mostra "chance estimada": a prévia nunca revela
-  nada do alvo. Modo demonstração com impérios de treino, um rival, espionagem e batalhas (sorteadas a
+  Formação de defesa também na aba Exército. Em vez da "chance estimada" do protótipo, a prévia do
+  ataque traz `forcaAtaqueEstimada` (regras: `forcaAtaqueEstimada`), feita só com o que o atacante já
+  sabe: as tropas enviadas, a formação e a composição do último relatório do espião dele (sem
+  relatório, vantagem neutra; sem bônus de planície, porque o terreno do alvo não é público). O app
+  compara com a defesa estimada pelo espião e mostra a faixa de ataque ÷ defesa. Modo demonstração com impérios de treino, um rival, espionagem e batalhas (sorteadas a
   cada vez que o gerar_demo roda; os testes não dependem dos números sorteados).
 - Próximo: passada estética (o dono vai mandar prints) e publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

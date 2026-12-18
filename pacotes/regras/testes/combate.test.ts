@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
   type AtaquePreparado,
+  forcaAtaqueEstimada,
   formacoesDisponiveis,
   type PedidoAtaque,
   prepararAtaque,
@@ -311,4 +312,40 @@ Deno.test("sorteio: mesma semente, mesmo resultado; o ruído fica perto da batal
   const dp = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
   quase(m, 0, "média normal", 0.03);
   quase(dp, 1, "desvio normal", 0.03);
+});
+
+Deno.test("força estimada do ataque: igual à da batalha quando o atacante sabe a composição", () => {
+  let conferidos = 0;
+  for (const [n, caso] of REF.batalhas.entries()) {
+    // O terreno do alvo não é público (sem bônus de planície na estimativa); o fogo grego e a
+    // retirada fingida dependem do que o atacante não sabe.
+    if (caso.defensor.terreno === "planicie" || caso.situacao.formacaoDefesa === "fogo_grego") continue;
+    if (caso.situacao.defensorEspionouAtacante) continue;
+    const preparado = preparar(caso);
+    const tipos = Object.keys(c.tropas).filter((t) => t !== "espioes");
+    const total = tipos.reduce((s, t) => s + (caso.defensor.tropas[t] ?? 0), 0);
+    const composicao = Object.fromEntries(
+      tipos.map((t) => [t, total > 0 ? (caso.defensor.tropas[t] ?? 0) / total : 0]),
+    );
+    const estimada = forcaAtaqueEstimada(
+      c,
+      preparado,
+      caso.pedido.formacao,
+      composicao,
+      caso.situacao.atacanteEspionouAlvo,
+    );
+    quase(estimada, atacar(caso).relatorio.forcaAtaque, `caso ${n}`);
+    conferidos++;
+  }
+  assert(conferidos > 20, `poucos casos conferidos: ${conferidos}`);
+});
+
+Deno.test("força estimada do ataque: sem relatório, vantagem neutra; espionar conta", () => {
+  const caso = REF.batalhas.find((b) => b.pedido.formacao === null && b.defensor.terreno !== "planicie")!;
+  const preparado = preparar(caso);
+  const semRelatorio = forcaAtaqueEstimada(c, preparado, null, null, false);
+  assert(semRelatorio > 0);
+  // Espionar antes deixa a estimativa maior (sem espionagem o ataque perde força pelo config).
+  const espionado = forcaAtaqueEstimada(c, preparado, null, null, true);
+  quase(semRelatorio, espionado * c.combate.infoSemEspionagem, "info sem espionagem");
 });

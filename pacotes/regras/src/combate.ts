@@ -14,7 +14,7 @@
 import { type Config, type ConfigFormacao, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
 import { gastarTurnos, zeroRecursos } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
-import type { Sorteio } from "./sorteio.ts";
+import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
 
 export const TIPOS_ATAQUE = ["invasao", "saque"] as const;
 export type TipoAtaque = typeof TIPOS_ATAQUE[number];
@@ -367,6 +367,28 @@ export function prepararAtaque(
     turnosGastos: turnos,
     encerraProtecao: situacao.atacanteProtegido,
   };
+}
+
+/**
+ * Força do ataque como o atacante pode estimá-la antes da batalha, usando só o que ele sabe:
+ * as tropas enviadas, a formação e a composição do último relatório de espionagem dele
+ * (`composicaoConhecida`, frações por tipo). Sem relatório, a vantagem por tipo é neutra.
+ * Sem sorteio. O terreno do alvo não é público, então o bônus de planície não conta; nas
+ * formações que dependem de o defensor ter espionado, conta como se não tivesse (como na
+ * estimativa do espião).
+ */
+export function forcaAtaqueEstimada(
+  config: Config,
+  preparado: AtaquePreparado,
+  formacao: string | null,
+  composicaoConhecida: Record<string, number> | null,
+  atacanteEspionouAlvo: boolean,
+): number {
+  const ladoA: LadoCombate = { estado: preparado.atacante, tropas: preparado.enviadas };
+  // Um "alvo" só com o que o atacante sabe: a composição do relatório e nenhum terreno.
+  const ladoD: LadoCombate = { estado: { ...preparado.atacante, terreno: "" }, tropas: composicaoConhecida ?? {} };
+  const info: InformacaoCombate = { atacanteEspionouAlvo, defensorEspionouAtacante: false };
+  return forca(config, "ataque", ladoA, ladoD, formacao, info, SORTEIO_NEUTRO);
 }
 
 /** Sorteia a batalha e aplica o resultado. `preparado` vem de `prepararAtaque`. */

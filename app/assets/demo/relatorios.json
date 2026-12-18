@@ -20,7 +20,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.20642700137441217,
+    "razao": 0.19883808447334514,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -46,8 +46,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 92.46372583907241,
-    "forcaDefesa": 447.9245700583714,
+    "forcaAtaque": 92.22807479557513,
+    "forcaDefesa": 463.8350597666243,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": "muralha_de_escudos"
@@ -73,11 +73,11 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.1776661663643098,
+    "razao": 1.1088597446614492,
     "ganhos": {
-     "ouro": 282.6398799274343,
+     "ouro": 266.1263387187478,
      "fator": 1,
-     "comida": 211.97990994557574,
+     "comida": 199.59475403906086,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -101,11 +101,11 @@
      "infantaria": 40
     },
     "prestigio": {
-     "atacante": 11.776661663643097,
+     "atacante": 11.088597446614493,
      "defensor": 0
     },
-    "forcaAtaque": 296.07668909104166,
-    "forcaDefesa": 251.40969278678475,
+    "forcaAtaque": 276.23490260680916,
+    "forcaDefesa": 249.1161789727948,
     "atacanteVenceu": true,
     "formacaoAtaque": "cunha",
     "formacaoDefesa": "muralha_de_escudos"
@@ -114,7 +114,7 @@
  ],
  "espionagens": [
   {
-   "id": "1",
+   "id": "2",
    "em": "2026-12-04T21:00:00.000Z",
    "alvo": {
     "id": "2",
@@ -122,7 +122,7 @@
    },
    "sucesso": true,
    "relatorio": {
-    "chance": 0.7225433526011561,
+    "chance": 0.6756756756756757,
     "sucesso": true,
     "composicao": {
      "cerco": 0,
@@ -131,10 +131,28 @@
      "lanceiros": 0.2,
      "infantaria": 0.4
     },
-    "margemErro": 0.17636480411046881,
+    "margemErro": 0.2024024024024024,
     "formacaoDefesa": "muralha_de_escudos",
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 365.6708142166919
+    "forcaDefesaEstimada": 414.742272169466
+   }
+  },
+  {
+   "id": "1",
+   "em": "2026-12-04T21:00:00.000Z",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20"
+   },
+   "sucesso": false,
+   "relatorio": {
+    "chance": 0.7225433526011561,
+    "sucesso": false,
+    "composicao": null,
+    "margemErro": null,
+    "formacaoDefesa": null,
+    "espioesPerdidos": 3,
+    "forcaDefesaEstimada": null
    }
   }
  ],

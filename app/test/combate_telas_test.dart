@@ -134,6 +134,12 @@ void main() {
       'formacao': 'cunha',
     });
     expect(find.text('Turnos'), findsOneWidget);
+    // força estimada pelo servidor, comparada com a defesa do relatório do espião
+    final forca = (previaCombateDemo('atacar') as CombateAceito).forcaAtaqueEstimada!;
+    expect(find.text('Força do seu ataque'), findsOneWidget);
+    expect(find.text(inteiro(forca.round())), findsOneWidget);
+    expect(find.text('Ataque ÷ defesa'), findsOneWidget);
+    expect(find.textContaining('O ataque vence acima de 1'), findsOneWidget);
 
     final total = tropas.values.fold(0, (a, b) => a + b);
     await tester.tap(find.text('Atacar com ${inteiro(total)}'));
@@ -149,7 +155,9 @@ void main() {
     await navegar(tester);
     final defesa = relatorios.batalhas.firstWhere((b) => !b.ataque);
     expect(find.textContaining('de ${defesa.oponente}'), findsOneWidget);
-    expect(find.textContaining('· ${relatorios.espionagens.single.alvo} ·'), findsOneWidget);
+    // a espionagem do demo é sorteada: pode haver falhas antes do sucesso
+    final sucesso = relatorios.espionagens.firstWhere((e) => e.relatorio.sucesso);
+    expect(find.textContaining('Sucesso · ${sucesso.alvo} ·'), findsOneWidget);
 
     await tester.tap(find.textContaining('de ${defesa.oponente}'));
     await navegar(tester);
