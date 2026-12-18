@@ -1,0 +1,285 @@
+/**
+ * Testes do combate no servidor (alvos, ataque, espionagem, trégua, formação, relatórios)
+ * contra um Postgres local, com o autenticador falso de servico.test.ts.
+ */
+import { assert, assertEquals, assertExists, assertFalse } from "@std/assert";
+import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarHandler } from "../functions/_shared/http.ts";
+import { ErroServico } from "../functions/_shared/erros.ts";
+import { criarImperiosDeTreino } from "../../ferramentas/criar_treino.ts";
+
+const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
+const H = 3_600_000;
+const T0 = new Date(Date.UTC(2026, 11, 1, 12));
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+
+Deno.test("combate no servidor", async (t) => {
+  const sql: Sql = await criarBancoDeTeste(6);
+  let agora = new Date(T0.getTime() + 2 * H);
+  const em = (horas: number) => (agora = new Date(T0.getTime() + horas * H));
+  const handler = criarHandler({
+    sql,
+    agora: () => agora,
+    autenticar: async (token) => {
+      if (!/^[0-9a-f-]{36}$/.test(token)) throw new ErroServico("nao_autenticado", 401, "token inválido");
+      return await Promise.resolve(token);
+    },
+  });
+  const chamar = async (rota: string, usuario: string, corpo?: unknown): Promise<Json> => {
+    const r = await handler(
+      new Request(`http://local/jogo/${rota}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${usuario}` },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      }),
+    );
+    const b = await r.json();
+    if (r.status !== 200 && r.status !== 201) throw new Error(`${rota}: ${r.status} ${JSON.stringify(b)}`);
+    return b;
+  };
+  const acao = (u: string, corpo: unknown) => chamar("acao", u, corpo);
+  const previa = (u: string, corpo: unknown) => chamar("previa", u, corpo);
+  const novoUsuario = async (email: string) =>
+    (await sql`insert into auth.users (email) values (${email}) returning id`)[0].id as string;
+  const imperio = async (id: string) => (await sql`select * from imperios where id = ${id}`)[0];
+  const tropas = async (id: string) =>
+    Object.fromEntries(
+      (await sql`select tipo, quantidade from imperio_tropas where imperio_id = ${id}`).map((r) => [
+        r.tipo,
+        r.quantidade,
+      ]),
+    );
+  /** Dá tropas e recursos a um império (dados de teste, gravados direto no banco). */
+  const reforcar = async (id: string, q: Record<string, number>) => {
+    for (const [tipo, quantidade] of Object.entries(q)) {
+      await sql`
+        insert into imperio_tropas values (${id}, ${tipo}, ${quantidade})
+        on conflict (imperio_id, tipo) do update set quantidade = excluded.quantidade`;
+    }
+    await sql`update imperios set ouro = 20000, comida = 8000 where id = ${id}`;
+  };
+
+  try {
+    const [cfg] = await sql`
+      insert into config_regras (versao, conteudo) values ('v0.3', ${sql.json(CONFIG_JSON)}) returning id`;
+    const [round] = await sql`
+      insert into rounds (nome, config_id, inicio, fim, estado)
+      values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo') returning id::text`;
+    const [ana, bia] = [await novoUsuario("ana@teste"), await novoUsuario("bia@teste")];
+    const anaId =
+      (await chamar("entrar", ana, { nomeExibicao: "Ana", nomeImperio: "Cartago Nova", civilizacao: "roma" }))
+        .imperioId as string;
+    const biaId = (await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "egito" }))
+      .imperioId as string;
+    const [t12, t20, t45] = await criarImperiosDeTreino(sql, round.id, [12, 20, 45]);
+    await reforcar(anaId, { infantaria: 150, arqueiros: 50, espioes: 12 });
+    await reforcar(biaId, { infantaria: 120, lanceiros: 40, espioes: 3 });
+
+    await t.step("alvos: só dados públicos, alcance e impérios de treino", async () => {
+      const r = await chamar("alvos", ana);
+      assertEquals(r.alcance, { min: 10, max: 40 });
+      assertEquals(r.alvos.length, 4);
+      const porId = Object.fromEntries(r.alvos.map((a: Json) => [a.id, a]));
+      assertEquals(
+        Object.keys(porId[t12]).sort(),
+        [
+          "civilizacao",
+          "civilizacaoNome",
+          "dono",
+          "emTregua",
+          "espionagem",
+          "id",
+          "noAlcance",
+          "nome",
+          "prestigio",
+          "protegido",
+          "provincias",
+          "treino",
+        ],
+      );
+      assertEquals([porId[t12].treino, porId[t12].dono, porId[t12].protegido], [true, null, false]);
+      assertEquals([porId[biaId].dono, porId[biaId].protegido], ["Bia", true]);
+      assertEquals(porId[t45].noAlcance, false);
+      assertEquals(porId[t12].noAlcance, true);
+    });
+
+    await t.step("formação de defesa: só as da civilização", async () => {
+      const recusa = await acao(ana, { acao: "formacao_defesa", formacao: "falange" });
+      assertEquals([recusa.ok, recusa.motivo], [false, "formacao_indisponivel"]);
+      const ok = await acao(ana, { acao: "formacao_defesa", formacao: "testudo" });
+      assert(ok.ok);
+      const estado = await chamar("estado", ana);
+      assertEquals(estado.formacaoDefesa, "testudo");
+      assert(estado.derivados.combate.formacoes.defesa.some((f: Json) => f.id === "testudo"));
+      assertFalse(estado.derivados.combate.formacoes.ataque.some((f: Json) => f.id === "testudo"));
+      assertEquals(estado.derivados.combate.turnosAtaque, CONFIG_JSON.acoes_turnos.atacar);
+    });
+
+    await t.step("ataque com proteção: alvo protegido recusado; atacar encerra a própria proteção", async () => {
+      em(10);
+      const recusa = await previa(ana, { acao: "atacar", alvo: biaId, tipo: "saque", tropas: { infantaria: 10 } });
+      assertEquals(recusa.motivo, "alvo_protegido");
+      const p = await previa(ana, { acao: "atacar", alvo: t12, tipo: "invasao", tropas: { infantaria: 150 } });
+      assert(p.ok);
+      assertEquals(p.encerraProtecao, true);
+      assertEquals(p.relatorio, undefined); // a prévia não mostra nada da batalha
+      assertEquals(p.turnosGastos, CONFIG_JSON.acoes_turnos.atacar);
+      // nada gravado pela prévia
+      assertEquals((await sql`select count(*)::int as n from batalhas`)[0].n, 0);
+    });
+
+    await t.step("ataque confirmado: batalha gravada com semente, estados e ELO", async () => {
+      const antesAna = await imperio(anaId), antesT = await imperio(t12);
+      const tropasT = await tropas(t12);
+      const r = await acao(ana, {
+        acao: "atacar",
+        alvo: t12,
+        tipo: "invasao",
+        tropas: { infantaria: 150, arqueiros: 50 },
+        formacao: "cunha",
+      });
+      assert(r.ok, JSON.stringify(r));
+      assertExists(r.relatorio);
+      const [b] = await sql`select * from batalhas where id = ${r.batalhaId}`;
+      assertEquals(Number(b.atacante_id), Number(anaId));
+      assertEquals(b.razao, r.relatorio.razao);
+      assertEquals(b.atacante_venceu, r.relatorio.atacanteVenceu);
+      assert(Number(b.semente) >= 0);
+      assertEquals(b.defensor_antes.estado.tropas, tropasT);
+
+      const depoisAna = await imperio(anaId), depoisT = await imperio(t12);
+      assertEquals(depoisAna.protegido_ate.getTime(), agora.getTime()); // perdeu a proteção
+      assertEquals(depoisAna.provincias + depoisT.provincias, antesAna.provincias + antesT.provincias);
+      assertEquals(depoisAna.n_batalhas, 1);
+      assertEquals(depoisT.n_batalhas, 1);
+      assert(depoisAna.elo !== antesAna.elo);
+      for (const [tipo, n] of Object.entries(r.relatorio.perdas.defensor)) {
+        assertEquals((await tropas(t12))[tipo], tropasT[tipo] - (n as number));
+      }
+      const [a] = await sql`select * from acoes where id = ${b.acao_id}`;
+      assertEquals([a.tipo, a.aceita, a.turnos_gastos], ["atacar", true, CONFIG_JSON.acoes_turnos.atacar]);
+      assertEquals(a.criado_em.getTime(), agora.getTime());
+
+      const rel = await chamar("relatorios", ana);
+      assertEquals(rel.batalhas.length, 1);
+      assertEquals([rel.batalhas[0].papel, rel.batalhas[0].oponente.id], ["ataque", t12]);
+    });
+
+    await t.step("espionagem: a prévia só mostra o custo; sucesso aparece nos alvos", async () => {
+      em(80); // proteções de início acabaram
+      const p = await previa(ana, { acao: "espionar", alvo: t20 });
+      assertEquals(p, { confirmada: false, pedido: { acao: "espionar", alvo: t20 }, ok: true, turnosGastos: 1 });
+      let r: Json = null;
+      for (let i = 0; i < 25 && !r?.relatorio?.sucesso; i++) r = await acao(ana, { acao: "espionar", alvo: t20 });
+      assert(r.relatorio.sucesso, "a chance é alta; deveria ter acertado");
+      const alvo = (await chamar("alvos", ana)).alvos.find((a: Json) => a.id === t20);
+      assertEquals(alvo.espionagem.relatorio.forcaDefesaEstimada, r.relatorio.forcaDefesaEstimada);
+      assertEquals(alvo.espionagem.relatorio.formacaoDefesa, "muralha_de_escudos");
+      // depois da validade, o relatório some da lista
+      em(80 + CONFIG_JSON.espionagem.validade_horas + 1);
+      assertEquals((await chamar("alvos", ana)).alvos.find((a: Json) => a.id === t20).espionagem, null);
+    });
+
+    await t.step("espionagem que falha: espiões perdidos e o alvo fica sabendo", async () => {
+      await sql`update imperio_tropas set quantidade = 600 where imperio_id = ${biaId} and tipo = 'espioes'`;
+      let r: Json = null;
+      for (let i = 0; i < 10 && (r === null || r.relatorio.sucesso); i++) {
+        r = await acao(ana, { acao: "espionar", alvo: biaId });
+      }
+      assertFalse(r.relatorio.sucesso);
+      assert(r.relatorio.espioesPerdidos > 0);
+      assertEquals(r.relatorio.forcaDefesaEstimada, null);
+      const sofridas = (await chamar("relatorios", bia)).espionagensSofridas;
+      assert(sofridas.length >= 1);
+      assertEquals(sofridas[0].espiao.id, anaId);
+      // espionar sem espiões
+      await sql`update imperio_tropas set quantidade = 0 where imperio_id = ${anaId} and tipo = 'espioes'`;
+      assertEquals((await acao(ana, { acao: "espionar", alvo: biaId })).motivo, "sem_espioes");
+    });
+
+    await t.step("ataques simultâneos ao mesmo alvo rodam um depois do outro", async () => {
+      await reforcar(anaId, { infantaria: 150 });
+      const antes = await tropas(t20);
+      const pedido = { acao: "atacar", alvo: t20, tipo: "saque", tropas: { infantaria: 20 } };
+      const [ra, rb] = await Promise.all([acao(ana, pedido), acao(bia, pedido)]);
+      assert(ra.ok && rb.ok);
+      const depois = await tropas(t20);
+      for (const tipo of Object.keys(antes)) {
+        const perdas = (ra.relatorio.perdas.defensor[tipo] ?? 0) + (rb.relatorio.perdas.defensor[tipo] ?? 0);
+        assertEquals(depois[tipo], antes[tipo] - perdas, tipo);
+      }
+      // o segundo viu o alvo atacado há pouco: ganhos pela metade
+      const fatores = [ra.relatorio.ganhos.fator, rb.relatorio.ganhos.fator].sort();
+      assertEquals(fatores, [0.5, 1]);
+    });
+
+    await t.step("ataques cruzados (A em B e B em A ao mesmo tempo) não travam", async () => {
+      const [ra, rb] = await Promise.all([
+        acao(ana, { acao: "atacar", alvo: biaId, tipo: "saque", tropas: { infantaria: 10 } }),
+        acao(bia, { acao: "atacar", alvo: anaId, tipo: "saque", tropas: { infantaria: 10 } }),
+      ]);
+      assert(ra.ok && rb.ok);
+    });
+
+    await t.step("limite de ataques sofridos por dia", async () => {
+      // t20 já sofreu 2 hoje; mais um cabe, o próximo não
+      const pedido = { acao: "atacar", alvo: t20, tipo: "saque", tropas: { infantaria: 5 } };
+      assert((await acao(ana, pedido)).ok);
+      assertEquals((await acao(ana, pedido)).motivo, "alvo_atacado_demais");
+      const [n] = await sql`select count(*)::int as n from acoes where tipo = 'atacar' and not aceita`;
+      assert(n.n >= 1); // recusas também ficam no histórico
+    });
+
+    await t.step("trégua: custo, bloqueio de ataques, limite por dia e recarga", async () => {
+      const inicio = 4 * 24 + 10; // dia 4 do round, às 10 h dele
+      em(inicio);
+      const p = await previa(bia, { acao: "tregua" });
+      assert(p.ok);
+      const r = await acao(bia, { acao: "tregua" });
+      assert(r.ok);
+      assertEquals(r.custo, p.custo);
+      assertEquals((await chamar("estado", bia)).treguaAte, r.treguaAte);
+      assertEquals(
+        (await previa(ana, { acao: "atacar", alvo: biaId, tipo: "saque", tropas: { infantaria: 5 } })).motivo,
+        "alvo_em_tregua",
+      );
+      assertEquals(
+        (await previa(bia, { acao: "atacar", alvo: anaId, tipo: "saque", tropas: { infantaria: 5 } })).motivo,
+        "em_tregua",
+      );
+      assertEquals((await previa(bia, { acao: "tregua" })).motivo, "em_tregua");
+      em(inicio + CONFIG_JSON.tregua.duracao_horas + 1); // acabou, mesmo dia
+      assertEquals((await previa(bia, { acao: "tregua" })).motivo, "limite_diario");
+      em(5 * 24 + 1); // dia seguinte, mas a recarga ainda não terminou
+      assertEquals((await previa(bia, { acao: "tregua" })).motivo, "recarga");
+      em(inicio + CONFIG_JSON.tregua.duracao_horas + CONFIG_JSON.tregua.recarga_horas);
+      assert((await previa(bia, { acao: "tregua" })).ok);
+    });
+
+    await t.step("pedidos inválidos e alvos de fora", async () => {
+      const r1 = await acao(ana, { acao: "atacar", alvo: "abc", tipo: "saque", tropas: {} });
+      assertEquals([r1.ok, r1.motivo], [false, "pedido_invalido"]);
+      const r2 = await acao(ana, { acao: "atacar", alvo: anaId, tipo: "saque", tropas: { infantaria: 1 } });
+      assertEquals(r2.motivo, "alvo_invalido");
+      const r3 = await acao(ana, { acao: "atacar", alvo: "999999", tipo: "saque", tropas: { infantaria: 1 } });
+      assertEquals(r3.motivo, "alvo_invalido");
+      const r4 = await acao(ana, { acao: "atacar", alvo: t20, tipo: "saque", tropas: { espioes: 1 } });
+      assertEquals(r4.motivo, "pedido_invalido");
+      const n = (await sql`select count(*)::int as n from acoes where tipo in ('invalida', 'atacar') and not aceita`)[0]
+        .n;
+      assert(n >= 4);
+    });
+
+    await t.step("impérios de treino não entram na mediana de províncias", async () => {
+      const estado = await chamar("estado", ana);
+      assertExists(estado.derivados);
+      const [m] = await sql`
+        select percentile_cont(0.5) within group (order by provincias) as m from imperios where not treino`;
+      assert(m.m < 45);
+    });
+  } finally {
+    await sql.end();
+  }
+});

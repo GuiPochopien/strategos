@@ -3,13 +3,16 @@
  *
  * Uso (DATABASE_URL = conexão direta ao Postgres do projeto, com o papel postgres):
  *   deno run --allow-net --allow-env --allow-read=game_config.json ferramentas/criar_round.ts \
- *     --nome "Alfa 1" [--alfa] [--inicio 2027-01-10T12:00:00Z] [--ativar]
+ *     --nome "Alfa 1" [--alfa] [--inicio 2027-01-10T12:00:00Z] [--ativar] [--treino]
+ *
+ * Com --treino, cria também os impérios de treino (ver criar_treino.ts).
  *
  * A duração vem do config: round.dias, ou round.dias_beta_alfa com --alfa.
  * Se o mesmo conteúdo de config já estiver no banco, reaproveita a linha (mesmo hash).
  */
 import postgres from "npm:postgres@3.4.11";
 import { carregarConfig } from "../pacotes/regras/mod.ts";
+import { criarImperiosDeTreino } from "./criar_treino.ts";
 
 type Sql = postgres.Sql;
 
@@ -54,7 +57,7 @@ if (import.meta.main) {
   const nome = valor("--nome");
   const url = Deno.env.get("DATABASE_URL");
   if (!nome || !url) {
-    console.error('uso: DATABASE_URL=... criar_round.ts --nome "Alfa 1" [--alfa] [--inicio ISO] [--ativar]');
+    console.error('uso: DATABASE_URL=... criar_round.ts --nome "Alfa 1" [--alfa] [--inicio ISO] [--ativar] [--treino]');
     Deno.exit(1);
   }
   const sql = postgres(url, { max: 1, prepare: false });
@@ -67,6 +70,10 @@ if (import.meta.main) {
       ativar: args.includes("--ativar"),
     });
     console.log(`round ${r.roundId} criado (config ${r.configId}), termina em ${r.fim.toISOString()}`);
+    if (args.includes("--treino")) {
+      const ids = await criarImperiosDeTreino(sql, r.roundId);
+      console.log(`${ids.length} impérios de treino criados`);
+    }
   } finally {
     await sql.end();
   }

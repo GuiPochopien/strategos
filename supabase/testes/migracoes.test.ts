@@ -167,10 +167,50 @@ Deno.test("migrações do modelo de dados", async (t) => {
         perdas: sql.json({}),
         ganhos: sql.json({ provincias: 1 }),
         semente: 42,
+        relatorio: sql.json({ razao: 1.3 }),
+        defensor_antes: sql.json({}),
+        defensor_depois: sql.json({}),
       };
       await rejeita(sql`insert into batalhas ${sql({ ...b, defensor_id: impA })}`, "check constraint");
       await sql`insert into batalhas ${sql(b)}`;
       await rejeita(sql`update batalhas set razao = 9`, "só de inclusão");
+    });
+
+    await t.step("impérios de treino não têm dono; espionagens só de inclusão", async () => {
+      const [treino] = await sql`
+        insert into imperios ${sql({ ...imperio(roundId, ids.ana, "Treino"), jogador_id: null, treino: true })}
+        returning id`;
+      await rejeita(
+        sql`insert into imperios ${sql({ ...imperio(roundId, ids.ana, "Falso treino"), treino: true })}`,
+        "check constraint",
+      );
+      await rejeita(
+        sql`insert into imperios ${sql({ ...imperio(roundId, ids.ana, "Sem dono"), jogador_id: null })}`,
+        "check constraint",
+      );
+      const e = {
+        round_id: roundId,
+        acao_id: acaoA,
+        espiao_id: impA,
+        alvo_id: impB,
+        sucesso: true,
+        relatorio: sql.json({ chance: 0.5 }),
+        semente: 7,
+      };
+      await rejeita(sql`insert into espionagens ${sql({ ...e, alvo_id: impA })}`, "check constraint");
+      await sql`insert into espionagens ${sql(e)}`;
+      await rejeita(sql`update espionagens set sucesso = false`, "só de inclusão");
+      await rejeita(sql`delete from espionagens`, "só de inclusão");
+      // o império de treino não aparece para ninguém pelo app
+      await comoApp(sql, ids.ana, async (tx) => {
+        assertEquals((await tx`select count(*)::int as n from imperios where id = ${treino.id}`)[0].n, 0);
+        assertEquals((await tx`select count(*)::int as n from espionagens`)[0].n, 1);
+      });
+      // o alvo não lê o relatório do espião
+      await comoApp(sql, ids.bia, async (tx) => {
+        assertEquals((await tx`select count(*)::int as n from espionagens`)[0].n, 0);
+      });
+      await sql`delete from imperios where id = ${treino.id}`;
     });
 
     await t.step("app logado vê só o que é seu", async () => {
@@ -205,6 +245,7 @@ Deno.test("migrações do modelo de dados", async (t) => {
         ["update jogadores", (tx) => tx`update jogadores set papel = 'admin' where id = ${ids.ana}`],
         ["insert config", (tx) => tx`insert into config_regras (versao, conteudo) values ('x', '{}')`],
         ["update rounds", (tx) => tx`update rounds set estado = 'encerrado'`],
+        ["insert espionagens", (tx) => tx`insert into espionagens (round_id) values (${roundId})`],
       ];
       for (const [nome, f] of tentativas) {
         const e = await assertRejects(() => comoApp(sql, ids.ana, f));
@@ -215,7 +256,7 @@ Deno.test("migrações do modelo de dados", async (t) => {
     });
 
     await t.step("visitante sem login não lê nada", async () => {
-      for (const tabela of ["imperios", "jogadores", "rounds", "config_regras", "acoes", "batalhas"]) {
+      for (const tabela of ["imperios", "jogadores", "rounds", "config_regras", "acoes", "batalhas", "espionagens"]) {
         const n = await comoApp(sql, null, async (tx) => {
           try {
             return (await tx.unsafe(`select count(*)::int as n from ${tabela}`))[0].n;

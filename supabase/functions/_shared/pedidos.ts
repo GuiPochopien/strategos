@@ -3,7 +3,7 @@
  * só os campos esperados são lidos, com o tipo conferido; o resto é ignorado.
  * Custos, turnos e resultados nunca são aceitos do app.
  */
-import type { Pedido } from "./deps.ts";
+import type { Pedido, TipoAtaque } from "./deps.ts";
 import { pedidoInvalido } from "./erros.ts";
 
 type Obj = Record<string, unknown>;
@@ -68,4 +68,71 @@ export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
     nomeImperio: texto(o, "nomeImperio", 30),
     civilizacao: texto(o, "civilizacao", 30),
   };
+}
+
+/** Ações de combate: têm rotas próprias no serviço (travas e históricos diferentes do lote). */
+export const ACOES_COMBATE = ["atacar", "espionar", "tregua", "formacao_defesa"] as const;
+
+export type PedidoCombate =
+  | { acao: "atacar"; alvo: string; tipo: TipoAtaque; tropas: Record<string, number>; formacao: string | null }
+  | { acao: "espionar"; alvo: string }
+  | { acao: "tregua" }
+  | { acao: "formacao_defesa"; formacao: string | null };
+
+export function ehPedidoCombate(corpo: unknown): boolean {
+  return typeof corpo === "object" && corpo !== null &&
+    (ACOES_COMBATE as readonly unknown[]).includes((corpo as Obj).acao);
+}
+
+/** Id de império: inteiro positivo, aceito como número ou texto (os ids são bigint). */
+function idImperio(o: Obj, campo: string): string {
+  const v = o[campo];
+  const t = typeof v === "number" && Number.isSafeInteger(v) ? String(v) : v;
+  if (typeof t !== "string" || !/^[1-9][0-9]{0,17}$/.test(t)) {
+    throw pedidoInvalido(`campo "${campo}" deve ser o id de um império`);
+  }
+  return t;
+}
+
+function textoOuNulo(o: Obj, campo: string, max = 30): string | null {
+  return o[campo] === undefined || o[campo] === null ? null : texto(o, campo, max);
+}
+
+/** Tropas enviadas: {tipo: quantidade}. Os tipos e as quantidades são conferidos pelas regras. */
+function tropas(o: Obj): Record<string, number> {
+  const v = o.tropas;
+  if (typeof v !== "object" || v === null || Array.isArray(v) || Object.keys(v).length > 20) {
+    throw pedidoInvalido('campo "tropas" deve ser um objeto {tipo: quantidade}');
+  }
+  const r: Record<string, number> = {};
+  for (const tipo of Object.keys(v as Obj)) {
+    if (tipo.length > 30) throw pedidoInvalido("tipo de tropa grande demais");
+    r[tipo] = inteiro(v as Obj, tipo);
+  }
+  return r;
+}
+
+export function lerPedidoCombate(corpo: unknown): PedidoCombate {
+  const o = objeto(corpo);
+  switch (o.acao) {
+    case "atacar": {
+      const tipo = o.tipo;
+      if (tipo !== "invasao" && tipo !== "saque") throw pedidoInvalido('campo "tipo" deve ser "invasao" ou "saque"');
+      return {
+        acao: "atacar",
+        alvo: idImperio(o, "alvo"),
+        tipo,
+        tropas: tropas(o),
+        formacao: textoOuNulo(o, "formacao"),
+      };
+    }
+    case "espionar":
+      return { acao: "espionar", alvo: idImperio(o, "alvo") };
+    case "tregua":
+      return { acao: "tregua" };
+    case "formacao_defesa":
+      return { acao: "formacao_defesa", formacao: textoOuNulo(o, "formacao") };
+    default:
+      throw pedidoInvalido(`campo "acao" deve ser um de: ${ACOES_COMBATE.join(", ")}`);
+  }
 }

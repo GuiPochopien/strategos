@@ -5,13 +5,17 @@
  * Rotas (todas POST, corpo JSON, cabeçalho Authorization: Bearer <token do usuário>):
  *   /jogo/round    → round ativo, civilizações e se o jogador pode entrar
  *   /jogo/estado   → estado do império com números derivados
- *   /jogo/previa   → custo e resultado de uma ação em lote, sem gravar
- *   /jogo/acao     → executa a ação em lote e registra no histórico
+ *   /jogo/previa   → custo de uma ação (em lote ou de combate), sem gravar
+ *   /jogo/acao     → executa a ação e registra no histórico
  *   /jogo/entrar   → entra no round ativo
+ *   /jogo/alvos    → impérios do round com os dados públicos e as espionagens válidas
+ *   /jogo/relatorios → batalhas, espionagens feitas e tentativas sofridas
  */
 import type { Sql } from "./deps.ts";
 import { ErroServico } from "./erros.ts";
+import { ehPedidoCombate } from "./pedidos.ts";
 import { acaoEmLote, entrarNoRound, infoRound, obterEstado } from "./servico.ts";
+import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -21,6 +25,7 @@ export interface Dependencias {
 }
 
 const TAMANHO_MAXIMO_CORPO = 4096;
+const ROTAS = ["round", "estado", "previa", "acao", "entrar", "alvos", "relatorios"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -43,7 +48,7 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
     if (req.method !== "POST") return erro(405, "metodo_nao_permitido", "use POST");
 
     const rota = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
-    if (!["round", "estado", "previa", "acao", "entrar"].includes(rota)) return erro(404, "rota_desconhecida", rota);
+    if (!ROTAS.includes(rota)) return erro(404, "rota_desconhecida", rota);
 
     try {
       const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
@@ -67,9 +72,15 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
         case "estado":
           return json(200, await obterEstado(deps.sql, jogadorId, agora()));
         case "previa":
-          return json(200, await acaoEmLote(deps.sql, jogadorId, corpo, agora(), false));
-        case "acao":
-          return json(200, await acaoEmLote(deps.sql, jogadorId, corpo, agora(), true));
+        case "acao": {
+          const confirmar = rota === "acao";
+          const executar = ehPedidoCombate(corpo) ? acaoCombate : acaoEmLote;
+          return json(200, await executar(deps.sql, jogadorId, corpo, agora(), confirmar));
+        }
+        case "alvos":
+          return json(200, await listarAlvos(deps.sql, jogadorId, agora()));
+        case "relatorios":
+          return json(200, await listarRelatorios(deps.sql, jogadorId, agora()));
         default:
           return json(201, await entrarNoRound(deps.sql, jogadorId, corpo, agora()));
       }

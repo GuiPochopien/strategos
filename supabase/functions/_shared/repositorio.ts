@@ -8,13 +8,20 @@ export interface Imperio {
   id: string;
   roundId: string;
   configId: string;
-  jogadorId: string;
+  /** Dono do império; null nos impérios de treino. */
+  jogadorId: string | null;
+  treino: boolean;
   nome: string;
   roundNome: string;
   roundInicio: Date;
   roundFim: Date;
   entradaEm: Date;
   protegidoAte: Date;
+  /** Fim da trégua atual ou da última (null se nunca teve). */
+  treguaAte: Date | null;
+  formacaoDefesa: string | null;
+  elo: number;
+  nBatalhas: number;
   estado: EstadoImperio;
   /** Turnos como estão gravados (antes de somar o tempo desde o último cálculo). */
   relogio: RelogioTurnos;
@@ -44,12 +51,34 @@ export async function roundAtivo(sql: Sql) {
  * transação (SELECT … FOR UPDATE): outra ação no mesmo império espera esta terminar.
  */
 export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: boolean): Promise<Imperio | null> {
+  return await carregarImperio(sql, sql`i.jogador_id = ${jogadorId} and r.estado = 'ativo'`, travar);
+}
+
+/** Império pelo id (de qualquer round). Travar segue a mesma regra de `imperioDoJogador`. */
+export async function imperioPorId(sql: Sql, id: string, travar: boolean): Promise<Imperio | null> {
+  return await carregarImperio(sql, sql`i.id = ${id}`, travar);
+}
+
+/**
+ * Trava as linhas de vários impérios sempre em ordem de id. Duas transações que travam
+ * o mesmo par (A ataca B enquanto B ataca A) esperam uma pela outra em vez de travar
+ * cada uma a sua linha e ficar esperando a outra para sempre.
+ */
+export async function travarImperios(sql: Sql, ids: string[]): Promise<void> {
+  await sql`select id from imperios where id in ${sql(ids)} order by id for update`;
+}
+
+async function carregarImperio(
+  sql: Sql,
+  condicao: ReturnType<Sql>,
+  travar: boolean,
+): Promise<Imperio | null> {
   const trava = travar ? sql`for update of i` : sql``;
   const [l] = await sql`
     select i.*, i.id::text as id, i.round_id::text as round_id, r.config_id::text as config_id,
            r.nome as round_nome, r.inicio as round_inicio, r.fim as round_fim
     from imperios i join rounds r on r.id = i.round_id
-    where i.jogador_id = ${jogadorId} and r.estado = 'ativo'
+    where ${condicao}
     ${trava}`;
   if (!l) return null;
 
@@ -67,12 +96,17 @@ export async function imperioDoJogador(sql: Sql, jogadorId: string, travar: bool
     roundId: l.round_id,
     configId: l.config_id,
     jogadorId: l.jogador_id,
+    treino: l.treino,
     nome: l.nome,
     roundNome: l.round_nome,
     roundInicio: l.round_inicio,
     roundFim: l.round_fim,
     entradaEm: l.entrada_em,
     protegidoAte: l.protegido_ate,
+    treguaAte: l.tregua_ate,
+    formacaoDefesa: l.formacao_defesa,
+    elo: l.elo,
+    nBatalhas: l.n_batalhas,
     relogio: { turnos: l.turnos, calculadosEm: l.turnos_calculados_em.getTime() },
     estado: {
       civilizacao: l.civilizacao,
@@ -133,6 +167,26 @@ export async function salvarEstado(
   await gravarQuantidades(sql, "imperio_tropas", imperioId, e.tropas);
 }
 
+/** Campos do império que não fazem parte do estado das regras (combate, proteção, trégua). */
+export interface DadosCombate {
+  elo?: number;
+  nBatalhas?: number;
+  protegidoAte?: Date;
+  treguaAte?: Date;
+  formacaoDefesa?: string | null;
+}
+
+export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCombate): Promise<void> {
+  const colunas: Record<string, unknown> = {};
+  if (d.elo !== undefined) colunas.elo = d.elo;
+  if (d.nBatalhas !== undefined) colunas.n_batalhas = d.nBatalhas;
+  if (d.protegidoAte !== undefined) colunas.protegido_ate = d.protegidoAte;
+  if (d.treguaAte !== undefined) colunas.tregua_ate = d.treguaAte;
+  if (d.formacaoDefesa !== undefined) colunas.formacao_defesa = d.formacaoDefesa;
+  if (Object.keys(colunas).length === 0) return;
+  await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;
+}
+
 export async function gravarQuantidades(
   sql: Sql,
   tabela: "imperio_construcoes" | "imperio_tropas",
@@ -146,11 +200,11 @@ export async function gravarQuantidades(
     on conflict (imperio_id, tipo) do update set quantidade = excluded.quantidade`;
 }
 
-/** Mediana de províncias dos impérios do round que já tinham entrado em `agora`. */
+/** Mediana de províncias dos impérios de jogadores do round que já tinham entrado em `agora`. */
 export async function medianaProvincias(sql: Sql, roundId: string, agora: Date): Promise<number> {
   const [r] = await sql`
     select percentile_cont(0.5) within group (order by provincias) as mediana
-    from imperios where round_id = ${roundId} and entrada_em <= ${agora}`;
+    from imperios where round_id = ${roundId} and entrada_em <= ${agora} and not treino`;
   return r.mediana ?? 0;
 }
 
@@ -166,15 +220,19 @@ export interface RegistroAcao {
   turnosGastos: number;
   estadoAntes: unknown;
   estadoDepois: unknown | null;
+  /** Instante da ação (o relógio do servidor; nos testes, um relógio falso). */
+  em: Date;
 }
 
 export async function registrarAcao(sql: Sql, a: RegistroAcao): Promise<string> {
   const [r] = await sql`
     insert into acoes (round_id, imperio_id, jogador_id, config_id, tipo, pedido, aceita, resultado,
-                       turnos_gastos, estado_antes, estado_depois)
+                       turnos_gastos, estado_antes, estado_depois, criado_em)
     values (${a.roundId}, ${a.imperioId}, ${a.jogadorId}, ${a.configId}, ${a.tipo},
             ${sql.json(a.pedido as never)}, ${a.aceita}, ${sql.json(a.resultado as never)}, ${a.turnosGastos},
-            ${sql.json(a.estadoAntes as never)}, ${a.estadoDepois === null ? null : sql.json(a.estadoDepois as never)})
+            ${sql.json(a.estadoAntes as never)}, ${
+    a.estadoDepois === null ? null : sql.json(a.estadoDepois as never)
+  }, ${a.em})
     returning id::text`;
   return r.id;
 }

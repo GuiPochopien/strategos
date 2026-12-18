@@ -14,12 +14,14 @@ import {
   custoExercicio,
   custoExplorar,
   custoMuralha,
+  custoTregua,
   custoTreino,
   diaDoRound,
   type EstadoImperio,
   executarLote,
   exerciciosRestantes,
   fatorCiv,
+  formacoesDisponiveis,
   limiteExercito,
   msAteProximoTurno,
   muralhaMaxima,
@@ -32,6 +34,7 @@ import {
   soldados,
   type Sql,
   treinoPorLote,
+  turnosAtaque,
 } from "./deps.ts";
 import { ErroServico, pedidoInvalido, roundEncerrado, semImperio, semRoundAtivo } from "./erros.ts";
 import { lerPedidoAcao, lerPedidoEntrar } from "./pedidos.ts";
@@ -49,7 +52,7 @@ import {
 const MS_POR_HORA = 3_600_000;
 
 /** Soma os turnos que o relógio rendeu, aplica o desgaste e devolve o contexto do round para as regras. */
-async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Date) {
+export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Date) {
   const relogio = acumularTurnos(config, imp.relogio, agora.getTime());
   const ctx: Contexto = {
     horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) / MS_POR_HORA,
@@ -72,6 +75,16 @@ function proximoDesgaste(config: Config, estado: EstadoImperio, dia: number, ini
     prestigio: depois.prestigio - estado.prestigio,
     muralha: depois.muralha - estado.muralha,
     moral: depois.moral - estado.moral,
+  };
+}
+
+function descreverFormacao(config: Config, nome: string) {
+  const f = config.formacoes[nome];
+  return {
+    id: nome,
+    civilizacao: f.civilizacao,
+    custoOuroPorSoldado: f.custoOuroPorSoldado,
+    efeitos: f.efeitos,
   };
 }
 
@@ -130,6 +143,9 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       fim: imp.roundFim.toISOString(),
     },
     protegidoAte: imp.protegidoAte.toISOString(),
+    treguaAte: imp.treguaAte && imp.treguaAte > agora ? imp.treguaAte.toISOString() : null,
+    formacaoDefesa: imp.formacaoDefesa,
+    elo: imp.elo,
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),
@@ -162,6 +178,17 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
           moral: config.exercicio.moral,
           restantesHoje: exerciciosRestantes(config, estado, ctx.diaDoRound),
         },
+      },
+      combate: {
+        turnosAtaque: turnosAtaque(config, estado.civilizacao),
+        turnosEspionar: config.acoesTurnos.espionar,
+        comidaMarchaPorSoldado: config.combate.comidaMarchaPorSoldado,
+        /** Formações que a civilização pode usar, com os efeitos do config para exibir. */
+        formacoes: {
+          ataque: formacoesDisponiveis(config, estado.civilizacao, "ataque").map((n) => descreverFormacao(config, n)),
+          defesa: formacoesDisponiveis(config, estado.civilizacao, "defesa").map((n) => descreverFormacao(config, n)),
+        },
+        tregua: { custo: custoTregua(config, estado), duracaoHoras: config.tregua.duracaoHoras },
       },
     },
     /** Valores inteiros para exibir (recursos e população arredondados para baixo). */
@@ -227,6 +254,7 @@ export async function acaoEmLote(
         : { motivo: resultado.motivo, mensagem: resultado.mensagem, maximoPossivel: resultado.maximoPossivel },
       turnosGastos: resultado.ok ? resultado.turnosGastos : 0,
       estadoAntes: antes,
+      em: agora,
       estadoDepois: resultado.ok
         ? { estado: resultado.estado, relogio: { ...relogio, turnos: resultado.estado.turnos } }
         : null,
@@ -300,6 +328,7 @@ export async function entrarNoRound(
       resultado: { diasPassados: novo.diasPassados },
       turnosGastos: 0,
       estadoAntes: {},
+      em: agora,
       estadoDepois: { estado: e, relogio: { turnos: e.turnos, calculadosEm: agora.getTime() } },
     });
     return { imperioId: imp.id, terreno };

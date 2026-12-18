@@ -27,16 +27,19 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 ```
 game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
-ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts (admin)
+ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
+                        criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
-  functions/jogo/       Edge Function única com rotas /round, /estado, /previa, /acao, /entrar
-  functions/_shared/    deps.ts (único ponto de imports externos), http, servico, repositorio, pedidos
+  functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios
+  functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
+                        repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/telas, test/
 ```
 
 Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
-`imperio_tropas`, `acoes` (histórico com estado antes/depois), `batalhas` (com a semente do sorteio).
+`imperio_tropas`, `acoes` (histórico com estado antes/depois), `batalhas` (com a semente do sorteio e os
+estados do defensor), `espionagens` (com o relatório e a semente). Impérios de treino: `treino = true`, sem dono.
 Ações mutantes rodam numa transação Postgres com `SELECT … FOR UPDATE` na linha do império; ataques
 travam atacante e defensor em ordem de id. Turnos inteiros; recursos e população fracionários
 (exibidos arredondados para baixo); tropas, províncias e construções inteiros.
@@ -68,13 +71,20 @@ flutter run -d chrome   # sem --dart-define = modo demonstração (assets/demo/,
 
 # Criar round (admin), a partir da raiz, com a conexão direta do projeto:
 DATABASE_URL=... deno run --allow-net --allow-env --allow-read=game_config.json \
-  ferramentas/criar_round.ts --nome "Alfa 1" --alfa --ativar
+  ferramentas/criar_round.ts --nome "Alfa 1" --alfa --ativar --treino
+# Impérios de treino (alvos para jogar sozinho) num round que já existe:
+DATABASE_URL=... deno run --allow-net --allow-env ferramentas/criar_treino.ts --round 1
 ```
 
 Servidor: toda escrita passa por `acaoEmLote`/`entrarNoRound` (servico.ts) numa transação; a linha do
 império é travada com FOR UPDATE antes de ler. O app manda só a intenção ({acao, tipo, n}); qualquer
 outro campo é ignorado (mas o pedido fica no histórico como chegou). Ler o estado não grava nada: os
 turnos pelo relógio só são gravados quando uma ação é confirmada.
+
+Combate (servico_combate.ts): o app manda {acao: "atacar", alvo, tipo, tropas, formacao}, {acao: "espionar",
+alvo}, {acao: "tregua"} ou {acao: "formacao_defesa", formacao} pelas mesmas rotas /previa e /acao. O ataque
+trava atacante e defensor em ordem de id; a semente é sorteada no servidor. A prévia nunca mostra nada do
+alvo. /alvos mostra só o público (nome, civilização, províncias, prestígio) mais a espionagem válida.
 
 Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Functions com conexão direta.
 `acoes`, `batalhas` e `config_regras` são só de inclusão (gatilho recusa UPDATE/DELETE).
@@ -138,5 +148,9 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   numa folha com prévia; abas Exército/Atacar/Ranking como "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
 - Feito (fase 2): treinar, reforçar muralha, exercício militar e desgaste diário nas regras (conferidos
   com o simulador), no servidor e no app (aba Exército; aviso de desgaste no Império).
-- Próximo: fase 3 (combate, espionagem, formações, trégua) ou publicar no Supabase (confirmar o import de
-  `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).
+- Feito (fase 3, regras e servidor): combate, formações, espionagem e trégua nas regras (conferidos com o
+  simulador) e no servidor (rotas, travas, histórico, impérios de treino), testados no Postgres local.
+  Sabotagem e estratagemas ficam para depois.
+- Próximo: telas do app para a fase 3 (Atacar, Relatório, Oponente; formação de defesa e trégua).
+  Depois, publicar no Supabase (confirmar o import de `pacotes/regras` em `_shared/deps.ts`; senão,
+  copiar para `supabase/functions/_shared/`).
