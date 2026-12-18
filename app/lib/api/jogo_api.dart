@@ -24,5 +24,17 @@ abstract interface class JogoApi {
   /// Executa o lote (o servidor recalcula tudo e registra no histórico).
   Future<ResultadoAcao> acao(PedidoAcao pedido);
 
+  /// Prévia de ataque, espionagem, trégua ou formação: só custos, nada sobre o alvo.
+  Future<ResultadoCombate> previaCombate(PedidoCombate pedido);
+
+  /// Executa a ação de combate (o servidor sorteia e resolve tudo).
+  Future<ResultadoCombate> acaoCombate(PedidoCombate pedido);
+
+  /// Impérios que dá para espionar ou atacar, com o que é público.
+  Future<ListaAlvos> alvos();
+
+  /// Batalhas e espionagens recentes do jogador.
+  Future<Relatorios> relatorios();
+
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao});
 }

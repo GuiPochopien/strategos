@@ -7,6 +7,7 @@
  */
 import { criarBancoDeTeste } from "../supabase/testes/banco.ts";
 import { criarHandler } from "../supabase/functions/_shared/http.ts";
+import { criarImperiosDeTreino } from "./criar_treino.ts";
 
 const RAIZ = new URL("../", import.meta.url);
 const destino = new URL("app/assets/demo/", RAIZ);
@@ -29,6 +30,13 @@ async function chamar(rota: string, usuario: string, corpo?: unknown) {
   return await r.json();
 }
 
+/** Ação que precisa dar certo para o roteiro seguir. */
+async function exigir(usuario: string, pedido: Record<string, unknown>) {
+  const r = await chamar("acao", usuario, pedido);
+  if (!r.ok) throw new Error(`${JSON.stringify(pedido)}: ${r.mensagem}`);
+  return r;
+}
+
 function salvar(nome: string, valor: unknown) {
   Deno.writeTextFileSync(new URL(`${nome}.json`, destino), JSON.stringify(valor, null, 1) + "\n");
 }
@@ -37,13 +45,17 @@ try {
   const [cfg] = await sql`insert into config_regras (versao, conteudo) values ('v0.3', ${
     sql.json(CONFIG)
   }) returning id`;
-  await sql`
+  const [round] = await sql`
     insert into rounds (nome, config_id, inicio, fim, estado)
-    values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo')`;
+    values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo')
+    returning id::text`;
+  await criarImperiosDeTreino(sql, round.id);
   const [u] = await sql`insert into auth.users (email) values ('demo@teste') returning id`;
+  const [rival] = await sql`insert into auth.users (email) values ('rival@teste') returning id`;
 
   salvar("round_sem_imperio", await chamar("round", u.id));
   await chamar("entrar", u.id, { nomeExibicao: "Demo", nomeImperio: "Cartago Nova", civilizacao: "cartago" });
+  await chamar("entrar", rival.id, { nomeExibicao: "Rival", nomeImperio: "Roma Aureliana", civilizacao: "roma" });
 
   agora = new Date(agora.getTime() + 2 * H);
   const roteiro = [
@@ -54,18 +66,49 @@ try {
     { acao: "treinar", tipo: "infantaria", n: 40 },
     { acao: "treinar", tipo: "arqueiros", n: 10 },
     { acao: "reforcar_muralha", n: 2 },
+    { acao: "formacao_defesa", formacao: "muralha_de_escudos" },
   ];
-  for (const p of roteiro) {
-    const r = await chamar("acao", u.id, p);
-    if (!r.ok) throw new Error(`${JSON.stringify(p)}: ${r.mensagem}`);
-  }
+  for (const p of roteiro) await exigir(u.id, p);
+  await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
 
   agora = new Date(T0.getTime() + 3 * 24 * H + 9 * H); // dia 3: há desgaste para mostrar
-  const governar = await chamar("acao", u.id, { acao: "governar", n: 30 }); // turnos abaixo do máximo
-  if (!governar.ok) throw new Error(governar.mensagem);
+  await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
+  await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
+  await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
+
+  // Combate (a proteção inicial já acabou): espionar e saquear um império de treino,
+  // e sofrer um saque do rival, para haver relatórios de ataque e de defesa.
+  const alvos = (await chamar("alvos", u.id)).alvos as { id: string; nome: string }[];
+  const alvo = (nome: string) => alvos.find((a) => a.nome === nome)!.id;
+  // A espionagem é sorteada: tenta até dar certo, para o demo mostrar um relatório.
+  for (let i = 0; i < 10; i++) {
+    const r = await exigir(u.id, { acao: "espionar", alvo: alvo("Treino 20") });
+    if (r.relatorio.sucesso) break;
+  }
+  agora = new Date(agora.getTime() + 20 * 60_000);
+  await exigir(u.id, {
+    acao: "atacar",
+    alvo: alvo("Treino 12"),
+    tipo: "saque",
+    tropas: { infantaria: 40, arqueiros: 10, cavalaria: 15 },
+    formacao: "cunha",
+  });
+  agora = new Date(agora.getTime() + 40 * 60_000);
+  const [imperioDemo] = await sql`select id::text from imperios where jogador_id = ${u.id}`;
+  await exigir(rival.id, {
+    acao: "atacar",
+    alvo: imperioDemo.id,
+    tipo: "saque",
+    tropas: { infantaria: 35 },
+    formacao: null,
+  });
+
+  await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
   agora = new Date(agora.getTime() + 7 * 60_000);
   salvar("round", await chamar("round", u.id));
   salvar("estado", await chamar("estado", u.id));
+  salvar("alvos", await chamar("alvos", u.id));
+  salvar("relatorios", await chamar("relatorios", u.id));
 
   // Uma prévia de exemplo por ação; o app de demonstração só tem estas.
   const previas = [
@@ -75,6 +118,9 @@ try {
     { acao: "treinar", tipo: "infantaria", n: 10 },
     { acao: "reforcar_muralha", n: 1 },
     { acao: "exercicio", n: 1 },
+    { acao: "atacar", alvo: alvo("Treino 20"), tipo: "invasao", tropas: { infantaria: 10 }, formacao: null },
+    { acao: "espionar", alvo: alvo("Treino 30") },
+    { acao: "tregua" },
   ];
   salvar(
     "previas",

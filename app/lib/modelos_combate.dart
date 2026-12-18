@@ -1,0 +1,497 @@
+/// Modelos de combate (fase 3): alvos, ataque, espionagem, trégua e relatórios.
+///
+/// Como no resto do app, todos os números chegam prontos do servidor. A prévia de
+/// ataque mostra só custos: nada sobre o alvo sai do servidor antes da batalha.
+library;
+
+double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
+
+int _i(Object? v) => (v as num?)?.toInt() ?? 0;
+
+Map<String, double> _numeros(Object? v) => (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, _d(n)));
+
+Map<String, int> _inteiros(Object? v) => (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, _i(n)));
+
+DateTime? _data(Object? v) => v == null ? null : DateTime.parse(v as String);
+
+/// Formação do config com os efeitos como estão lá (para exibir).
+class Formacao {
+  const Formacao({
+    required this.id,
+    required this.civilizacao,
+    required this.custoOuroPorSoldado,
+    required this.efeitos,
+  });
+
+  final String id;
+
+  /// Civilização dona da formação; null se é de todos.
+  final String? civilizacao;
+  final double custoOuroPorSoldado;
+  final Map<String, double> efeitos;
+
+  factory Formacao.fromJson(Map<String, dynamic> j) => Formacao(
+    id: j['id'] as String,
+    civilizacao: j['civilizacao'] as String?,
+    custoOuroPorSoldado: _d(j['custoOuroPorSoldado']),
+    efeitos: _numeros(j['efeitos']),
+  );
+}
+
+/// Números de combate do próprio império, calculados pelo servidor (vêm no estado).
+class InfoCombate {
+  const InfoCombate({
+    required this.turnosAtaque,
+    required this.turnosEspionar,
+    required this.comidaMarchaPorSoldado,
+    required this.formacoesAtaque,
+    required this.formacoesDefesa,
+    required this.custoTregua,
+    required this.duracaoTreguaHoras,
+  });
+
+  final int turnosAtaque;
+  final int turnosEspionar;
+  final double comidaMarchaPorSoldado;
+  final List<Formacao> formacoesAtaque;
+  final List<Formacao> formacoesDefesa;
+  final Map<String, double> custoTregua;
+  final double duracaoTreguaHoras;
+
+  factory InfoCombate.fromJson(Map<String, dynamic> j) {
+    final formacoes = j['formacoes'] as Map<String, dynamic>;
+    final tregua = j['tregua'] as Map<String, dynamic>;
+    List<Formacao> lista(Object? v) => [for (final f in v as List) Formacao.fromJson(f as Map<String, dynamic>)];
+    return InfoCombate(
+      turnosAtaque: _i(j['turnosAtaque']),
+      turnosEspionar: _i(j['turnosEspionar']),
+      comidaMarchaPorSoldado: _d(j['comidaMarchaPorSoldado']),
+      formacoesAtaque: lista(formacoes['ataque']),
+      formacoesDefesa: lista(formacoes['defesa']),
+      custoTregua: _numeros(tregua['custo']),
+      duracaoTreguaHoras: _d(tregua['duracaoHoras']),
+    );
+  }
+}
+
+/// Império que pode ser espionado ou atacado: só o que é público, mais o relatório
+/// de espionagem do próprio jogador, se ainda valer.
+class Alvo {
+  const Alvo({
+    required this.id,
+    required this.nome,
+    required this.dono,
+    required this.treino,
+    required this.civilizacaoId,
+    required this.civilizacao,
+    required this.provincias,
+    required this.prestigio,
+    required this.noAlcance,
+    required this.protegido,
+    required this.emTregua,
+    required this.espionagem,
+  });
+
+  final String id;
+  final String nome;
+
+  /// Nome do jogador; null nos impérios de treino.
+  final String? dono;
+  final bool treino;
+  final String civilizacaoId;
+  final String civilizacao;
+  final int provincias;
+  final int prestigio;
+  final bool noAlcance;
+  final bool protegido;
+  final bool emTregua;
+  final EspionagemValida? espionagem;
+
+  /// Motivo para não dar para atacar agora (o servidor confere de novo ao atacar).
+  String? get impedimento => protegido
+      ? 'sob proteção de iniciante'
+      : emTregua
+      ? 'em trégua'
+      : noAlcance
+      ? null
+      : 'fora do seu alcance';
+
+  factory Alvo.fromJson(Map<String, dynamic> j) => Alvo(
+    id: j['id'] as String,
+    nome: j['nome'] as String,
+    dono: j['dono'] as String?,
+    treino: j['treino'] as bool? ?? false,
+    civilizacaoId: j['civilizacao'] as String,
+    civilizacao: j['civilizacaoNome'] as String? ?? j['civilizacao'] as String,
+    provincias: _i(j['provincias']),
+    prestigio: _i(j['prestigio']),
+    noAlcance: j['noAlcance'] as bool,
+    protegido: j['protegido'] as bool,
+    emTregua: j['emTregua'] as bool,
+    espionagem: switch (j['espionagem']) {
+      final Map<String, dynamic> e => EspionagemValida.fromJson(e),
+      _ => null,
+    },
+  );
+}
+
+class EspionagemValida {
+  const EspionagemValida({required this.em, required this.validaAte, required this.relatorio});
+
+  final DateTime em;
+  final DateTime validaAte;
+  final RelatorioEspionagem relatorio;
+
+  factory EspionagemValida.fromJson(Map<String, dynamic> j) => EspionagemValida(
+    em: DateTime.parse(j['em'] as String),
+    validaAte: DateTime.parse(j['validaAte'] as String),
+    relatorio: RelatorioEspionagem.fromJson(j['relatorio'] as Map<String, dynamic>),
+  );
+}
+
+class ListaAlvos {
+  const ListaAlvos({required this.alcanceMin, required this.alcanceMax, required this.alvos});
+
+  final int alcanceMin;
+  final int alcanceMax;
+  final List<Alvo> alvos;
+
+  factory ListaAlvos.fromJson(Map<String, dynamic> j) {
+    final alcance = j['alcance'] as Map<String, dynamic>;
+    return ListaAlvos(
+      alcanceMin: _i(alcance['min']),
+      alcanceMax: _i(alcance['max']),
+      alvos: [for (final a in j['alvos'] as List) Alvo.fromJson(a as Map<String, dynamic>)],
+    );
+  }
+}
+
+class RelatorioEspionagem {
+  const RelatorioEspionagem({
+    required this.sucesso,
+    required this.chance,
+    required this.forcaDefesaEstimada,
+    required this.margemErro,
+    required this.composicao,
+    required this.formacaoDefesa,
+    required this.espioesPerdidos,
+  });
+
+  final bool sucesso;
+  final double chance;
+
+  /// Só no sucesso: força de defesa do alvo, já com o erro sorteado.
+  final double? forcaDefesaEstimada;
+
+  /// Só no sucesso: 0,05 = ±5%.
+  final double? margemErro;
+
+  /// Só no sucesso: fração de cada tipo de soldado.
+  final Map<String, double> composicao;
+
+  /// Formação de defesa vista (a emboscada pode passar despercebida).
+  final String? formacaoDefesa;
+  final int espioesPerdidos;
+
+  factory RelatorioEspionagem.fromJson(Map<String, dynamic> j) => RelatorioEspionagem(
+    sucesso: j['sucesso'] as bool,
+    chance: _d(j['chance']),
+    forcaDefesaEstimada: (j['forcaDefesaEstimada'] as num?)?.toDouble(),
+    margemErro: (j['margemErro'] as num?)?.toDouble(),
+    composicao: _numeros(j['composicao']),
+    formacaoDefesa: j['formacaoDefesa'] as String?,
+    espioesPerdidos: _i(j['espioesPerdidos']),
+  );
+}
+
+/// Variação de um número para o atacante e para o defensor.
+typedef ParDeVariacoes = ({double atacante, double defensor});
+
+ParDeVariacoes _par(Object? v) {
+  final m = v as Map<String, dynamic>? ?? {};
+  return (atacante: _d(m['atacante']), defensor: _d(m['defensor']));
+}
+
+class RelatorioBatalha {
+  const RelatorioBatalha({
+    required this.tipo,
+    required this.formacaoAtaque,
+    required this.formacaoDefesa,
+    required this.forcaAtaque,
+    required this.forcaDefesa,
+    required this.razao,
+    required this.atacanteVenceu,
+    required this.enviadas,
+    required this.perdasAtacante,
+    required this.perdasDefensor,
+    required this.ganhos,
+    required this.moral,
+    required this.prestigio,
+    required this.elo,
+  });
+
+  final String tipo;
+  final String? formacaoAtaque;
+  final String? formacaoDefesa;
+  final double forcaAtaque;
+  final double forcaDefesa;
+
+  /// R = força de ataque / força de defesa.
+  final double razao;
+  final bool atacanteVenceu;
+  final Map<String, int> enviadas;
+  final Map<String, int> perdasAtacante;
+  final Map<String, int> perdasDefensor;
+  final Ganhos ganhos;
+  final ParDeVariacoes moral;
+  final ParDeVariacoes prestigio;
+
+  /// Variação do Estratego (Elo).
+  final ParDeVariacoes elo;
+
+  factory RelatorioBatalha.fromJson(Map<String, dynamic> j) {
+    final perdas = j['perdas'] as Map<String, dynamic>;
+    return RelatorioBatalha(
+      tipo: j['tipo'] as String,
+      formacaoAtaque: j['formacaoAtaque'] as String?,
+      formacaoDefesa: j['formacaoDefesa'] as String?,
+      forcaAtaque: _d(j['forcaAtaque']),
+      forcaDefesa: _d(j['forcaDefesa']),
+      razao: _d(j['razao']),
+      atacanteVenceu: j['atacanteVenceu'] as bool,
+      enviadas: _inteiros(j['enviadas']),
+      perdasAtacante: _inteiros(perdas['atacante']),
+      perdasDefensor: _inteiros(perdas['defensor']),
+      ganhos: Ganhos.fromJson(j['ganhos'] as Map<String, dynamic>),
+      moral: _par(j['moral']),
+      prestigio: _par(j['prestigio']),
+      elo: _par(j['elo']),
+    );
+  }
+}
+
+class Ganhos {
+  const Ganhos({
+    required this.fator,
+    required this.provincias,
+    required this.construcoesRecebidas,
+    required this.construcoesDestruidas,
+    required this.ouro,
+    required this.comida,
+  });
+
+  /// Menor que 1 se o alvo foi atacado há pouco (ou tem bônus de entrada tardia).
+  final double fator;
+  final int provincias;
+  final Map<String, int> construcoesRecebidas;
+  final Map<String, int> construcoesDestruidas;
+  final double ouro;
+  final double comida;
+
+  factory Ganhos.fromJson(Map<String, dynamic> j) => Ganhos(
+    fator: _d(j['fator']),
+    provincias: _i(j['provincias']),
+    construcoesRecebidas: _inteiros(j['construcoesRecebidas']),
+    construcoesDestruidas: _inteiros(j['construcoesDestruidas']),
+    ouro: _d(j['ouro']),
+    comida: _d(j['comida']),
+  );
+}
+
+/// Batalha do jogador vista por ele: atacou ou defendeu.
+class Batalha {
+  const Batalha({
+    required this.id,
+    required this.em,
+    required this.ataque,
+    required this.oponente,
+    required this.tipo,
+    required this.venceu,
+    required this.relatorio,
+  });
+
+  final String id;
+  final DateTime em;
+
+  /// true se o jogador atacou; false se defendeu.
+  final bool ataque;
+  final String oponente;
+  final String tipo;
+  final bool venceu;
+  final RelatorioBatalha relatorio;
+
+  factory Batalha.fromJson(Map<String, dynamic> j) => Batalha(
+    id: j['id'] as String,
+    em: DateTime.parse(j['em'] as String),
+    ataque: j['papel'] == 'ataque',
+    oponente: (j['oponente'] as Map<String, dynamic>)['nome'] as String,
+    tipo: j['tipo'] as String,
+    venceu: j['venceu'] as bool,
+    relatorio: RelatorioBatalha.fromJson(j['relatorio'] as Map<String, dynamic>),
+  );
+}
+
+class EspionagemFeita {
+  const EspionagemFeita({required this.id, required this.em, required this.alvo, required this.relatorio});
+
+  final String id;
+  final DateTime em;
+  final String alvo;
+  final RelatorioEspionagem relatorio;
+
+  factory EspionagemFeita.fromJson(Map<String, dynamic> j) => EspionagemFeita(
+    id: j['id'] as String,
+    em: DateTime.parse(j['em'] as String),
+    alvo: (j['alvo'] as Map<String, dynamic>)['nome'] as String,
+    relatorio: RelatorioEspionagem.fromJson(j['relatorio'] as Map<String, dynamic>),
+  );
+}
+
+/// Tentativa de espionagem contra o jogador que falhou (as que deram certo ele não vê).
+class EspionagemSofrida {
+  const EspionagemSofrida({required this.id, required this.em, required this.espiao});
+
+  final String id;
+  final DateTime em;
+  final String espiao;
+
+  factory EspionagemSofrida.fromJson(Map<String, dynamic> j) => EspionagemSofrida(
+    id: j['id'] as String,
+    em: DateTime.parse(j['em'] as String),
+    espiao: (j['espiao'] as Map<String, dynamic>)['nome'] as String,
+  );
+}
+
+class Relatorios {
+  const Relatorios({required this.batalhas, required this.espionagens, required this.espionagensSofridas});
+
+  final List<Batalha> batalhas;
+  final List<EspionagemFeita> espionagens;
+  final List<EspionagemSofrida> espionagensSofridas;
+
+  factory Relatorios.fromJson(Map<String, dynamic> j) => Relatorios(
+    batalhas: [for (final b in j['batalhas'] as List) Batalha.fromJson(b as Map<String, dynamic>)],
+    espionagens: [for (final e in j['espionagens'] as List) EspionagemFeita.fromJson(e as Map<String, dynamic>)],
+    espionagensSofridas: [
+      for (final e in j['espionagensSofridas'] as List) EspionagemSofrida.fromJson(e as Map<String, dynamic>),
+    ],
+  );
+}
+
+/// Pedido de combate: só a intenção (quem, que tropas, que formação), nunca números de regra.
+sealed class PedidoCombate {
+  const PedidoCombate();
+
+  Map<String, Object?> toJson();
+}
+
+class Atacar extends PedidoCombate {
+  const Atacar({required this.alvo, required this.tipo, required this.tropas, required this.formacao});
+
+  final String alvo;
+
+  /// "invasao" ou "saque".
+  final String tipo;
+  final Map<String, int> tropas;
+  final String? formacao;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'acao': 'atacar',
+    'alvo': alvo,
+    'tipo': tipo,
+    'tropas': {
+      for (final MapEntry(:key, :value) in tropas.entries)
+        if (value > 0) key: value,
+    },
+    'formacao': formacao,
+  };
+}
+
+class Espionar extends PedidoCombate {
+  const Espionar(this.alvo);
+
+  final String alvo;
+
+  @override
+  Map<String, Object?> toJson() => {'acao': 'espionar', 'alvo': alvo};
+}
+
+class IniciarTregua extends PedidoCombate {
+  const IniciarTregua();
+
+  @override
+  Map<String, Object?> toJson() => {'acao': 'tregua'};
+}
+
+class MudarFormacaoDefesa extends PedidoCombate {
+  const MudarFormacaoDefesa(this.formacao);
+
+  final String? formacao;
+
+  @override
+  Map<String, Object?> toJson() => {'acao': 'formacao_defesa', 'formacao': formacao};
+}
+
+/// Resposta de prévia ou ação de combate.
+sealed class ResultadoCombate {
+  const ResultadoCombate();
+
+  factory ResultadoCombate.fromJson(Map<String, dynamic> j) => j['ok'] == true
+      ? CombateAceito(
+          custo: _numeros(j['custo']),
+          producao: _numeros(j['producao']),
+          turnosGastos: _i(j['turnosGastos']),
+          encerraProtecao: j['encerraProtecao'] as bool? ?? false,
+          batalha: switch (j['relatorio']) {
+            final Map<String, dynamic> r when j.containsKey('batalhaId') => RelatorioBatalha.fromJson(r),
+            _ => null,
+          },
+          espionagem: switch (j['relatorio']) {
+            final Map<String, dynamic> r when r.containsKey('chance') => RelatorioEspionagem.fromJson(r),
+            _ => null,
+          },
+          treguaAte: _data(j['treguaAte']),
+          duracaoTreguaHoras: (j['duracaoHoras'] as num?)?.toDouble(),
+        )
+      : CombateRecusado(motivo: j['motivo'] as String, mensagem: j['mensagem'] as String);
+}
+
+class CombateAceito extends ResultadoCombate {
+  const CombateAceito({
+    this.custo = const {},
+    this.producao = const {},
+    this.turnosGastos = 0,
+    this.encerraProtecao = false,
+    this.batalha,
+    this.espionagem,
+    this.treguaAte,
+    this.duracaoTreguaHoras,
+  });
+
+  final Map<String, double> custo;
+
+  /// Variação dos recursos nos turnos gastos.
+  final Map<String, double> producao;
+  final int turnosGastos;
+
+  /// Atacar agora tira a proteção de iniciante do próprio império.
+  final bool encerraProtecao;
+
+  /// Só no ataque confirmado.
+  final RelatorioBatalha? batalha;
+
+  /// Só na espionagem confirmada.
+  final RelatorioEspionagem? espionagem;
+
+  /// Só na trégua.
+  final DateTime? treguaAte;
+  final double? duracaoTreguaHoras;
+}
+
+class CombateRecusado extends ResultadoCombate {
+  const CombateRecusado({required this.motivo, required this.mensagem});
+
+  final String motivo;
+  final String mensagem;
+}

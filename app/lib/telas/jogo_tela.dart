@@ -6,8 +6,10 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'atacar_tela.dart';
 import 'em_breve_tela.dart';
 import 'exercito_tela.dart';
+import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
 
@@ -83,8 +85,39 @@ class _JogoTelaState extends State<JogoTela> {
       },
     );
     if (resumo == null || !mounted) return;
+    _depoisDaAcao(resumo);
+  }
+
+  void _depoisDaAcao(String resumo) {
     setState(() => _ultimaAcao = resumo);
     _recarregar();
+  }
+
+  Future<void> _mudarFormacaoDefesa() async {
+    final e = _ultimo!;
+    final mudou = await escolherFormacaoDefesa(
+      context,
+      api: widget.api,
+      formacoes: e.combate.formacoesDefesa,
+      atual: e.formacaoDefesa,
+    );
+    if (mudou != true || !mounted) return;
+    _depoisDaAcao('Formação de defesa trocada.');
+  }
+
+  Future<void> _pedirTregua() async {
+    final r = await confirmarCombate(
+      context,
+      api: widget.api,
+      pedido: const IniciarTregua(),
+      titulo: 'Pedir trégua',
+      explicacao: 'Durante a trégua ninguém ataca você. Ela tem limite de usos por dia e tempo de recarga.',
+    );
+    if (r == null || !mounted) return;
+    _depoisDaAcao(
+      'Trégua${r.treguaAte == null ? '' : ' até ${dataHora(r.treguaAte!)}'}. '
+      'Custo: ${listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}')}.',
+    );
   }
 
   @override
@@ -122,8 +155,20 @@ class _JogoTelaState extends State<JogoTela> {
                         recarregar: _recarregar,
                         abrirAba: (a) => setState(() => _aba = a),
                       ),
-                      .exercito => ExercitoPainel(estado: e, ultimaAcao: _ultimaAcao, abrirAcao: _abrirAcao),
-                      .atacar => const EmBreveTela.atacar(),
+                      .exercito => ExercitoPainel(
+                        estado: e,
+                        ultimaAcao: _ultimaAcao,
+                        abrirAcao: _abrirAcao,
+                        mudarFormacaoDefesa: _mudarFormacaoDefesa,
+                      ),
+                      .atacar => AtacarPainel(
+                        api: widget.api,
+                        estado: e,
+                        ultimaAcao: _ultimaAcao,
+                        mudarFormacaoDefesa: _mudarFormacaoDefesa,
+                        pedirTregua: _pedirTregua,
+                        aoMudar: _recarregar,
+                      ),
                       .ranking => const EmBreveTela.ranking(),
                     },
                   ),

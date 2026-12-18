@@ -1,0 +1,63 @@
+/// Textos das telas de combate, montados com os números que o servidor mandou.
+library;
+
+import '../formatos.dart';
+import '../modelos.dart';
+
+/// "invasao" → "Invasão".
+String nomeTipoAtaque(String tipo) => switch (tipo) {
+  'invasao' => 'Invasão',
+  'saque' => 'Saque',
+  'cerco' => 'Cerco',
+  _ => rotuloRecurso(tipo),
+};
+
+/// "muralha_de_escudos" → "Muralha de escudos"; null → "Nenhuma".
+String nomeFormacao(String? id) => id == null ? 'Nenhuma' : rotuloRecurso(id);
+
+String percentual(double fracao) => '${inteiro((fracao * 100).round())}%';
+
+/// Efeitos de uma formação como estão no config: "defesa ×1,20 · ataque ×0,85".
+String descreverEfeitos(Map<String, double> efeitos) => [
+  for (final MapEntry(key: chave, value: v) in efeitos.entries)
+    switch (chave) {
+      'revelada_se_chance_espionagem_acima' => 'espiões a veem com chance acima de ${percentual(v)}',
+      'destroi_cerco_inimigo' => 'destrói ${percentual(v)} do cerco inimigo',
+      _ => '${rotulo(chave)} ×${decimal(v, casas: 2)}',
+    },
+].join(' · ');
+
+/// Linha da formação: efeitos e custo por soldado, se houver.
+String detalheFormacao(Formacao f) => [
+  descreverEfeitos(f.efeitos),
+  if (f.custoOuroPorSoldado > 0) '${numeroCurto(f.custoOuroPorSoldado)} ouro por soldado',
+  if (f.civilizacao != null) 'exclusiva',
+].join(' · ');
+
+/// "Infantaria 40%, arqueiros 25%, …" (do maior para o menor, sem os zerados).
+String descreverComposicao(Map<String, double> composicao) {
+  final itens = composicao.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
+  final texto = [for (final e in itens) '${rotulo(e.key)} ${percentual(e.value)}'].join(', ');
+  return texto.isEmpty ? 'nenhum soldado' : texto[0].toUpperCase() + texto.substring(1);
+}
+
+/// O que um relatório de espionagem diz, em uma ou duas frases.
+String descreverEspionagem(RelatorioEspionagem r) {
+  if (!r.sucesso) {
+    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${inteiro(r.espioesPerdidos)}.' : '';
+    return 'A espionagem falhou (a chance era ${percentual(r.chance)}).$perdidos';
+  }
+  final forca = r.forcaDefesaEstimada == null ? '?' : inteiro(r.forcaDefesaEstimada!.round());
+  final margem = r.margemErro == null ? '' : ' (margem ±${percentual(r.margemErro!)})';
+  return 'Força de defesa estimada: $forca$margem. ${descreverComposicao(r.composicao)}. '
+      'Formação: ${nomeFormacao(r.formacaoDefesa)}.';
+}
+
+/// "agora", "há 25 min", "há 3 h", ou a data.
+String haQuanto(DateTime em, DateTime agora) {
+  final d = agora.difference(em);
+  if (d.inMinutes < 1) return 'agora';
+  if (d.inHours < 1) return 'há ${d.inMinutes} min';
+  if (d.inHours < 24) return 'há ${d.inHours} h';
+  return dataHora(em);
+}

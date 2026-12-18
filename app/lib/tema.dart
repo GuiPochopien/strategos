@@ -18,6 +18,12 @@ abstract final class Cores {
   static const ouroVelho = Color(0xFFC9A24B);
   static const avisoFundo = Color(0xFFFBF5E6);
   static const verde = Color(0xFF2F6B3F);
+
+  /// Fundo da opção escolhida (formações no protótipo).
+  static const selecionado = Color(0xFFF6E7E2);
+
+  /// Texto claro sobre a faixa colorida da página do oponente.
+  static const textoClaro = Color(0xFFF5EEDC);
 }
 
 /// "Casca" de cada civilização: cores do brasão. Puramente visual.
@@ -38,6 +44,9 @@ class Casca {
     'persia': Casca(Color(0xFF1E6B5C), Color(0xFFE8C872)),
     'mongois': Casca(Color(0xFF3B4A5A), Color(0xFFD7C5A0)),
   };
+
+  /// A mais escura das duas cores: fundo da faixa da página do oponente.
+  Color get faixa => escudo.computeLuminance() < emblema.computeLuminance() ? escudo : emblema;
 
   /// Civilização sem casca definida usa a de Roma (carmim).
   static Casca de(String civilizacao) => _porCivilizacao[civilizacao] ?? _porCivilizacao['roma']!;

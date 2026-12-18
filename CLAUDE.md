@@ -34,7 +34,8 @@ supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e se
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
                         repositorio, pedidos
-app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/telas, test/
+app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
+                        lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
 
 Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
@@ -145,12 +146,17 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
 - Feito: app Flutter no visual do protótipo (login, entrada no round, aba Império com ações em lote
-  numa folha com prévia; abas Exército/Atacar/Ranking como "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
+  numa folha com prévia; Ranking ainda "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
 - Feito (fase 2): treinar, reforçar muralha, exercício militar e desgaste diário nas regras (conferidos
   com o simulador), no servidor e no app (aba Exército; aviso de desgaste no Império).
 - Feito (fase 3, regras e servidor): combate, formações, espionagem e trégua nas regras (conferidos com o
   simulador) e no servidor (rotas, travas, histórico, impérios de treino), testados no Postgres local.
   Sabotagem e estratagemas ficam para depois.
-- Próximo: telas do app para a fase 3 (Atacar, Relatório, Oponente; formação de defesa e trégua).
-  Depois, publicar no Supabase (confirmar o import de `pacotes/regras` em `_shared/deps.ts`; senão,
-  copiar para `supabase/functions/_shared/`).
+- Feito (fase 3, app): aba Atacar (alcance, alvos públicos, formação de defesa em destaque, trégua),
+  página do oponente (relatório do espião, espionar), montagem do ataque (tipo, tropas por tipo,
+  formação, prévia do servidor; cerco aparece "em breve"), relatório de batalha e lista de relatórios.
+  Formação de defesa também na aba Exército. O app não mostra "chance estimada": a prévia nunca revela
+  nada do alvo. Modo demonstração com impérios de treino, um rival, espionagem e batalhas (sorteadas a
+  cada vez que o gerar_demo roda; os testes não dependem dos números sorteados).
+- Próximo: passada estética (o dono vai mandar prints) e publicar no Supabase (confirmar o import de
+  `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

@@ -28,20 +28,48 @@ class DemoJogoApi implements JogoApi {
   Future<EstadoImperio> estado() async => EstadoImperio.fromJson(await _ler('estado'));
 
   @override
-  Future<ResultadoAcao> previa(PedidoAcao pedido) async {
-    final gravadas = (await _ler('previas'))['previas'] as List;
-    final quero = jsonEncode(pedido.toJson());
-    for (final p in gravadas.cast<Map<String, dynamic>>()) {
-      if (jsonEncode(p['pedido']) == quero) return ResultadoAcao.fromJson(p['resposta'] as Map<String, dynamic>);
-    }
-    final exemplos = [for (final p in gravadas.cast<Map<String, dynamic>>()) _descrever(p['pedido'] as Map)];
-    throw ErroJogo('demo', 'Modo demonstração: só há prévias de exemplo para ${exemplos.join('; ')}.');
-  }
-
-  static String _descrever(Map p) => [p['acao'], ?p['tipo'], p['n']].join(' ');
+  Future<ResultadoAcao> previa(PedidoAcao pedido) async =>
+      ResultadoAcao.fromJson(await _previaGravada(pedido.toJson()));
 
   @override
   Future<ResultadoAcao> acao(PedidoAcao pedido) async => throw const ErroJogo('demo', _avisoAcao);
+
+  @override
+  Future<ResultadoCombate> previaCombate(PedidoCombate pedido) async =>
+      ResultadoCombate.fromJson(await _previaGravada(pedido.toJson()));
+
+  @override
+  Future<ResultadoCombate> acaoCombate(PedidoCombate pedido) async => throw const ErroJogo('demo', _avisoAcao);
+
+  @override
+  Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(await _ler('alvos'));
+
+  @override
+  Future<Relatorios> relatorios() async => Relatorios.fromJson(await _ler('relatorios'));
+
+  /// Resposta gravada para o mesmo pedido (a ordem das chaves não importa).
+  Future<Map<String, dynamic>> _previaGravada(Map<String, Object?> pedido) async {
+    final gravadas = ((await _ler('previas'))['previas'] as List).cast<Map<String, dynamic>>();
+    final quero = _canonico(pedido);
+    for (final p in gravadas) {
+      if (_canonico(p['pedido']) == quero) return p['resposta'] as Map<String, dynamic>;
+    }
+    final exemplos = [for (final p in gravadas) _descrever(p['pedido'] as Map)];
+    throw ErroJogo('demo', 'Modo demonstração: só há prévias de exemplo para ${exemplos.join('; ')}.');
+  }
+
+  static String _canonico(Object? v) => jsonEncode(_ordenado(v));
+
+  static Object? _ordenado(Object? v) => switch (v) {
+    final Map m => {for (final k in (m.keys.map((k) => '$k').toList()..sort())) k: _ordenado(m[k])},
+    final List l => [for (final x in l) _ordenado(x)],
+    _ => v,
+  };
+
+  static String _descrever(Map p) => switch (p) {
+    {'acao': 'atacar', 'tropas': final Map t} => 'atacar com ${t.entries.map((e) => '${e.value} ${e.key}').join(', ')}',
+    _ => [p['acao'], ?p['tipo'], ?p['n']].join(' '),
+  };
 
   @override
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao}) async {

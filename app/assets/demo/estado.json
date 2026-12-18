@@ -1,10 +1,10 @@
 {
  "imperio": {
-  "id": "1",
+  "id": "7",
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "colina"
+  "terreno": "montanha"
  },
  "round": {
   "id": "1",
@@ -12,43 +12,48 @@
   "inicio": "2026-12-01T12:00:00.000Z",
   "fim": "2026-12-15T12:00:00.000Z"
  },
- "protegidoAte": "2026-12-05T18:00:00.000Z",
+ "protegidoAte": "2026-12-04T21:20:00.000Z",
+ "treguaAte": null,
+ "formacaoDefesa": "muralha_de_escudos",
+ "elo": 1231.263693206478,
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "colina",
+  "terreno": "montanha",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 3271.7608789288047,
-   "comida": 4392.558163494694,
-   "pedra": 1260.0461422175304,
-   "ferro": 592.3991160451735
+   "ouro": 2872.451939958601,
+   "comida": 6272.21602619616,
+   "pedra": 2252.1721264695025,
+   "ferro": 898.8951790373005
   },
   "populacao": 540,
-  "moral": 74,
-  "prestigio": 18.43,
+  "moral": 80,
+  "prestigio": 40.2066616636431,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
    "mina": 2
   },
   "tropas": {
-   "infantaria": 40,
-   "arqueiros": 10
+   "infantaria": 36,
+   "arqueiros": 9,
+   "cavalaria": 14,
+   "espioes": 15
   },
-  "turnos": 78,
+  "turnos": 45,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
-  "diaAcaoMilitar": null,
+  "diaAcaoMilitar": 3,
   "exercicios": null
  },
  "derivados": {
   "provinciasLivres": 13,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 73.0708661417323,
-   "comida": 56.47716535433071,
+   "ouro": 60.070866141732296,
+   "comida": 48.97716535433071,
    "pedra": 27.559055118110237,
    "ferro": 14.763779527559056
   },
@@ -73,13 +78,13 @@
   "riquezaPorTurno": 178.396062992126,
   "msAteProximoTurno": 780000,
   "desgaste": {
-   "msAteVirada": 53580000,
-   "prestigio": -0.5529000000000011,
+   "msAteVirada": 49980000,
+   "prestigio": -1.2061998499092965,
    "muralha": -1,
-   "moral": -1
+   "moral": 0
   },
   "militar": {
-   "soldados": 50,
+   "soldados": 59,
    "limiteExercito": 216,
    "tiposTropa": [
     "cerco",
@@ -140,20 +145,92 @@
    },
    "exercicio": {
     "custo": {
-     "ouro": 5,
+     "ouro": 5.9,
      "turnos": 1
     },
     "moral": 3,
     "restantesHoje": 1
    }
+  },
+  "combate": {
+   "turnosAtaque": 3,
+   "turnosEspionar": 1,
+   "comidaMarchaPorSoldado": 0.2,
+   "formacoes": {
+    "ataque": [
+     {
+      "id": "cunha",
+      "civilizacao": null,
+      "custoOuroPorSoldado": 5,
+      "efeitos": {
+       "ataque": 1.15
+      }
+     },
+     {
+      "id": "flanco",
+      "civilizacao": null,
+      "custoOuroPorSoldado": 0,
+      "efeitos": {
+       "cavalaria": 1.3,
+       "infantaria": 0.9
+      }
+     },
+     {
+      "id": "muralha_de_escudos",
+      "civilizacao": null,
+      "custoOuroPorSoldado": 0,
+      "efeitos": {
+       "ataque": 0.85,
+       "defesa": 1.2
+      }
+     },
+     {
+      "id": "mercenarios",
+      "civilizacao": "cartago",
+      "custoOuroPorSoldado": 10,
+      "efeitos": {
+       "ataque": 1.15
+      }
+     }
+    ],
+    "defesa": [
+     {
+      "id": "emboscada",
+      "civilizacao": null,
+      "custoOuroPorSoldado": 0,
+      "efeitos": {
+       "defesa": 1.15,
+       "revelada_se_chance_espionagem_acima": 0.8
+      }
+     },
+     {
+      "id": "muralha_de_escudos",
+      "civilizacao": null,
+      "custoOuroPorSoldado": 0,
+      "efeitos": {
+       "ataque": 0.85,
+       "defesa": 1.2
+      }
+     }
+    ]
+   },
+   "tregua": {
+    "custo": {
+     "ouro": 688,
+     "comida": 59,
+     "pedra": 0,
+     "ferro": 0
+    },
+    "duracaoHoras": 8
+   }
   }
  },
  "exibir": {
   "recursos": {
-   "ouro": 3271,
-   "comida": 4392,
-   "pedra": 1260,
-   "ferro": 592
+   "ouro": 2872,
+   "comida": 6272,
+   "pedra": 2252,
+   "ferro": 898
   },
   "populacao": 540
  }

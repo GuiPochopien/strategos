@@ -1,0 +1,215 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../api/jogo_api.dart';
+import '../formatos.dart';
+import '../modelos.dart';
+import '../tema.dart';
+import 'ataque_tela.dart';
+import 'combate_textos.dart';
+import 'componentes.dart';
+import 'folhas_combate.dart';
+
+/// Página do oponente (protótipo "Oponente"): faixa nas cores da civilização dele,
+/// dados públicos, o que seus espiões sabem e os botões Espionar e Atacar.
+class OponenteTela extends StatefulWidget {
+  const OponenteTela({super.key, required this.api, required this.estado, required this.alvo, required this.aoMudar});
+
+  final JogoApi api;
+  final EstadoImperio estado;
+  final Alvo alvo;
+  final VoidCallback aoMudar;
+
+  @override
+  State<OponenteTela> createState() => _OponenteTelaState();
+}
+
+class _OponenteTelaState extends State<OponenteTela> {
+  /// Relatório mostrado: o válido que veio na lista, ou o da espionagem feita agora.
+  late (DateTime, RelatorioEspionagem)? _relatorio = switch (widget.alvo.espionagem) {
+    final EspionagemValida e => (e.em, e.relatorio),
+    null => null,
+  };
+  String _status = '';
+
+  Future<void> _espionar() async {
+    final r = await confirmarCombate(
+      context,
+      api: widget.api,
+      pedido: Espionar(widget.alvo.id),
+      titulo: 'Espionar ${widget.alvo.nome}',
+      explicacao:
+          'Seus espiões tentam ver o exército e a formação dele. Se falharem, alguns podem ser pegos. '
+          'O resultado só aparece depois de confirmar.',
+    );
+    if (r == null || !mounted) return;
+    widget.aoMudar();
+    final rel = r.espionagem;
+    setState(() {
+      if (rel != null && rel.sucesso) _relatorio = (DateTime.now(), rel);
+      _status = rel == null
+          ? 'Espionagem feita.'
+          : rel.sucesso
+          ? 'Espionagem bem-sucedida (${r.turnosGastos} turno, a chance era ${percentual(rel.chance)}).'
+          : descreverEspionagem(rel);
+    });
+  }
+
+  Future<void> _atacar() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AtaqueTela(
+          api: widget.api,
+          estado: widget.estado,
+          alvo: widget.alvo,
+          relatorio: _relatorio,
+          aoMudar: widget.aoMudar,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.alvo;
+    final casca = Casca.de(a.civilizacaoId);
+    final impedimento = a.impedimento;
+    final relatorio = _relatorio;
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: casca.faixa,
+              border: const Border(bottom: BorderSide(color: Cores.ouroVelho, width: 4)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const .fromLTRB(8, 4, 20, 20),
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: .centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.chevron_left, color: Cores.textoClaro),
+                        label: const Text('Voltar', style: TextStyle(color: Cores.textoClaro)),
+                      ),
+                    ),
+                    // na faixa, o escudo fica dourado (como no protótipo) para não sumir no fundo
+                    Brasao(casca: Casca(Cores.ouroVelho, casca.faixa), largura: 56),
+                    const SizedBox(height: 8),
+                    Text(
+                      a.nome,
+                      textAlign: .center,
+                      style: const TextStyle(
+                        fontFamily: 'Cinzel',
+                        fontWeight: .w700,
+                        fontSize: 24,
+                        letterSpacing: 0.7,
+                        color: Cores.textoClaro,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      [a.civilizacao, if (a.treino) 'império de treino' else ?a.dono].join(' · '),
+                      style: const TextStyle(fontSize: 12, color: Cores.textoClaro),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const .fromLTRB(20, 16, 20, 16),
+              children: [
+                Grade(
+                  colunas: 3,
+                  filhos: [
+                    Indicador(rotulo: 'Províncias', valor: inteiro(a.provincias)),
+                    Indicador(rotulo: 'Prestígio', valor: inteiro(a.prestigio)),
+                    Indicador(rotulo: 'Situação', valor: impedimento ?? 'no alcance', texto: true),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const .all(12),
+                  decoration: BoxDecoration(
+                    color: Cores.cartao,
+                    border: Border.all(color: Cores.borda),
+                    borderRadius: .circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('O que seus espiões sabem', style: TextStyle(fontWeight: .w600, fontSize: 13)),
+                          ),
+                          if (relatorio != null)
+                            Text(
+                              haQuanto(relatorio.$1, DateTime.now()),
+                              style: const TextStyle(fontSize: 13, color: Cores.textoSuave),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        relatorio == null
+                            ? 'Nada recente. Sem espionagem, o ataque vai às cegas.'
+                            : descreverEspionagem(relatorio.$2),
+                        style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            decoration: const BoxDecoration(
+              color: Cores.cartao,
+              border: Border(top: BorderSide(color: Cores.borda)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const .fromLTRB(20, 12, 20, 12),
+                child: Column(
+                  crossAxisAlignment: .stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(onPressed: _espionar, child: const Text('Espionar')),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: impedimento == null ? _atacar : null,
+                            child: const Text('Atacar'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_status.isNotEmpty || impedimento != null)
+                      Padding(
+                        padding: const .only(top: 8),
+                        child: Text(
+                          _status.isNotEmpty ? _status : 'Não dá para atacar: $impedimento.',
+                          style: const TextStyle(fontSize: 12, color: Cores.textoMedio),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

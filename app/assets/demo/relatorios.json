@@ -1,0 +1,142 @@
+{
+ "batalhas": [
+  {
+   "id": "2",
+   "em": "2026-12-04T22:00:00.000Z",
+   "papel": "defesa",
+   "oponente": {
+    "id": "8",
+    "nome": "Roma Aureliana"
+   },
+   "tipo": "saque",
+   "venceu": true,
+   "relatorio": {
+    "elo": {
+     "atacante": -15.26369320647791,
+     "defensor": 15.26369320647791
+    },
+    "tipo": "saque",
+    "moral": {
+     "atacante": -5,
+     "defensor": 3
+    },
+    "razao": 0.20642700137441217,
+    "ganhos": {
+     "ouro": 0,
+     "fator": 1,
+     "comida": 0,
+     "provincias": 0,
+     "construcoesRecebidas": {},
+     "construcoesDestruidas": {}
+    },
+    "perdas": {
+     "atacante": {
+      "infantaria": 6
+     },
+     "defensor": {
+      "arqueiros": 0,
+      "cavalaria": 0,
+      "infantaria": 1
+     }
+    },
+    "enviadas": {
+     "infantaria": 35
+    },
+    "prestigio": {
+     "atacante": 0,
+     "defensor": 8
+    },
+    "forcaAtaque": 92.46372583907241,
+    "forcaDefesa": 447.9245700583714,
+    "atacanteVenceu": false,
+    "formacaoAtaque": null,
+    "formacaoDefesa": "muralha_de_escudos"
+   }
+  },
+  {
+   "id": "1",
+   "em": "2026-12-04T21:20:00.000Z",
+   "papel": "ataque",
+   "oponente": {
+    "id": "1",
+    "nome": "Treino 12"
+   },
+   "tipo": "saque",
+   "venceu": true,
+   "relatorio": {
+    "elo": {
+     "atacante": 16,
+     "defensor": -16
+    },
+    "tipo": "saque",
+    "moral": {
+     "atacante": 3,
+     "defensor": -5
+    },
+    "razao": 1.1776661663643098,
+    "ganhos": {
+     "ouro": 282.6398799274343,
+     "fator": 1,
+     "comida": 211.97990994557574,
+     "provincias": 0,
+     "construcoesRecebidas": {},
+     "construcoesDestruidas": {}
+    },
+    "perdas": {
+     "atacante": {
+      "arqueiros": 1,
+      "cavalaria": 1,
+      "infantaria": 3
+     },
+     "defensor": {
+      "arqueiros": 1,
+      "cavalaria": 0,
+      "lanceiros": 0,
+      "infantaria": 1
+     }
+    },
+    "enviadas": {
+     "arqueiros": 10,
+     "cavalaria": 15,
+     "infantaria": 40
+    },
+    "prestigio": {
+     "atacante": 11.776661663643097,
+     "defensor": 0
+    },
+    "forcaAtaque": 296.07668909104166,
+    "forcaDefesa": 251.40969278678475,
+    "atacanteVenceu": true,
+    "formacaoAtaque": "cunha",
+    "formacaoDefesa": "muralha_de_escudos"
+   }
+  }
+ ],
+ "espionagens": [
+  {
+   "id": "1",
+   "em": "2026-12-04T21:00:00.000Z",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20"
+   },
+   "sucesso": true,
+   "relatorio": {
+    "chance": 0.7225433526011561,
+    "sucesso": true,
+    "composicao": {
+     "cerco": 0,
+     "arqueiros": 0.25,
+     "cavalaria": 0.15,
+     "lanceiros": 0.2,
+     "infantaria": 0.4
+    },
+    "margemErro": 0.17636480411046881,
+    "formacaoDefesa": "muralha_de_escudos",
+    "espioesPerdidos": 0,
+    "forcaDefesaEstimada": 365.6708142166919
+   }
+  }
+ ],
+ "espionagensSofridas": []
+}

@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:strategos/api/demo.dart';
 import 'package:strategos/api/jogo_api.dart';
+import 'package:strategos/app.dart';
 import 'package:strategos/modelos.dart';
 
 /// Respostas reais do servidor (as mesmas do modo demonstração), lidas de forma síncrona.
@@ -15,13 +19,26 @@ ResultadoAcao previaDemo(String acao) {
   return ResultadoAcao.fromJson(p['resposta'] as Map<String, dynamic>);
 }
 
+/// Prévia de combate gravada no modo demonstração (ex.: 'atacar', 'tregua').
+ResultadoCombate previaCombateDemo(String acao) {
+  final previas = (respostaDemo('previas')['previas'] as List).cast<Map<String, dynamic>>();
+  final p = previas.firstWhere((p) => (p['pedido'] as Map)['acao'] == acao);
+  return ResultadoCombate.fromJson(p['resposta'] as Map<String, dynamic>);
+}
+
 /// API falsa: devolve respostas fixas e registra o que o app pediu.
 class ApiFalsa implements JogoApi {
   bool temImperio = false;
   ResultadoAcao Function(PedidoAcao) respostaPrevia = (_) => previaDemo('construir');
   ResultadoAcao Function(PedidoAcao) respostaAcao = (_) => previaDemo('construir');
 
+  ResultadoCombate Function(PedidoCombate) respostaPreviaCombate = (p) =>
+      previaCombateDemo(p.toJson()['acao']! as String);
+  ResultadoCombate Function(PedidoCombate) respostaAcaoCombate = (p) =>
+      previaCombateDemo(p.toJson()['acao']! as String);
+
   final previas = <Map<String, Object>>[];
+  final pedidosCombate = <Map<String, Object?>>[];
   final acoes = <Map<String, Object>>[];
   final entradas = <Map<String, String?>>[];
   int leiturasEstado = 0;
@@ -48,8 +65,50 @@ class ApiFalsa implements JogoApi {
   }
 
   @override
+  Future<ResultadoCombate> previaCombate(PedidoCombate pedido) async {
+    pedidosCombate.add({'rota': 'previa', ...pedido.toJson()});
+    return respostaPreviaCombate(pedido);
+  }
+
+  @override
+  Future<ResultadoCombate> acaoCombate(PedidoCombate pedido) async {
+    pedidosCombate.add({'rota': 'acao', ...pedido.toJson()});
+    return respostaAcaoCombate(pedido);
+  }
+
+  @override
+  Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(respostaDemo('alvos'));
+
+  @override
+  Future<Relatorios> relatorios() async => Relatorios.fromJson(respostaDemo('relatorios'));
+
+  @override
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao}) async {
     entradas.add({'nomeExibicao': nomeExibicao, 'nomeImperio': nomeImperio, 'civilizacao': civilizacao});
     temImperio = true;
   }
+}
+
+/// Espera os futures da API falsa sem pumpAndSettle (a contagem de turnos tem um timer periódico).
+Future<void> esperar(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Tela alta, para as listas montarem todos os itens.
+void telaGrande(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1200, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<ApiFalsa> abrirLogado(WidgetTester tester, {bool temImperio = true}) async {
+  telaGrande(tester);
+  final api = ApiFalsa()..temImperio = temImperio;
+  final sessao = DemoSessao();
+  await sessao.entrar('a@b.c', 'senha123');
+  await tester.pumpWidget(StrategosApp(sessao: sessao, api: api));
+  await esperar(tester);
+  return api;
 }

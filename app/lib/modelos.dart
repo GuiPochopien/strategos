@@ -4,6 +4,10 @@
 /// chegam prontos do servidor e só são exibidos.
 library;
 
+import 'modelos_combate.dart';
+
+export 'modelos_combate.dart';
+
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 Map<String, double> _mapaNumeros(Object? v) => (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, _d(n)));
@@ -97,6 +101,10 @@ class EstadoImperio {
     required this.muralha,
     required this.desgaste,
     required this.militar,
+    required this.treguaAte,
+    required this.formacaoDefesa,
+    required this.elo,
+    required this.combate,
   });
 
   final String nome;
@@ -141,6 +149,16 @@ class EstadoImperio {
   final ProximoDesgaste desgaste;
   final Militar militar;
 
+  /// Fim da trégua, se há uma ativa.
+  final DateTime? treguaAte;
+
+  /// Formação com que o império se defende; null = nenhuma.
+  final String? formacaoDefesa;
+
+  /// Estratego (Elo) do império.
+  final double elo;
+  final InfoCombate combate;
+
   /// Soldados do exército (sem espiões), já somados pelo servidor.
   int get soldados => militar.soldados;
 
@@ -180,6 +198,13 @@ class EstadoImperio {
       muralha: (estado['muralha'] as num).toInt(),
       desgaste: ProximoDesgaste.fromJson(derivados['desgaste'] as Map<String, dynamic>),
       militar: Militar.fromJson(derivados['militar'] as Map<String, dynamic>),
+      treguaAte: switch (j['treguaAte']) {
+        final String t => DateTime.parse(t),
+        _ => null,
+      },
+      formacaoDefesa: j['formacaoDefesa'] as String?,
+      elo: _d(j['elo']),
+      combate: InfoCombate.fromJson(derivados['combate'] as Map<String, dynamic>),
     );
   }
 

@@ -2,15 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
 
-/// Abas do protótipo cujas regras ainda não existem no servidor (combate e ranking).
+/// Abas do protótipo cujas regras ainda não existem no servidor (ranking).
 /// Mostram o que vem, sem números inventados.
 class EmBreveTela extends StatelessWidget {
-  const EmBreveTela.atacar({super.key})
-    : titulo = 'Atacar',
-      texto =
-          'Escolher um alvo no alcance, ler o relatório do espião, o tipo de ataque e a formação, '
-          'e ver a chance estimada antes de confirmar. Depois, o relatório da batalha explica por que venceu ou perdeu.';
-
   const EmBreveTela.ranking({super.key})
     : titulo = 'Ranking',
       texto = 'Domínio e Estratego do round, com a sua posição sempre visível no fim da lista.';

@@ -19,12 +19,61 @@ void main() {
     expect(e.tiposConstrucao.first, 'casa'); // ordem de exibição, não a do jsonb
     expect(e.militar.tiposTropa.first, 'infantaria');
     expect(e.militar.custoTreino['infantaria']!['ouro'], greaterThan(0));
-    expect(e.soldados, 50);
+    // as batalhas do demo são sorteadas: confere a soma, não um número fixo
+    expect(e.soldados, e.tropas.entries.where((t) => t.key != 'espioes').fold(0, (a, t) => a + t.value));
     expect(e.muralha, 2);
     expect(e.desgaste.algumEfeito, isTrue);
 
     final p = previaDemo('construir');
     expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 5));
+  });
+
+  test('lê alvos, relatórios e o combate do estado', () {
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    expect(e.formacaoDefesa, 'muralha_de_escudos');
+    expect(e.elo, greaterThan(0));
+    expect(e.combate.turnosAtaque, greaterThan(0));
+    expect(e.combate.formacoesAtaque.map((f) => f.id), containsAll(['cunha', 'mercenarios']));
+    expect(e.combate.formacoesDefesa.map((f) => f.id), contains('emboscada'));
+    expect(e.combate.custoTregua['ouro'], greaterThan(0));
+
+    final lista = ListaAlvos.fromJson(respostaDemo('alvos'));
+    expect(lista.alcanceMin, lessThan(lista.alcanceMax));
+    final espionado = lista.alvos.firstWhere((a) => a.espionagem != null);
+    expect(espionado.espionagem!.relatorio.sucesso, isTrue);
+    expect(espionado.espionagem!.relatorio.composicao, isNotEmpty);
+    expect(lista.alvos.where((a) => a.treino), isNotEmpty);
+    expect(lista.alvos.where((a) => !a.noAlcance).map((a) => a.impedimento), everyElement('fora do seu alcance'));
+
+    final r = Relatorios.fromJson(respostaDemo('relatorios'));
+    expect(r.batalhas.map((b) => b.ataque), containsAll([true, false]));
+    final ataque = r.batalhas.firstWhere((b) => b.ataque);
+    expect(ataque.relatorio.enviadas.values.fold(0, (a, b) => a + b), greaterThan(0));
+    expect(ataque.venceu, ataque.relatorio.atacanteVenceu);
+    expect(r.espionagens.single.alvo, espionado.nome);
+
+    expect(previaCombateDemo('atacar'), isA<CombateAceito>().having((a) => a.turnosGastos, 'turnos', 3));
+    expect(previaCombateDemo('espionar'), isA<CombateAceito>());
+  });
+
+  test('pedidos de combate levam só a intenção', () {
+    expect(
+      const Atacar(alvo: '7', tipo: 'saque', tropas: {'infantaria': 10, 'arqueiros': 0}, formacao: null).toJson(),
+      {
+        'acao': 'atacar',
+        'alvo': '7',
+        'tipo': 'saque',
+        'tropas': {'infantaria': 10},
+        'formacao': null,
+      },
+    );
+    expect(const Espionar('3').toJson(), {'acao': 'espionar', 'alvo': '3'});
+    expect(const IniciarTregua().toJson(), {'acao': 'tregua'});
+    expect(const MudarFormacaoDefesa('emboscada').toJson(), {'acao': 'formacao_defesa', 'formacao': 'emboscada'});
+    expect(
+      ResultadoCombate.fromJson({'ok': false, 'motivo': 'alvo_protegido', 'mensagem': 'o alvo está protegido'}),
+      isA<CombateRecusado>().having((r) => r.motivo, 'motivo', 'alvo_protegido'),
+    );
   });
 
   test('pedidos levam só a intenção', () {
@@ -56,5 +105,7 @@ void main() {
     expect(duracao(const Duration(minutes: 13, seconds: 5)), '13 min 05 s');
     expect(duracao(const Duration(hours: 2, minutes: 3)), '2h03');
     expect(rotulo('ouro_mercados'), 'ouro mercados');
+    expect(rotuloRecurso('mercenarios'), 'Mercenários');
+    expect(rotulo('arqueiros_em_planicie'), 'arqueiros em planície');
   });
 }

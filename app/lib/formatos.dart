@@ -28,14 +28,23 @@ String duracao(Duration d) {
 }
 
 /// "ouro_mercados" → "ouro mercados", "espioes" → "espiões".
-String rotulo(String chave) => _comAcento[chave] ?? chave.replaceAll('_', ' ');
+String rotulo(String chave) => [for (final p in chave.split('_')) _comAcento[p] ?? p].join(' ');
 
-/// Chaves do config sem acento (elas são identificadores) e o nome para exibir.
-const _comAcento = {'espioes': 'espiões'};
+/// Palavras das chaves do config sem acento (elas são identificadores) e como exibir.
+const _comAcento = {
+  'espioes': 'espiões',
+  'mercenarios': 'mercenários',
+  'planicie': 'planície',
+  'nao': 'não',
+  'invasao': 'invasão',
+  'construcoes': 'construções',
+  'producao': 'produção',
+  'populacao': 'população',
+};
 
 /// "ouro" → "Ouro", "ouro_mercados" → "Ouro mercados", "espioes" → "Espiões".
 String rotuloRecurso(String chave) {
-  final r = _comAcento[chave] ?? rotulo(chave);
+  final r = rotulo(chave);
   return r.isEmpty ? r : r[0].toUpperCase() + r.substring(1);
 }
 

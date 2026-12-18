@@ -4,6 +4,7 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'componentes.dart';
 
 enum TipoAcao {
   governar('Governar', 'Quantos turnos'),
@@ -232,7 +233,7 @@ class _CartaoPrevia extends StatelessWidget {
       AcaoAceita(:final custo, :final producao, :final turnosGastos) => Column(
         crossAxisAlignment: .stretch,
         children: [
-          _Caixa(
+          CaixaLinhas(
             linhas: [
               ('Custo', listaRecursos(custo, (v) => inteiro(v.ceil()))),
               ('Turnos', '$turnosGastos'),
@@ -254,47 +255,6 @@ class _CartaoPrevia extends StatelessWidget {
         ],
       ),
     };
-  }
-}
-
-class _Caixa extends StatelessWidget {
-  const _Caixa({required this.linhas});
-
-  final List<(String, String)> linhas;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const .all(12),
-      decoration: BoxDecoration(
-        color: Cores.cartao,
-        border: Border.all(color: Cores.borda),
-        borderRadius: .circular(8),
-      ),
-      child: Column(
-        children: [
-          for (final (rotulo, valor) in linhas)
-            Padding(
-              padding: const .symmetric(vertical: 2),
-              child: Row(
-                crossAxisAlignment: .start,
-                children: [
-                  Expanded(
-                    child: Text(rotulo, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
-                  ),
-                  Flexible(
-                    child: Text(
-                      valor,
-                      textAlign: .end,
-                      style: const TextStyle(fontWeight: .w600, fontFeatures: [FontFeature.tabularFigures()]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }
 

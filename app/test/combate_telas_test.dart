@@ -1,0 +1,159 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:strategos/formatos.dart';
+import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/painel_acao.dart';
+
+import 'apoio.dart';
+
+/// Espera também as animações de rota e de folha inferior.
+Future<void> navegar(WidgetTester tester) async {
+  await esperar(tester);
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Future<ApiFalsa> abrirAtacar(WidgetTester tester) async {
+  final api = await abrirLogado(tester);
+  await tester.tap(find.text('Atacar').last); // aba
+  await esperar(tester);
+  return api;
+}
+
+void main() {
+  final alvos = ListaAlvos.fromJson(respostaDemo('alvos'));
+  final espionado = alvos.alvos.firstWhere((a) => a.espionagem != null);
+  final relatorios = Relatorios.fromJson(respostaDemo('relatorios'));
+
+  testWidgets('aba Atacar: alcance, alvos com o que é público e a própria defesa', (tester) async {
+    await abrirAtacar(tester);
+    expect(
+      find.text('Alcance: impérios de ${inteiro(alvos.alcanceMin)} a ${inteiro(alvos.alcanceMax)} províncias'),
+      findsOneWidget,
+    );
+    for (final a in alvos.alvos) {
+      expect(find.text(a.nome), findsOneWidget);
+    }
+    expect(find.text('espionado'), findsOneWidget);
+    expect(find.text('fora do seu alcance'), findsWidgets);
+    expect(find.text('Formação: Muralha de escudos'), findsOneWidget);
+    expect(find.text('Sem formação de defesa'), findsNothing);
+    expect(find.text('Pedir trégua'), findsOneWidget);
+  });
+
+  testWidgets('formação de defesa: escolher grava no servidor e recarrega', (tester) async {
+    final api = await abrirAtacar(tester);
+    api.respostaAcaoCombate = (_) => const CombateAceito();
+    final leituras = api.leiturasEstado;
+
+    await tester.tap(find.text('Formação: Muralha de escudos'));
+    await navegar(tester);
+    expect(find.text('Formação de defesa'), findsOneWidget);
+    await tester.tap(find.text('Emboscada'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'formacao': 'emboscada'});
+    expect(api.leiturasEstado, greaterThan(leituras));
+    expect(find.text('Formação de defesa trocada.'), findsOneWidget);
+  });
+
+  testWidgets('trégua: prévia do servidor e confirmação', (tester) async {
+    final api = await abrirAtacar(tester);
+    final previa = previaCombateDemo('tregua') as CombateAceito;
+    api.respostaAcaoCombate = (_) => CombateAceito(
+      custo: previa.custo,
+      duracaoTreguaHoras: previa.duracaoTreguaHoras,
+      treguaAte: DateTime.utc(2026, 12, 5, 6),
+    );
+
+    await tester.tap(find.text('Pedir trégua'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'tregua'});
+    expect(find.text(listaRecursos(previa.custo, (v) => inteiro(v.ceil()))), findsOneWidget);
+    await tester.tap(find.text('Confirmar'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'tregua'});
+    expect(find.textContaining('Trégua até'), findsOneWidget);
+  });
+
+  testWidgets('oponente: relatório válido e espionar de novo', (tester) async {
+    final api = await abrirAtacar(tester);
+    final novo = RelatorioEspionagem.fromJson({
+      'sucesso': true,
+      'chance': 0.75,
+      'forcaDefesaEstimada': 512.4,
+      'margemErro': 0.1,
+      'composicao': {'infantaria': 0.5, 'arqueiros': 0.5},
+      'formacaoDefesa': null,
+      'espioesPerdidos': 0,
+    });
+    api.respostaAcaoCombate = (_) => CombateAceito(turnosGastos: 1, espionagem: novo);
+
+    await tester.tap(find.text(espionado.nome));
+    await navegar(tester);
+    expect(find.text('O que seus espiões sabem'), findsOneWidget);
+    expect(find.textContaining('Força de defesa estimada: '), findsOneWidget);
+
+    await tester.tap(find.text('Espionar'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'espionar', 'alvo': espionado.id});
+    await tester.tap(find.text('Confirmar'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'espionar', 'alvo': espionado.id});
+    expect(find.textContaining('Força de defesa estimada: 512 (margem ±10%)'), findsOneWidget);
+    expect(find.textContaining('Espionagem bem-sucedida (1 turno, a chance era 75%)'), findsOneWidget);
+  });
+
+  testWidgets('ataque: tropas e formação escolhidas vão para o servidor; abre o relatório', (tester) async {
+    final api = await abrirAtacar(tester);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    final batalha = relatorios.batalhas.firstWhere((b) => b.ataque);
+    api.respostaAcaoCombate = (_) => CombateAceito(turnosGastos: 3, batalha: batalha.relatorio);
+
+    await tester.tap(find.text(espionado.nome));
+    await navegar(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Atacar'));
+    await navegar(tester);
+    expect(find.text('Atacar ${espionado.nome}'), findsOneWidget);
+    expect(find.text('Cerco'), findsOneWidget); // ainda não existe: aparece apagado
+
+    await tester.tap(find.text('Saque'));
+    await tester.enterText(find.byKey(const Key('tropa_infantaria')), '10');
+    await tester.tap(find.text('Cunha'));
+    await tester.pump();
+    await tester.tap(find.textContaining('ver custo'));
+    await esperar(tester);
+    final tropas = {
+      for (final t in ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco'])
+        if ((e.tropas[t] ?? 0) > 0) t: t == 'infantaria' ? 10 : e.tropas[t]!,
+    };
+    expect(api.pedidosCombate.last, {
+      'rota': 'previa',
+      'acao': 'atacar',
+      'alvo': espionado.id,
+      'tipo': 'saque',
+      'tropas': tropas,
+      'formacao': 'cunha',
+    });
+    expect(find.text('Turnos'), findsOneWidget);
+
+    final total = tropas.values.fold(0, (a, b) => a + b);
+    await tester.tap(find.text('Atacar com ${inteiro(total)}'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last['rota'], 'acao');
+    expect(find.text(batalha.venceu ? 'Vitória' : 'Derrota'), findsOneWidget);
+    expect(find.text('Forças'), findsOneWidget);
+  });
+
+  testWidgets('relatórios: batalhas de ataque e de defesa e espionagens', (tester) async {
+    await abrirAtacar(tester);
+    await tester.tap(find.text('Relatórios'));
+    await navegar(tester);
+    final defesa = relatorios.batalhas.firstWhere((b) => !b.ataque);
+    expect(find.textContaining('de ${defesa.oponente}'), findsOneWidget);
+    expect(find.textContaining('· ${relatorios.espionagens.single.alvo} ·'), findsOneWidget);
+
+    await tester.tap(find.textContaining('de ${defesa.oponente}'));
+    await navegar(tester);
+    expect(find.textContaining('contra você'), findsOneWidget);
+    expect(find.text(defesa.venceu ? 'Vitória' : 'Derrota'), findsOneWidget);
+  });
+}

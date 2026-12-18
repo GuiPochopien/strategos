@@ -3,17 +3,25 @@ import 'package:material_ui/material_ui.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'combate_textos.dart';
 import 'componentes.dart';
 import 'painel_acao.dart';
 
 /// Aba Exército do protótipo: tropas atuais com a parte de cada tipo no exército,
-/// botão de treinar por tipo e o exercício militar. Formações chegam com o combate.
+/// botão de treinar por tipo, o exercício militar e a formação de defesa.
 class ExercitoPainel extends StatelessWidget {
-  const ExercitoPainel({super.key, required this.estado, required this.ultimaAcao, required this.abrirAcao});
+  const ExercitoPainel({
+    super.key,
+    required this.estado,
+    required this.ultimaAcao,
+    required this.abrirAcao,
+    required this.mudarFormacaoDefesa,
+  });
 
   final EstadoImperio estado;
   final String ultimaAcao;
   final void Function(TipoAcao tipo, {String? opcao}) abrirAcao;
+  final VoidCallback mudarFormacaoDefesa;
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +72,23 @@ class ExercitoPainel extends StatelessWidget {
         const SizedBox(height: 8),
         Text(ultimaAcao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
         const SizedBox(height: 16),
-        const Text('Formação', style: estiloTitulo),
+        const Text('Formação de defesa', style: estiloTitulo),
         const SizedBox(height: 8),
-        const Aviso(
-          titulo: 'Em breve',
-          texto:
-              'Composição, formação de defesa e formações salvas para o ataque chegam junto com o combate '
-              '(próxima fase).',
+        BotaoAcao(
+          titulo: nomeFormacao(e.formacaoDefesa),
+          detalhe: e.formacaoDefesa == null
+              ? 'sem formação · toque para escolher (não custa nada)'
+              : [
+                  for (final f in e.combate.formacoesDefesa)
+                    if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
+                ].join(),
+          destaque: e.formacaoDefesa == null,
+          aoTocar: mudarFormacaoDefesa,
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'A formação de ataque se escolhe a cada ataque, na aba Atacar.',
+          style: TextStyle(fontSize: 12, color: Cores.textoSuave),
         ),
       ],
     );

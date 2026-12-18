@@ -4,32 +4,9 @@ import 'package:strategos/api/demo.dart';
 import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/combate_textos.dart';
 
 import 'apoio.dart';
-
-/// Espera os futures da API falsa sem pumpAndSettle (a contagem de turnos tem um timer periódico).
-Future<void> esperar(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-}
-
-/// Tela alta, para as listas montarem todos os itens.
-void telaGrande(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1200, 2400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-}
-
-Future<ApiFalsa> abrirLogado(WidgetTester tester, {bool temImperio = true}) async {
-  telaGrande(tester);
-  final api = ApiFalsa()..temImperio = temImperio;
-  final sessao = DemoSessao();
-  await sessao.entrar('a@b.c', 'senha123');
-  await tester.pumpWidget(StrategosApp(sessao: sessao, api: api));
-  await esperar(tester);
-  return api;
-}
 
 void main() {
   testWidgets('sem login mostra a tela de login e entra', (tester) async {
@@ -170,6 +147,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('${e.soldados} soldados · limite ${inteiro(e.militar.limiteExercito)}'), findsOneWidget);
     expect(find.text('Infantaria'), findsOneWidget);
+    expect(find.text(nomeFormacao(e.formacaoDefesa)), findsOneWidget); // formação de defesa
 
     await tester.tap(find.byTooltip('Treinar infantaria'));
     await esperar(tester);
