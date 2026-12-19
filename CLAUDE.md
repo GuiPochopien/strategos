@@ -29,11 +29,12 @@ game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
                         criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
-pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote
+pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
+                        combate, espionagem, trégua, ranking
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
-  functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios
+  functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
-                        repositorio, pedidos
+                        servico_ranking, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -161,5 +162,14 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   relatório, vantagem neutra; sem bônus de planície, porque o terreno do alvo não é público). O app
   compara com a defesa estimada pelo espião e mostra a faixa de ataque ÷ defesa. Modo demonstração com impérios de treino, um rival, espionagem e batalhas (sorteadas a
   cada vez que o gerar_demo roda; os testes não dependem dos números sorteados).
-- Próximo: passada estética (o dono vai mandar prints) e publicar no Supabase (confirmar o import de
+- Feito: Ranking. Regras: `dominio` e `forcaExercito` (ranking.ts, pesos em `ranking.dominio`), conferidos com o
+  simulador (+ pedra das minas, divergência 3). Servidor: /ranking lista os impérios do round com Domínio (desgaste
+  aplicado pelo relógio) e ELO, só os totais, top 50 e a linha do próprio império. App: aba Ranking (Domínio /
+  Estratego, pódio em ouro, o próprio império em destaque e no fim da lista se ficar fora). Sem setas de variação
+  (não há histórico de posições).
+- Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
+  histórico público; 3. Tutorial em passos, com recompensas; 4. Relatório de ausência; 5. Sabotagem;
+  6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
+  "Faltam X passos para o teste definitivo".
+- Depois do roteiro: publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

@@ -110,7 +110,7 @@ class ImperioPainel extends StatelessWidget {
                 detalhe: '${inteiro(e.soldados)} soldados · limite ${inteiro(e.militar.limiteExercito)}',
                 aoTocar: () => abrirAba(.exercito),
               ),
-              BotaoAcao(titulo: 'Atacar', detalhe: 'em breve', aoTocar: () => abrirAba(.atacar)),
+              BotaoAcao(titulo: 'Atacar', detalhe: 'alvos, espionagem e relatórios', aoTocar: () => abrirAba(.atacar)),
               BotaoAcao(
                 titulo: 'Reforçar muralha',
                 detalhe: e.muralha >= e.militar.muralhaMaximo

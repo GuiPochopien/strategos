@@ -7,11 +7,11 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'atacar_tela.dart';
-import 'em_breve_tela.dart';
 import 'exercito_tela.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
+import 'ranking_tela.dart';
 
 /// Abas da barra inferior, na ordem do protótipo.
 enum Aba {
@@ -169,7 +169,7 @@ class _JogoTelaState extends State<JogoTela> {
                         pedirTregua: _pedirTregua,
                         aoMudar: _recarregar,
                       ),
-                      .ranking => const EmBreveTela.ranking(),
+                      .ranking => RankingPainel(api: widget.api, estado: e),
                     },
                   ),
               ],

@@ -59,11 +59,22 @@ void main() {
     expect(find.textContaining('${e.civilizacao} · Dia '), findsOneWidget);
   });
 
-  testWidgets('abas ainda sem regra mostram "em breve"', (tester) async {
+  testWidgets('ranking: Domínio e Estratego, com o próprio império em destaque', (tester) async {
     await abrirLogado(tester);
+    final r = Ranking.fromJson(respostaDemo('ranking'));
     await tester.tap(find.text('Ranking'));
-    await tester.pump();
-    expect(find.text('Em breve'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('dia ${r.dia} de ${r.dias} · ${r.total} impérios'), findsOneWidget);
+    final primeiro = r.dominio.lista.first;
+    expect(find.text(primeiro.nome), findsOneWidget);
+    expect(find.text(inteiro(primeiro.valor)), findsWidgets);
+    expect(find.text('${r.dominio.voce!.nome} (você)'), findsOneWidget);
+
+    await tester.tap(find.text('Estratego (ELO)'));
+    await tester.pumpAndSettle();
+    expect(find.text(inteiro(r.estratego.lista.first.valor)), findsWidgets);
+    expect(find.textContaining('ELO das batalhas'), findsOneWidget);
+
     await tester.tap(find.text('Império'));
     await tester.pump();
     expect(find.text('Ações'), findsOneWidget);

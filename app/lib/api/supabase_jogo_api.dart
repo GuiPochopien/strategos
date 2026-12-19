@@ -50,6 +50,9 @@ class SupabaseJogoApi implements JogoApi {
   Future<Relatorios> relatorios() async => Relatorios.fromJson(await _chamar('relatorios'));
 
   @override
+  Future<Ranking> ranking() async => Ranking.fromJson(await _chamar('ranking'));
+
+  @override
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao}) async {
     await _chamar('entrar', {'nomeExibicao': nomeExibicao, 'nomeImperio': nomeImperio, 'civilizacao': civilizacao});
   }

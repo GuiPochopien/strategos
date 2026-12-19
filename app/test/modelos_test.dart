@@ -61,6 +61,24 @@ void main() {
     expect(previaCombateDemo('espionar'), isA<CombateAceito>());
   });
 
+  test('lê o ranking com a linha do próprio império', () {
+    final r = Ranking.fromJson(respostaDemo('ranking'));
+    expect(r.total, greaterThan(1));
+    for (final c in [r.dominio, r.estratego]) {
+      expect([for (final l in c.lista) l.posicao], [for (var i = 1; i <= c.lista.length; i++) i]);
+      for (var i = 1; i < c.lista.length; i++) {
+        expect(c.lista[i - 1].valor, greaterThanOrEqualTo(c.lista[i].valor));
+      }
+      expect(c.voce!.proprio, isTrue);
+      expect(c.lista.where((l) => l.treino).every((l) => l.dono == null), isTrue);
+    }
+    final fora = Classificacao.fromJson({
+      'lista': [respostaDemo('ranking')['dominio']['lista'].firstWhere((l) => l['proprio'] != true)],
+      'voce': respostaDemo('ranking')['dominio']['voce'],
+    });
+    expect(fora.voceForaDaLista, isTrue);
+  });
+
   test('pedidos de combate levam só a intenção', () {
     expect(
       const Atacar(alvo: '7', tipo: 'saque', tropas: {'infantaria': 10, 'arqueiros': 0}, formacao: null).toJson(),

@@ -7,6 +7,7 @@ library;
 import 'modelos_combate.dart';
 
 export 'modelos_combate.dart';
+export 'modelos_ranking.dart';
 
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
