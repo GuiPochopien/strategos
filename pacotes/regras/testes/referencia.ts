@@ -10,7 +10,13 @@ export interface Referencia {
   capacidade: { civilizacao: string; provincias: number; casas: number; capacidade: number }[];
   producao: { estado: EstadoImperio; contexto: Contexto; esperado: Recursos; bonusTardioDepois: boolean }[];
   governar: { estado: EstadoImperio; contexto: Contexto; n: number; esperado: EstadoImperio }[];
-  riqueza: { estado: EstadoImperio; riquezaSimulador: number; pedraMinas: number }[];
+  riqueza: {
+    estado: EstadoImperio;
+    riquezaSimulador: number;
+    pedraMinas: number;
+    forcaBruta: number;
+    dominioSimulador: number;
+  }[];
   sequencias: {
     estado: EstadoImperio;
     contexto: Contexto;

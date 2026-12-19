@@ -5663,7 +5663,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2506.836459171378,
-   "pedraMinas": 297.5932350390286
+   "pedraMinas": 297.5932350390286,
+   "forcaBruta": 10843.0,
+   "dominioSimulador": 10722.90823368489
   },
   {
    "estado": {
@@ -5701,7 +5703,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 3022.0380920302305,
-   "pedraMinas": 237.99313893653516
+   "pedraMinas": 237.99313893653516,
+   "forcaBruta": 4127.0,
+   "dominioSimulador": 10327.440793044927
   },
   {
    "estado": {
@@ -5739,7 +5743,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1219.5717324858879,
-   "pedraMinas": 17.191977077363894
+   "pedraMinas": 17.191977077363894,
+   "forcaBruta": 2065.0,
+   "dominioSimulador": 3331.199656182135
   },
   {
    "estado": {
@@ -5777,7 +5783,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2003.6654408597412,
-   "pedraMinas": 207.4634655532359
+   "pedraMinas": 207.4634655532359,
+   "forcaBruta": 1359.0,
+   "dominioSimulador": 5706.672890697861
   },
   {
    "estado": {
@@ -5815,7 +5823,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2102.2518961111914,
-   "pedraMinas": 294.1568836712913
+   "pedraMinas": 294.1568836712913,
+   "forcaBruta": 104.0,
+   "dominioSimulador": 4931.8097720535
   },
   {
    "estado": {
@@ -5853,7 +5863,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 3965.593801612982,
-   "pedraMinas": 839.6988214753381
+   "pedraMinas": 839.6988214753381,
+   "forcaBruta": 1804.0,
+   "dominioSimulador": 10188.570262662071
   },
   {
    "estado": {
@@ -5891,7 +5903,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 988.3789286472617,
-   "pedraMinas": 87.94347564642213
+   "pedraMinas": 87.94347564642213,
+   "forcaBruta": 576.0,
+   "dominioSimulador": 2606.9876367992056
   },
   {
    "estado": {
@@ -5929,7 +5943,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1997.8182035909576,
-   "pedraMinas": 120.65883554647598
+   "pedraMinas": 120.65883554647598,
+   "forcaBruta": 3726.0,
+   "dominioSimulador": 6267.224969015369
   },
   {
    "estado": {
@@ -5967,7 +5983,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 3253.6320393855895,
-   "pedraMinas": 419.8645598194131
+   "pedraMinas": 419.8645598194131,
+   "forcaBruta": 1067.0,
+   "dominioSimulador": 9005.691211247204
   },
   {
    "estado": {
@@ -6005,7 +6023,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 353.2326928459029,
-   "pedraMinas": 96.52509652509652
+   "pedraMinas": 96.52509652509652,
+   "forcaBruta": 186.0,
+   "dominioSimulador": 1002.3582221931565
   },
   {
    "estado": {
@@ -6043,7 +6063,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 4272.058695299825,
-   "pedraMinas": 970.4837618403247
+   "pedraMinas": 970.4837618403247,
+   "forcaBruta": 3509.0,
+   "dominioSimulador": 10154.11845839969
   },
   {
    "estado": {
@@ -6081,7 +6103,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1678.3498985564843,
-   "pedraMinas": 435.32338308457713
+   "pedraMinas": 435.32338308457713,
+   "forcaBruta": 1346.0,
+   "dominioSimulador": 4333.813134882751
   },
   {
    "estado": {
@@ -6119,7 +6143,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2665.2517206787925,
-   "pedraMinas": 362.143891839691
+   "pedraMinas": 362.143891839691,
+   "forcaBruta": 3116.0,
+   "dominioSimulador": 7477.45954837353
   },
   {
    "estado": {
@@ -6157,7 +6183,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 696.8239597802811,
-   "pedraMinas": 64.69500924214417
+   "pedraMinas": 64.69500924214417,
+   "forcaBruta": 1066.0,
+   "dominioSimulador": 1701.5056780200161
   },
   {
    "estado": {
@@ -6195,7 +6223,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2163.394246269602,
-   "pedraMinas": 279.23439958049295
+   "pedraMinas": 279.23439958049295,
+   "forcaBruta": 1834.0,
+   "dominioSimulador": 5430.945169802435
   },
   {
    "estado": {
@@ -6233,7 +6263,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 3051.8014847059026,
-   "pedraMinas": 128.5986452159187
+   "pedraMinas": 128.5986452159187,
+   "forcaBruta": 454.0,
+   "dominioSimulador": 10287.679447380235
   },
   {
    "estado": {
@@ -6271,7 +6303,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1974.326671695774,
-   "pedraMinas": 241.55227032734953
+   "pedraMinas": 241.55227032734953,
+   "forcaBruta": 1996.0,
+   "dominioSimulador": 5174.899165710667
   },
   {
    "estado": {
@@ -6309,7 +6343,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1638.0559721398029,
-   "pedraMinas": 220.70844686648502
+   "pedraMinas": 220.70844686648502,
+   "forcaBruta": 159.0,
+   "dominioSimulador": 4408.180175574974
   },
   {
    "estado": {
@@ -6347,7 +6383,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1981.1230809745743,
-   "pedraMinas": 199.06166219839142
+   "pedraMinas": 199.06166219839142,
+   "forcaBruta": 1011.0,
+   "dominioSimulador": 5170.202571091826
   },
   {
    "estado": {
@@ -6385,7 +6423,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 707.4644827571842,
-   "pedraMinas": 88.31521739130434
+   "pedraMinas": 88.31521739130434,
+   "forcaBruta": 258.0,
+   "dominioSimulador": 2092.9387228246196
   },
   {
    "estado": {
@@ -6423,7 +6463,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1403.8440059740217,
-   "pedraMinas": 12.362637362637361
+   "pedraMinas": 12.362637362637361,
+   "forcaBruta": 418.0,
+   "dominioSimulador": 3962.665794055067
   },
   {
    "estado": {
@@ -6461,7 +6503,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2163.1211082411887,
-   "pedraMinas": 290.3225806451613
+   "pedraMinas": 290.3225806451613,
+   "forcaBruta": 6298.0,
+   "dominioSimulador": 7359.051393796066
   },
   {
    "estado": {
@@ -6499,7 +6543,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2655.8097910929446,
-   "pedraMinas": 182.35029266096356
+   "pedraMinas": 182.35029266096356,
+   "forcaBruta": 1248.0,
+   "dominioSimulador": 8715.020793721398
   },
   {
    "estado": {
@@ -6537,7 +6583,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1665.9426233386846,
-   "pedraMinas": 227.66535044422506
+   "pedraMinas": 227.66535044422506,
+   "forcaBruta": 5216.0,
+   "dominioSimulador": 6979.95898002765
   },
   {
    "estado": {
@@ -6575,7 +6623,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 1051.8374872472887,
-   "pedraMinas": 213.77672209026127
+   "pedraMinas": 213.77672209026127,
+   "forcaBruta": 944.0,
+   "dominioSimulador": 2641.600882290039
   },
   {
    "estado": {
@@ -6613,7 +6663,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 2641.896127343924,
-   "pedraMinas": 383.4613538166106
+   "pedraMinas": 383.4613538166106,
+   "forcaBruta": 2701.0,
+   "dominioSimulador": 7694.57574416987
   },
   {
    "estado": {
@@ -6651,7 +6703,9 @@
     "exercicios": null
    },
    "riquezaSimulador": 201.68681359197467,
-   "pedraMinas": 14.58198314970836
+   "pedraMinas": 14.58198314970836,
+   "forcaBruta": 392.0,
+   "dominioSimulador": 662.7284789237632
   }
  ],
  "sequencias": [

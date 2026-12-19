@@ -156,7 +156,8 @@ for civ in S.CIVS:
     for _ in range(3):
         i = aleatorio(civ); i.boost = False
         mina = i.prod(9999, 0)[3]  # pedra produzida pelas minas em 1 turno
-        ref['riqueza'].append(dict(estado=estado(i), riquezaSimulador=i.riqueza(), pedraMinas=mina))
+        ref['riqueza'].append(dict(estado=estado(i), riquezaSimulador=i.riqueza(), pedraMinas=mina,
+                                  forcaBruta=i.forca_bruta(), dominioSimulador=i.dominio()))
 
 # Sequencias de acoes a partir do imperio inicial do simulador.
 ROTEIRO = [('construir', 'mercado', 5), ('construir', 'fazenda', 3), ('explorar', None, 4), ('governar', None, 10),

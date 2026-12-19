@@ -190,6 +190,8 @@ export interface Config {
   formacoes: Record<string, ConfigFormacao>;
   elo: { inicial: number; kInicial: number; batalhasAteKMenor: number; kDepois: number };
   riquezaPesos: Recursos;
+  /** Pesos do Domínio: províncias, riqueza bruta, força do exército e prestígio. */
+  dominio: { provincias: number; riquezaBruta: number; forcaExercito: number; prestigio: number };
   inicio: {
     provincias: number;
     recursos: Recursos;
@@ -517,6 +519,12 @@ export function carregarConfig(json: unknown): Config {
       comida: num(json, "ranking.riqueza_pesos.comida"),
       pedra: num(json, "ranking.riqueza_pesos.pedra"),
       ferro: num(json, "ranking.riqueza_pesos.ferro"),
+    },
+    dominio: {
+      provincias: num(json, "ranking.dominio.provincias"),
+      riquezaBruta: num(json, "ranking.dominio.riqueza_bruta"),
+      forcaExercito: num(json, "ranking.dominio.forca_exercito"),
+      prestigio: num(json, "ranking.dominio.prestigio"),
     },
     inicio: {
       provincias: num(json, "inicio.provincias"),

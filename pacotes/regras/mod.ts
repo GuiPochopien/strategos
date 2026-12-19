@@ -9,3 +9,4 @@ export * from "./src/sorteio.ts";
 export * from "./src/combate.ts";
 export * from "./src/espionagem.ts";
 export * from "./src/tregua.ts";
+export * from "./src/ranking.ts";
