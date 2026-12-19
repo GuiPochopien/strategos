@@ -10,12 +10,14 @@
  *   /jogo/entrar   → entra no round ativo
  *   /jogo/alvos    → impérios do round com os dados públicos e as espionagens válidas
  *   /jogo/relatorios → batalhas, espionagens feitas e tentativas sofridas
+ *   /jogo/ranking  → Domínio e Estratego do round, com a posição do próprio império
  */
 import type { Sql } from "./deps.ts";
 import { ErroServico } from "./erros.ts";
 import { ehPedidoCombate } from "./pedidos.ts";
 import { acaoEmLote, entrarNoRound, infoRound, obterEstado } from "./servico.ts";
 import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts";
+import { listarRanking } from "./servico_ranking.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -25,7 +27,7 @@ export interface Dependencias {
 }
 
 const TAMANHO_MAXIMO_CORPO = 4096;
-const ROTAS = ["round", "estado", "previa", "acao", "entrar", "alvos", "relatorios"];
+const ROTAS = ["round", "estado", "previa", "acao", "entrar", "alvos", "relatorios", "ranking"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -81,6 +83,8 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           return json(200, await listarAlvos(deps.sql, jogadorId, agora()));
         case "relatorios":
           return json(200, await listarRelatorios(deps.sql, jogadorId, agora()));
+        case "ranking":
+          return json(200, await listarRanking(deps.sql, jogadorId, agora()));
         default:
           return json(201, await entrarNoRound(deps.sql, jogadorId, corpo, agora()));
       }

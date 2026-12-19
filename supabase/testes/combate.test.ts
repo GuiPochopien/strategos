@@ -287,6 +287,37 @@ Deno.test("combate no servidor", async (t) => {
         select percentile_cont(0.5) within group (order by provincias) as m from imperios where not treino`;
       assert(m.m < 45);
     });
+    await t.step("ranking: Domínio e Estratego ordenados, com a posição do próprio império", async () => {
+      const r = await chamar("ranking", ana);
+      const n = (await sql`select count(*)::int as n from imperios where entrada_em <= ${agora}`)[0].n;
+      assertEquals(r.total, n);
+      assertEquals(r.round.nome, "Alfa 1");
+      for (const aba of [r.dominio, r.estratego]) {
+        assertEquals(aba.lista.map((l: Json) => l.posicao), aba.lista.map((_: Json, i: number) => i + 1));
+        for (let i = 1; i < aba.lista.length; i++) assert(aba.lista[i - 1].valor >= aba.lista[i].valor);
+        assertEquals([aba.voce.id, aba.voce.proprio], [anaId, true]);
+        assertEquals(aba.lista.filter((l: Json) => l.proprio).length, 1);
+        assert(Number.isInteger(aba.voce.valor));
+      }
+      // Estratego é o ELO guardado; impérios de treino não têm dono
+      for (const l of r.estratego.lista) {
+        assertEquals(l.valor, Math.round((await imperio(l.id)).elo));
+      }
+      assertEquals(r.dominio.lista.find((l: Json) => l.id === t45).dono, null);
+      assertEquals(r.dominio.lista.find((l: Json) => l.id === biaId).dono, "Bia");
+      // só totais, nunca as parcelas do domínio (força do exército, riqueza)
+      assertEquals(Object.keys(r.dominio.voce).sort(), [
+        "civilizacao",
+        "civilizacaoNome",
+        "dono",
+        "id",
+        "nome",
+        "posicao",
+        "proprio",
+        "treino",
+        "valor",
+      ]);
+    });
   } finally {
     await sql.end();
   }

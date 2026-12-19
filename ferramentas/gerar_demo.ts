@@ -109,6 +109,7 @@ try {
   salvar("estado", await chamar("estado", u.id));
   salvar("alvos", await chamar("alvos", u.id));
   salvar("relatorios", await chamar("relatorios", u.id));
+  salvar("ranking", await chamar("ranking", u.id));
 
   // Uma prévia de exemplo por ação; o app de demonstração só tem estas.
   const previas = [
