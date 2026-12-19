@@ -5,7 +5,7 @@
  * Rotas (todas POST, corpo JSON, cabeçalho Authorization: Bearer <token do usuário>):
  *   /jogo/round    → round ativo, civilizações e se o jogador pode entrar
  *   /jogo/estado   → estado do império com números derivados
- *   /jogo/previa   → custo de uma ação (em lote ou de combate), sem gravar
+ *   /jogo/previa   → custo de uma ação (em lote, de combate ou do tutorial), sem gravar
  *   /jogo/acao     → executa a ação e registra no histórico
  *   /jogo/entrar   → entra no round ativo
  *   /jogo/alvos    → impérios do round com os dados públicos e as espionagens válidas
@@ -20,6 +20,7 @@ import { acaoEmLote, entrarNoRound, infoRound, obterEstado } from "./servico.ts"
 import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
+import { acaoTutorial, ehPedidoTutorial } from "./servico_tutorial.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -78,7 +79,7 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
         case "previa":
         case "acao": {
           const confirmar = rota === "acao";
-          const executar = ehPedidoCombate(corpo) ? acaoCombate : acaoEmLote;
+          const executar = ehPedidoTutorial(corpo) ? acaoTutorial : ehPedidoCombate(corpo) ? acaoCombate : acaoEmLote;
           return json(200, await executar(deps.sql, jogadorId, corpo, agora(), confirmar));
         }
         case "alvos":

@@ -74,6 +74,10 @@ try {
 
   agora = new Date(T0.getTime() + 3 * 24 * H + 9 * H); // dia 3: há desgaste para mostrar
   await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
+  // Tutorial: recebe as recompensas dos primeiros passos; os outros ficam para o app mostrar.
+  for (const passo of ["construir_mina", "construir_fazenda_e_mercado", "explorar", "governar_em_lote_5"]) {
+    await exigir(u.id, { acao: "tutorial", passo });
+  }
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
 
@@ -140,6 +144,8 @@ try {
     { acao: "atacar", alvo: alvo("Treino 20"), tipo: "invasao", tropas: { infantaria: 10 }, formacao: null },
     { acao: "espionar", alvo: alvo("Treino 30") },
     { acao: "tregua" },
+    { acao: "tutorial", passo: "treinar_tropas" },
+    { acao: "pular_tutorial" },
   ];
   salvar(
     "previas",

@@ -20,7 +20,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.2208409716795928,
+    "razao": 0.25008182342741414,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -46,8 +46,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 98.25733019896963,
-    "forcaDefesa": 444.9234643901418,
+    "forcaAtaque": 107.6375264636826,
+    "forcaDefesa": 430.40923561933414,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": "muralha_de_escudos"
@@ -73,11 +73,11 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.181517035981282,
+    "razao": 1.1095463859828933,
     "ganhos": {
-     "ouro": 283.5640886355077,
+     "ouro": 266.29113263589437,
      "fator": 1,
-     "comida": 212.67306647663077,
+     "comida": 199.7183494769208,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -101,11 +101,11 @@
      "infantaria": 40
     },
     "prestigio": {
-     "atacante": 11.815170359812821,
+     "atacante": 11.095463859828934,
      "defensor": 0
     },
-    "forcaAtaque": 295.74111775809934,
-    "forcaDefesa": 250.30626622533487,
+    "forcaAtaque": 272.11848095385113,
+    "forcaDefesa": 245.25200964247614,
     "atacanteVenceu": true,
     "formacaoAtaque": "cunha",
     "formacaoDefesa": "muralha_de_escudos"
@@ -134,7 +134,7 @@
     "margemErro": 0.17636480411046881,
     "formacaoDefesa": "muralha_de_escudos",
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 365.17094945198295
+    "forcaDefesaEstimada": 360.6806597456279
    }
   }
  ],

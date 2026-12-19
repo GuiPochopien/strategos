@@ -16,24 +16,189 @@
  "treguaAte": null,
  "formacaoDefesa": "muralha_de_escudos",
  "elo": 1231.263693206478,
+ "tutorial": {
+  "estratagemas": 0,
+  "passos": [
+   {
+    "passo": "construir_mina",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "construir",
+     "construcoes": [
+      "mina"
+     ]
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {
+      "mina": 1
+     },
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": true
+   },
+   {
+    "passo": "construir_fazenda_e_mercado",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "construir",
+     "construcoes": [
+      "fazenda",
+      "mercado"
+     ]
+    },
+    "recompensa": {
+     "recursos": {
+      "comida": 300
+     },
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": true
+   },
+   {
+    "passo": "explorar",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "explorar"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 2,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": true
+   },
+   {
+    "passo": "governar_em_lote_5",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "governar_lote",
+     "n": 5
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": true
+   },
+   {
+    "passo": "treinar_tropas",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "treinar"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {
+      "infantaria": 50
+     },
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": false
+   },
+   {
+    "passo": "salvar_formacao",
+    "etapa": 1,
+    "requisito": {
+     "tipo": "formacao_defesa"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {
+      "espioes": 10
+     },
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": false
+   },
+   {
+    "passo": "espionar_imperio_treino",
+    "etapa": 2,
+    "requisito": {
+     "tipo": "espionar_treino"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": false
+   },
+   {
+    "passo": "montar_composicao",
+    "etapa": 2,
+    "requisito": {
+     "tipo": "composicao"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 0
+    },
+    "cumprido": true,
+    "recebido": false
+   },
+   {
+    "passo": "atacar_imperio_treino",
+    "etapa": 2,
+    "requisito": {
+     "tipo": "atacar_treino"
+    },
+    "recompensa": {
+     "recursos": {},
+     "turnos": 0,
+     "tropas": {},
+     "construcoes": {},
+     "estratagemas": 1
+    },
+    "cumprido": true,
+    "recebido": false
+   }
+  ]
+ },
  "estado": {
   "civilizacao": "cartago",
   "terreno": "colina",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2873.3761486666745,
-   "comida": 6272.909182727215,
-   "pedra": 2252.1721264695025,
-   "ferro": 898.8951790373005
+   "ouro": 2765.5520115646987,
+   "comida": 6424.12769407398,
+   "pedra": 2546.4634650521707,
+   "ferro": 1238.4621081711578
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 40.24517035981282,
+  "prestigio": 39.52546385982893,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
-   "mina": 2
+   "mina": 3
   },
   "tropas": {
    "infantaria": 36,
@@ -41,7 +206,7 @@
    "cavalaria": 14,
    "espioes": 15
   },
-  "turnos": 50,
+  "turnos": 52,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -49,13 +214,13 @@
   "exercicios": null
  },
  "derivados": {
-  "provinciasLivres": 13,
+  "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 60.070866141732296,
-   "comida": 48.97716535433071,
-   "pedra": 27.559055118110237,
-   "ferro": 14.763779527559056
+   "ouro": 58.102362204724415,
+   "comida": 46.0244094488189,
+   "pedra": 33.95669291338583,
+   "ferro": 22.145669291338585
   },
   "custoConstruir": {
    "ouro": 80,
@@ -75,11 +240,11 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 178.396062992126,
+  "riquezaPorTurno": 196.1125984251969,
   "msAteProximoTurno": 180000,
   "desgaste": {
    "msAteVirada": 43380000,
-   "prestigio": -1.2073551107943885,
+   "prestigio": -1.1857639157948725,
    "muralha": -1,
    "moral": 0
   },
@@ -227,10 +392,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2873,
-   "comida": 6272,
-   "pedra": 2252,
-   "ferro": 898
+   "ouro": 2765,
+   "comida": 6424,
+   "pedra": 2546,
+   "ferro": 1238
   },
   "populacao": 540
  }

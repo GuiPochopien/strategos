@@ -2,7 +2,7 @@
  "imperio": null,
  "noticias": [
   {
-   "id": "tregua-23",
+   "id": "tregua-27",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -87,7 +87,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.815170359812821
+   "prestigio": 11.095463859828934
   },
   {
    "id": "entrada-8",

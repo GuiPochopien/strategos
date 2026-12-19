@@ -48,6 +48,7 @@ import {
   roundAtivo,
   salvarEstado,
 } from "./repositorio.ts";
+import { estadoTutorial } from "./servico_tutorial.ts";
 
 const MS_POR_HORA = 3_600_000;
 
@@ -146,6 +147,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     treguaAte: imp.treguaAte && imp.treguaAte > agora ? imp.treguaAte.toISOString() : null,
     formacaoDefesa: imp.formacaoDefesa,
     elo: imp.elo,
+    tutorial: await estadoTutorial(sql, config, imp.id),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),
