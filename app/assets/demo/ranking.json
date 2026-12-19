@@ -60,7 +60,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 395
+    "valor": 394
    },
    {
     "posicao": 6,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 256
+    "valor": 257
    },
    {
     "posicao": 8,
@@ -93,7 +93,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 179
+    "valor": 187
    }
   ],
   "voce": {
@@ -105,7 +105,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 395
+   "valor": 394
   }
  },
  "estratego": {
@@ -123,6 +123,17 @@
    },
    {
     "posicao": 2,
+    "id": "1",
+    "nome": "Treino 12",
+    "dono": null,
+    "treino": true,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "valor": 1200
+   },
+   {
+    "posicao": 3,
     "id": "2",
     "nome": "Treino 20",
     "dono": null,
@@ -133,7 +144,7 @@
     "valor": 1200
    },
    {
-    "posicao": 3,
+    "posicao": 4,
     "id": "3",
     "nome": "Treino 30",
     "dono": null,
@@ -144,7 +155,7 @@
     "valor": 1200
    },
    {
-    "posicao": 4,
+    "posicao": 5,
     "id": "4",
     "nome": "Treino 45",
     "dono": null,
@@ -155,7 +166,7 @@
     "valor": 1200
    },
    {
-    "posicao": 5,
+    "posicao": 6,
     "id": "5",
     "nome": "Treino 70",
     "dono": null,
@@ -166,7 +177,7 @@
     "valor": 1200
    },
    {
-    "posicao": 6,
+    "posicao": 7,
     "id": "6",
     "nome": "Treino 100",
     "dono": null,
@@ -177,7 +188,7 @@
     "valor": 1200
    },
    {
-    "posicao": 7,
+    "posicao": 8,
     "id": "8",
     "nome": "Roma Aureliana",
     "dono": "Rival",
@@ -185,18 +196,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 1185
-   },
-   {
-    "posicao": 8,
-    "id": "1",
-    "nome": "Treino 12",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "roma",
-    "civilizacaoNome": "Roma",
-    "proprio": false,
-    "valor": 1184
+    "valor": 1169
    }
   ],
   "voce": {

@@ -20,7 +20,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.18975826659416475,
+    "razao": 0.2208409716795928,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -46,8 +46,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 91.00397881152385,
-    "forcaDefesa": 479.57846814733875,
+    "forcaAtaque": 98.25733019896963,
+    "forcaDefesa": 444.9234643901418,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": "muralha_de_escudos"
@@ -73,11 +73,11 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.2473750126968013,
+    "razao": 1.181517035981282,
     "ganhos": {
-     "ouro": 299.37000304723233,
+     "ouro": 283.5640886355077,
      "fator": 1,
-     "comida": 224.52750228542425,
+     "comida": 212.67306647663077,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -101,11 +101,11 @@
      "infantaria": 40
     },
     "prestigio": {
-     "atacante": 12.473750126968014,
+     "atacante": 11.815170359812821,
      "defensor": 0
     },
-    "forcaAtaque": 287.2174805506188,
-    "forcaDefesa": 230.25752289975733,
+    "forcaAtaque": 295.74111775809934,
+    "forcaDefesa": 250.30626622533487,
     "atacanteVenceu": true,
     "formacaoAtaque": "cunha",
     "formacaoDefesa": "muralha_de_escudos"
@@ -134,9 +134,18 @@
     "margemErro": 0.17636480411046881,
     "formacaoDefesa": "muralha_de_escudos",
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 453.60600166316
+    "forcaDefesaEstimada": 365.17094945198295
    }
   }
  ],
- "espionagensSofridas": []
+ "espionagensSofridas": [
+  {
+   "id": "3",
+   "em": "2026-12-04T22:30:00.000Z",
+   "espiao": {
+    "id": "8",
+    "nome": "Roma Aureliana"
+   }
+  }
+ ]
 }

@@ -70,6 +70,7 @@ try {
   ];
   for (const p of roteiro) await exigir(u.id, p);
   await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
+  await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 20 });
 
   agora = new Date(T0.getTime() + 3 * 24 * H + 9 * H); // dia 3: há desgaste para mostrar
   await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
@@ -103,6 +104,19 @@ try {
     formacao: null,
   });
 
+  // Notícias: o rival tenta espionar o demo (até falhar, para o demo ser avisado),
+  // saqueia um império de treino (notícia de outros) e pede trégua.
+  agora = new Date(agora.getTime() + 30 * 60_000);
+  for (let i = 0; i < 10; i++) {
+    const r = await exigir(rival.id, { acao: "espionar", alvo: imperioDemo.id });
+    if (!r.relatorio.sucesso) break;
+  }
+  agora = new Date(agora.getTime() + 50 * 60_000);
+  await exigir(rival.id, { acao: "atacar", alvo: alvo("Treino 12"), tipo: "saque", tropas: { infantaria: 25 } });
+  agora = new Date(agora.getTime() + 30 * 60_000);
+  await exigir(rival.id, { acao: "governar", n: 30 });
+  await exigir(rival.id, { acao: "tregua" });
+
   await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
   agora = new Date(agora.getTime() + 7 * 60_000);
   salvar("round", await chamar("round", u.id));
@@ -110,6 +124,10 @@ try {
   salvar("alvos", await chamar("alvos", u.id));
   salvar("relatorios", await chamar("relatorios", u.id));
   salvar("ranking", await chamar("ranking", u.id));
+  salvar("noticias", await chamar("noticias", u.id));
+  const historicos: Record<string, unknown> = {};
+  for (const a of alvos) historicos[a.id] = await chamar("noticias", u.id, { imperio: a.id });
+  salvar("noticias_imperios", { porImperio: historicos });
 
   // Uma prévia de exemplo por ação; o app de demonstração só tem estas.
   const previas = [

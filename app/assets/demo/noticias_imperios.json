@@ -1,0 +1,144 @@
+{
+ "porImperio": {
+  "1": {
+   "imperio": "1",
+   "noticias": [
+    {
+     "id": "batalha-3",
+     "em": "2026-12-04T23:20:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "8",
+      "nome": "Roma Aureliana",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "defensor": {
+      "id": "1",
+      "nome": "Treino 12",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": false,
+     "provinciasTomadas": 0,
+     "papel": null,
+     "prestigio": null
+    },
+    {
+     "id": "batalha-1",
+     "em": "2026-12-04T21:20:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "7",
+      "nome": "Cartago Nova",
+      "civilizacao": "cartago",
+      "civilizacaoNome": "Cartago"
+     },
+     "defensor": {
+      "id": "1",
+      "nome": "Treino 12",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": true,
+     "provinciasTomadas": 0,
+     "papel": "ataque",
+     "prestigio": 11.815170359812821
+    }
+   ]
+  },
+  "2": {
+   "imperio": "2",
+   "noticias": []
+  },
+  "3": {
+   "imperio": "3",
+   "noticias": []
+  },
+  "4": {
+   "imperio": "4",
+   "noticias": []
+  },
+  "5": {
+   "imperio": "5",
+   "noticias": []
+  },
+  "6": {
+   "imperio": "6",
+   "noticias": []
+  },
+  "8": {
+   "imperio": "8",
+   "noticias": [
+    {
+     "id": "tregua-23",
+     "em": "2026-12-04T23:50:00.000Z",
+     "tipo": "tregua",
+     "imperio": {
+      "id": "8",
+      "nome": "Roma Aureliana",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     }
+    },
+    {
+     "id": "batalha-3",
+     "em": "2026-12-04T23:20:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "8",
+      "nome": "Roma Aureliana",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "defensor": {
+      "id": "1",
+      "nome": "Treino 12",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": false,
+     "provinciasTomadas": 0,
+     "papel": null,
+     "prestigio": null
+    },
+    {
+     "id": "batalha-2",
+     "em": "2026-12-04T22:00:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "8",
+      "nome": "Roma Aureliana",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     },
+     "defensor": {
+      "id": "7",
+      "nome": "Cartago Nova",
+      "civilizacao": "cartago",
+      "civilizacaoNome": "Cartago"
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": false,
+     "provinciasTomadas": 0,
+     "papel": "defesa",
+     "prestigio": 8
+    },
+    {
+     "id": "entrada-8",
+     "em": "2026-12-02T18:00:00.000Z",
+     "tipo": "entrada",
+     "imperio": {
+      "id": "8",
+      "nome": "Roma Aureliana",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma"
+     }
+    }
+   ]
+  }
+ }
+}

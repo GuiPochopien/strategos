@@ -1,0 +1,131 @@
+/**
+ * Notícias do round e histórico público de um império.
+ *
+ * Público (qualquer jogador vê): batalhas (quem atacou quem, o tipo, quem venceu e as províncias
+ * tomadas numa invasão), impérios que entraram no round e tréguas iniciadas. Só do próprio império:
+ * o prestígio que ele ganhou ou perdeu nas batalhas e as espionagens fracassadas contra ele.
+ * Recursos saqueados, perdas e forças ficam nos relatórios de quem lutou (/relatorios).
+ */
+import type { Sql } from "./deps.ts";
+import { ErroServico, pedidoInvalido, semImperio } from "./erros.ts";
+import { configPorId, imperioDoJogador } from "./repositorio.ts";
+
+/** Quantas notícias voltam, das mais recentes. */
+const TAMANHO_LISTA = 30;
+
+interface Participante {
+  id: string;
+  nome: string;
+  civilizacao: string;
+  civilizacaoNome: string;
+}
+
+export type Noticia =
+  & { id: string; em: string }
+  & (
+    | {
+      tipo: "batalha";
+      atacante: Participante;
+      defensor: Participante;
+      tipoAtaque: string;
+      atacanteVenceu: boolean;
+      provinciasTomadas: number;
+      /** Só nas batalhas do próprio império. */
+      papel: "ataque" | "defesa" | null;
+      prestigio: number | null;
+    }
+    | { tipo: "espionagem_sofrida"; espiao: Participante }
+    | { tipo: "entrada"; imperio: Participante }
+    | { tipo: "tregua"; imperio: Participante }
+  );
+
+/** `corpo.imperio` (opcional): só o histórico público desse império. */
+export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown, agora: Date) {
+  const proprio = await imperioDoJogador(sql, jogadorId, false);
+  if (!proprio) throw semImperio();
+  const config = await configPorId(sql, proprio.configId);
+  const filtro = idDoCorpo(corpo);
+
+  const participantes = new Map<string, Participante>();
+  const imperios = await sql`
+    select id::text as id, nome, civilizacao, treino, entrada_em from imperios where round_id = ${proprio.roundId}`;
+  for (const i of imperios) {
+    participantes.set(i.id, {
+      id: i.id,
+      nome: i.nome,
+      civilizacao: i.civilizacao,
+      civilizacaoNome: config.civilizacoes[i.civilizacao]?.nome ?? i.civilizacao,
+    });
+  }
+  if (filtro !== null && !participantes.has(filtro)) {
+    throw new ErroServico("alvo_invalido", 404, "império não encontrado neste round");
+  }
+  const p = (id: string) => participantes.get(id)!;
+  const doFiltro = (...ids: string[]) => filtro === null || ids.includes(filtro);
+
+  const noticias: Noticia[] = [];
+  const batalhas = await sql`
+    select id::text as id, criado_em, atacante_id::text as atacante_id, defensor_id::text as defensor_id,
+           tipo, atacante_venceu, relatorio
+    from batalhas
+    where round_id = ${proprio.roundId} and criado_em <= ${agora}
+      and (${filtro}::bigint is null or atacante_id = ${filtro}::bigint or defensor_id = ${filtro}::bigint)
+    order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+  for (const b of batalhas) {
+    const papel = b.atacante_id === proprio.id ? "ataque" : b.defensor_id === proprio.id ? "defesa" : null;
+    const prestigio = papel === null
+      ? null
+      : Number(b.relatorio?.prestigio?.[papel === "ataque" ? "atacante" : "defensor"] ?? 0);
+    noticias.push({
+      id: `batalha-${b.id}`,
+      em: b.criado_em.toISOString(),
+      tipo: "batalha",
+      atacante: p(b.atacante_id),
+      defensor: p(b.defensor_id),
+      tipoAtaque: b.tipo,
+      atacanteVenceu: b.atacante_venceu,
+      provinciasTomadas: Number(b.relatorio?.ganhos?.provincias ?? 0),
+      papel,
+      prestigio,
+    });
+  }
+
+  if (filtro === null) {
+    const sofridas = await sql`
+      select id::text as id, criado_em, espiao_id::text as espiao_id from espionagens
+      where alvo_id = ${proprio.id} and not sucesso and criado_em <= ${agora}
+      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+    for (const e of sofridas) {
+      noticias.push({
+        id: `espionagem-${e.id}`,
+        em: e.criado_em.toISOString(),
+        tipo: "espionagem_sofrida",
+        espiao: p(e.espiao_id),
+      });
+    }
+  }
+
+  for (const i of imperios) {
+    if (i.treino || i.entrada_em > agora || !doFiltro(i.id)) continue;
+    noticias.push({ id: `entrada-${i.id}`, em: i.entrada_em.toISOString(), tipo: "entrada", imperio: p(i.id) });
+  }
+
+  const treguas = await sql`
+    select id::text as id, criado_em, imperio_id::text as imperio_id from acoes
+    where round_id = ${proprio.roundId} and tipo = 'tregua' and aceita and criado_em <= ${agora}
+      and (${filtro}::bigint is null or imperio_id = ${filtro}::bigint)
+    order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+  for (const t of treguas) {
+    noticias.push({ id: `tregua-${t.id}`, em: t.criado_em.toISOString(), tipo: "tregua", imperio: p(t.imperio_id) });
+  }
+
+  noticias.sort((a, b) => b.em.localeCompare(a.em) || b.id.localeCompare(a.id));
+  return { imperio: filtro, noticias: noticias.slice(0, TAMANHO_LISTA) };
+}
+
+function idDoCorpo(corpo: unknown): string | null {
+  const v = (corpo as { imperio?: unknown } | null)?.imperio;
+  if (v === undefined || v === null) return null;
+  if ((typeof v === "string" || typeof v === "number") && /^[1-9]\d{0,17}$/.test(String(v))) return String(v);
+  throw pedidoInvalido("imperio inválido");
+}

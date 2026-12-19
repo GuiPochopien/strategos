@@ -2,7 +2,7 @@
  * Testes do combate no servidor (alvos, ataque, espionagem, trégua, formação, relatórios)
  * contra um Postgres local, com o autenticador falso de servico.test.ts.
  */
-import { assert, assertEquals, assertExists, assertFalse, assertNotEquals } from "@std/assert";
+import { assert, assertEquals, assertExists, assertFalse, assertNotEquals, assertRejects } from "@std/assert";
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
@@ -317,6 +317,43 @@ Deno.test("combate no servidor", async (t) => {
         "treino",
         "valor",
       ]);
+    });
+    await t.step("notícias: batalhas, entradas e tréguas públicas; o resto só para o próprio império", async () => {
+      const daAna = (await chamar("noticias", ana)).noticias as Json[];
+      const daBia = (await chamar("noticias", bia)).noticias as Json[];
+      for (const lista of [daAna, daBia]) {
+        for (let i = 1; i < lista.length; i++) assert(lista[i - 1].em >= lista[i].em);
+      }
+      const nBatalhas = (await sql`select count(*)::int as n from batalhas where criado_em <= ${agora}`)[0].n;
+      assertEquals(daAna.filter((n) => n.tipo === "batalha").length, Math.min(nBatalhas, 30));
+      // a invasão de Ana em t12: pública, com as províncias tomadas; o prestígio só para quem lutou
+      const [b] = await sql`
+        select id::text as id, relatorio from batalhas where atacante_id = ${anaId} and defensor_id = ${t12}
+        order by id limit 1`;
+      const paraAna = daAna.find((n) => n.id === `batalha-${b.id}`);
+      const paraBia = daBia.find((n) => n.id === `batalha-${b.id}`);
+      assertEquals([paraAna.papel, paraAna.prestigio], ["ataque", b.relatorio.prestigio.atacante]);
+      assertEquals([paraBia.papel, paraBia.prestigio], [null, null]);
+      assertEquals(paraBia.provinciasTomadas, b.relatorio.ganhos.provincias);
+      assertEquals(paraBia.atacante.civilizacaoNome, "Roma");
+      assertFalse("relatorio" in paraBia || "ganhos" in paraBia || "perdas" in paraBia);
+      // a espionagem fracassada de Ana: só Bia (o alvo) fica sabendo
+      assert(daBia.some((n) => n.tipo === "espionagem_sofrida" && n.espiao.id === anaId));
+      assertFalse(daAna.some((n) => n.tipo === "espionagem_sofrida"));
+      // trégua e entrada são públicas; impérios de treino não "entram"
+      assert(daAna.some((n) => n.tipo === "tregua" && n.imperio.id === biaId));
+      assert(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === biaId));
+      assertFalse(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === t12));
+
+      // histórico público de um império: só o que o envolve, sem as espionagens sofridas
+      const historico = (await chamar("noticias", ana, { imperio: biaId })).noticias as Json[];
+      assert(historico.length > 0);
+      for (const n of historico) {
+        const ids = n.tipo === "batalha" ? [n.atacante.id, n.defensor.id] : [n.imperio?.id];
+        assert(ids.includes(biaId), JSON.stringify(n));
+      }
+      await assertRejects(() => chamar("noticias", ana, { imperio: "abc" }), Error, "400");
+      await assertRejects(() => chamar("noticias", ana, { imperio: "999999" }), Error, "404");
     });
   } finally {
     await sql.end();

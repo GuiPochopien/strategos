@@ -4,7 +4,7 @@
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "colina"
  },
  "round": {
   "id": "1",
@@ -18,18 +18,18 @@
  "elo": 1231.263693206478,
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "colina",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2889.1820630783996,
-   "comida": 6284.763618536008,
+   "ouro": 2873.3761486666745,
+   "comida": 6272.909182727215,
    "pedra": 2252.1721264695025,
    "ferro": 898.8951790373005
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 40.90375012696801,
+  "prestigio": 40.24517035981282,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -41,7 +41,7 @@
    "cavalaria": 14,
    "espioes": 15
   },
-  "turnos": 45,
+  "turnos": 50,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -76,10 +76,10 @@
   "turnosMaximo": 108,
   "moralMaximo": 100,
   "riquezaPorTurno": 178.396062992126,
-  "msAteProximoTurno": 780000,
+  "msAteProximoTurno": 180000,
   "desgaste": {
-   "msAteVirada": 49980000,
-   "prestigio": -1.227112503809039,
+   "msAteVirada": 43380000,
+   "prestigio": -1.2073551107943885,
    "muralha": -1,
    "moral": 0
   },
@@ -227,8 +227,8 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2889,
-   "comida": 6284,
+   "ouro": 2873,
+   "comida": 6272,
    "pedra": 2252,
    "ferro": 898
   },
