@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/noticias_tela.dart';
 
 import 'apoio.dart';
 
@@ -77,6 +78,36 @@ void main() {
       'voce': respostaDemo('ranking')['dominio']['voce'],
     });
     expect(fora.voceForaDaLista, isTrue);
+  });
+
+  test('notícias: textos do ponto de vista de quem lê', () {
+    final noticias = noticiasDoJson(respostaDemo('noticias'));
+    expect(noticias, isNotEmpty);
+    Citado c(String nome) => Citado(id: nome, nome: nome, civilizacao: 'roma', civilizacaoNome: 'Roma');
+    NoticiaBatalha b({String? papel, bool venceu = true, String tipo = 'invasao', int prov = 3, double? prestigio}) =>
+        NoticiaBatalha(
+          id: 'x',
+          em: DateTime(2026),
+          atacante: c('A'),
+          defensor: c('D'),
+          tipoAtaque: tipo,
+          atacanteVenceu: venceu,
+          provinciasTomadas: prov,
+          papel: papel,
+          prestigio: prestigio,
+        );
+    expect(textoNoticia(b()), ('A invadiu D e tomou 3 províncias.', Tom.neutro));
+    expect(textoNoticia(b(venceu: false, tipo: 'saque')).$1, 'D resistiu a um saque de A.');
+    expect(textoNoticia(b(papel: 'defesa', venceu: false, tipo: 'saque', prestigio: 8.4)), (
+      'Você resistiu a um saque de A. +8 prestígio.',
+      Tom.bom,
+    ));
+    expect(textoNoticia(b(papel: 'defesa', prov: 1)), ('A invadiu você e tomou 1 província.', Tom.ruim));
+    expect(textoNoticia(b(papel: 'ataque', venceu: false, prestigio: -3)).$2, Tom.ruim);
+    expect(
+      textoNoticia(NoticiaEspionagemSofrida(id: 'e', em: DateTime(2026), espiao: c('A'))).$1,
+      'Espiões de A falharam ao espionar você.',
+    );
   });
 
   test('pedidos de combate levam só a intenção', () {

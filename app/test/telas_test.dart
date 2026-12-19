@@ -6,6 +6,8 @@ import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
+import 'package:strategos/telas/noticias_tela.dart';
+
 import 'apoio.dart';
 
 void main() {
@@ -78,6 +80,23 @@ void main() {
     await tester.tap(find.text('Império'));
     await tester.pump();
     expect(find.text('Ações'), findsOneWidget);
+  });
+
+  testWidgets('Império: notícias recentes e posição no ranking', (tester) async {
+    await abrirLogado(tester);
+    final noticias = noticiasDoJson(respostaDemo('noticias'));
+    final r = Ranking.fromJson(respostaDemo('ranking'));
+    await tester.scrollUntilVisible(find.text('Notícias'), 300);
+    await tester.pumpAndSettle();
+    expect(find.text('${r.dominio.voce!.posicao}º lugar'), findsOneWidget);
+    for (final n in noticias.take(4)) {
+      expect(find.text(textoNoticia(n).$1), findsOneWidget);
+    }
+    if (noticias.length > 4) {
+      await tester.tap(find.text('Ver todas'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemNoticia), findsNWidgets(noticias.length));
+    }
   });
 
   testWidgets('ação em lote: prévia, confirmação e recarga', (tester) async {

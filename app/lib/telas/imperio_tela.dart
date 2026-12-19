@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
 import 'jogo_tela.dart';
+import 'noticias_tela.dart';
 import 'painel_acao.dart';
 
 /// Aba Império do protótipo: recursos, indicadores, ações e construções.
@@ -12,6 +14,7 @@ import 'painel_acao.dart';
 class ImperioPainel extends StatelessWidget {
   const ImperioPainel({
     super.key,
+    required this.api,
     required this.estado,
     required this.ultimaAcao,
     required this.abrirAcao,
@@ -19,6 +22,7 @@ class ImperioPainel extends StatelessWidget {
     required this.abrirAba,
   });
 
+  final JogoApi api;
   final EstadoImperio estado;
 
   /// Resultado da última ação, na linha abaixo dos botões (como no protótipo).
@@ -64,6 +68,8 @@ class ImperioPainel extends StatelessWidget {
               Indicador(rotulo: 'Terreno', valor: rotulo(e.terreno), texto: true),
             ],
           ),
+          const SizedBox(height: 8),
+          _PosicaoRanking(api: api, estado: e, abrir: () => abrirAba(.ranking)),
           if (comidaPorTurno < 0) ...[
             const SizedBox(height: 16),
             Aviso(
@@ -139,6 +145,8 @@ class ImperioPainel extends StatelessWidget {
             '${inteiro(e.custoConstruir['turnos'] ?? 0)} turno(s).',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
+          const SizedBox(height: 16),
+          NoticiasResumo(api: api, estado: e),
         ],
       ),
     );
@@ -153,5 +161,48 @@ class ImperioPainel extends StatelessWidget {
       if (d.moral != 0) 'moral ${variacao(d.moral, casas: 0)} (sem ação militar: faça um exercício)',
     ];
     return 'Na virada do dia, em ${duracao(Duration(milliseconds: d.msAteVirada))}: ${partes.join('; ')}.';
+  }
+}
+
+/// Domínio (posição) e Estratego (ELO), como no protótipo; tocar abre a aba Ranking.
+class _PosicaoRanking extends StatefulWidget {
+  const _PosicaoRanking({required this.api, required this.estado, required this.abrir});
+
+  final JogoApi api;
+  final EstadoImperio estado;
+  final VoidCallback abrir;
+
+  @override
+  State<_PosicaoRanking> createState() => _PosicaoRankingState();
+}
+
+class _PosicaoRankingState extends State<_PosicaoRanking> {
+  late Future<Ranking> _ranking = widget.api.ranking();
+
+  @override
+  void didUpdateWidget(_PosicaoRanking antigo) {
+    super.didUpdateWidget(antigo);
+    if (!identical(antigo.estado, widget.estado)) _ranking = widget.api.ranking();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Ranking>(
+      future: _ranking,
+      builder: (context, snap) {
+        final posicao = snap.data?.dominio.voce?.posicao;
+        return InkWell(
+          onTap: widget.abrir,
+          borderRadius: .circular(8),
+          child: Grade(
+            colunas: 2,
+            filhos: [
+              Indicador(rotulo: 'Domínio', valor: posicao == null ? '—' : '$posicaoº lugar', texto: true),
+              Indicador(rotulo: 'Estratego', valor: inteiro(widget.estado.elo.round())),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

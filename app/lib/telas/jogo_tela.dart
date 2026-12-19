@@ -149,6 +149,7 @@ class _JogoTelaState extends State<JogoTela> {
                   Expanded(
                     child: switch (_aba) {
                       .imperio => ImperioPainel(
+                        api: widget.api,
                         estado: e,
                         ultimaAcao: _ultimaAcao,
                         abrirAcao: _abrirAcao,

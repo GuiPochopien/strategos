@@ -8,6 +8,7 @@ import 'ataque_tela.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'folhas_combate.dart';
+import 'noticias_tela.dart';
 
 /// Página do oponente (protótipo "Oponente"): faixa nas cores da civilização dele,
 /// dados públicos, o que seus espiões sabem e os botões Espionar e Atacar.
@@ -166,6 +167,8 @@ class _OponenteTelaState extends State<OponenteTela> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                HistoricoPublico(api: widget.api, imperio: a.id),
               ],
             ),
           ),

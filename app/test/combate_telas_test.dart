@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/combate_textos.dart';
+import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/painel_acao.dart';
 
 import 'apoio.dart';
@@ -154,14 +156,31 @@ void main() {
     await tester.tap(find.text('Relatórios'));
     await navegar(tester);
     final defesa = relatorios.batalhas.firstWhere((b) => !b.ataque);
-    expect(find.textContaining('de ${defesa.oponente}'), findsOneWidget);
+    final linhaDefesa = find.textContaining('${nomeTipoAtaque(defesa.tipo)} de ${defesa.oponente}');
+    expect(linhaDefesa, findsOneWidget);
     // a espionagem do demo é sorteada: pode haver falhas antes do sucesso
     final sucesso = relatorios.espionagens.firstWhere((e) => e.relatorio.sucesso);
     expect(find.textContaining('Sucesso · ${sucesso.alvo} ·'), findsOneWidget);
 
-    await tester.tap(find.textContaining('de ${defesa.oponente}'));
+    await tester.tap(linhaDefesa);
     await navegar(tester);
     expect(find.textContaining('contra você'), findsOneWidget);
     expect(find.text(defesa.venceu ? 'Vitória' : 'Derrota'), findsOneWidget);
+  });
+
+  testWidgets('oponente: histórico público com as batalhas dele', (tester) async {
+    await abrirAtacar(tester);
+    final rival = alvos.alvos.firstWhere((a) => a.nome == 'Roma Aureliana');
+    final historico = noticiasDoJson(
+      (respostaDemo('noticias_imperios')['porImperio'] as Map<String, dynamic>)[rival.id] as Map<String, dynamic>,
+    );
+    await tester.scrollUntilVisible(find.text(rival.nome), 200);
+    await tester.tap(find.text(rival.nome));
+    await navegar(tester);
+    await tester.scrollUntilVisible(find.text('Histórico público'), 200);
+    for (final n in historico.whereType<NoticiaTregua>()) {
+      expect(find.text(textoNoticia(n).$1), findsOneWidget);
+    }
+    expect(historico, isNotEmpty);
   });
 }

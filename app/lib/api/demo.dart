@@ -50,6 +50,13 @@ class DemoJogoApi implements JogoApi {
   @override
   Future<Ranking> ranking() async => Ranking.fromJson(await _ler('ranking'));
 
+  @override
+  Future<List<Noticia>> noticias({String? imperio}) async {
+    if (imperio == null) return noticiasDoJson(await _ler('noticias'));
+    final todos = (await _ler('noticias_imperios'))['porImperio'] as Map<String, dynamic>;
+    return noticiasDoJson(todos[imperio] as Map<String, dynamic>? ?? const {'noticias': []});
+  }
+
   /// Resposta gravada para o mesmo pedido (a ordem das chaves não importa).
   Future<Map<String, dynamic>> _previaGravada(Map<String, Object?> pedido) async {
     final gravadas = ((await _ler('previas'))['previas'] as List).cast<Map<String, dynamic>>();

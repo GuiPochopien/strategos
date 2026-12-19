@@ -86,6 +86,13 @@ class ApiFalsa implements JogoApi {
   Future<Ranking> ranking() async => Ranking.fromJson(respostaDemo('ranking'));
 
   @override
+  Future<List<Noticia>> noticias({String? imperio}) async => imperio == null
+      ? noticiasDoJson(respostaDemo('noticias'))
+      : noticiasDoJson(
+          (respostaDemo('noticias_imperios')['porImperio'] as Map<String, dynamic>)[imperio] as Map<String, dynamic>,
+        );
+
+  @override
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao}) async {
     entradas.add({'nomeExibicao': nomeExibicao, 'nomeImperio': nomeImperio, 'civilizacao': civilizacao});
     temImperio = true;

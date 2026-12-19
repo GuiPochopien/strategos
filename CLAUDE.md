@@ -32,9 +32,10 @@ ferramentas/            gerar_referencia.py (valores do simulador para os testes
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
                         combate, espionagem, trégua, ranking
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
-  functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking
+  functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
+                        /noticias
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
-                        servico_ranking, repositorio, pedidos
+                        servico_ranking, servico_noticias, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -147,7 +148,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: Edge Function `jogo` (estado, prévia, ação em lote, entrar no round) e ferramenta criar_round,
   testadas contra Postgres local com autenticação falsa. Ainda não publicadas num projeto Supabase.
 - Feito: app Flutter no visual do protótipo (login, entrada no round, aba Império com ações em lote
-  numa folha com prévia; Ranking ainda "em breve"), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
+  numa folha com prévia), testes de widget com API falsa. Web compilada e conferida; build Android não testado aqui (sem SDK Android).
 - Feito (fase 2): treinar, reforçar muralha, exercício militar e desgaste diário nas regras (conferidos
   com o simulador), no servidor e no app (aba Exército; aviso de desgaste no Império).
 - Feito (fase 3, regras e servidor): combate, formações, espionagem e trégua nas regras (conferidos com o
@@ -167,8 +168,14 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   aplicado pelo relógio) e ELO, só os totais, top 50 e a linha do próprio império. App: aba Ranking (Domínio /
   Estratego, pódio em ouro, o próprio império em destaque e no fim da lista se ficar fora). Sem setas de variação
   (não há histórico de posições).
+- Feito: Notícias e histórico público. Servidor: /noticias (com {imperio}: só o histórico público dele). Público:
+  batalhas (atacante, defensor, tipo, quem venceu, províncias tomadas), entradas no round (não as de treino) e
+  tréguas. Só para o próprio império: o prestígio dele em cada batalha e as espionagens fracassadas contra ele.
+  Recursos saqueados, perdas e forças ficam só nos relatórios de quem lutou. App: seção Notícias no fim da aba
+  Império (as 4 mais recentes, "Ver todas"), linha Domínio (posição) e Estratego no Império, como no protótipo,
+  e "Histórico público" na página do oponente. Textos montados no app (noticias_tela.dart).
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
-  histórico público; 3. Tutorial em passos, com recompensas; 4. Relatório de ausência; 5. Sabotagem;
+  histórico público (feito); 3. Tutorial em passos, com recompensas; 4. Relatório de ausência; 5. Sabotagem;
   6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
 - Depois do roteiro: publicar no Supabase (confirmar o import de

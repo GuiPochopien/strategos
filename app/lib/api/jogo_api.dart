@@ -39,5 +39,8 @@ abstract interface class JogoApi {
   /// Domínio e Estratego do round, com a posição do próprio império.
   Future<Ranking> ranking();
 
+  /// Notícias do round, das mais recentes; com [imperio], só o histórico público dele.
+  Future<List<Noticia>> noticias({String? imperio});
+
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao});
 }
