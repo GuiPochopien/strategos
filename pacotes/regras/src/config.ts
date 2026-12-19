@@ -212,6 +212,35 @@ export interface Config {
   };
   terrenos: string[];
   civilizacoes: Record<string, ConfigCivilizacao>;
+  /** Passos do tutorial, na ordem do config. */
+  tutorial: PassoTutorial[];
+}
+
+/** O que conta como cumprir um passo do tutorial (vem do nome do passo no config). */
+export type RequisitoTutorial =
+  | { tipo: "construir"; construcoes: string[] }
+  | { tipo: "explorar" }
+  | { tipo: "governar_lote"; n: number }
+  | { tipo: "treinar" }
+  | { tipo: "formacao_defesa" }
+  | { tipo: "espionar_treino" }
+  | { tipo: "composicao" }
+  | { tipo: "atacar_treino" };
+
+export interface RecompensaTutorial {
+  recursos: Partial<Recursos>;
+  turnos: number;
+  /** Tropas por tipo, espiões incluídos. */
+  tropas: Record<string, number>;
+  construcoes: Record<string, number>;
+  estratagemas: number;
+}
+
+export interface PassoTutorial {
+  etapa: number;
+  passo: string;
+  requisito: RequisitoTutorial;
+  recompensa: RecompensaTutorial;
 }
 
 export class ErroConfig extends Error {
@@ -230,8 +259,12 @@ function ehObj(v: unknown): v is Obj {
 function pegar(raiz: unknown, caminho: string): unknown {
   let atual: unknown = raiz;
   for (const parte of caminho.split(".")) {
-    if (!ehObj(atual) || !(parte in atual)) throw new ErroConfig(caminho, "campo ausente");
-    atual = atual[parte];
+    // listas: a parte do caminho é o índice (ex.: "tutorial.0.passo")
+    const dentro = Array.isArray(atual)
+      ? /^\d+$/.test(parte) && Number(parte) < atual.length
+      : ehObj(atual) && parte in atual;
+    if (!dentro) throw new ErroConfig(caminho, "campo ausente");
+    atual = (atual as Record<string, unknown>)[parte];
   }
   return atual;
 }
@@ -550,6 +583,7 @@ export function carregarConfig(json: unknown): Config {
     },
     terrenos,
     civilizacoes,
+    tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.
@@ -632,6 +666,78 @@ export function carregarConfig(json: unknown): Config {
   }
 
   return config;
+}
+
+/**
+ * Passos do tutorial. O requisito sai do nome do passo (ex.: "construir_fazenda_e_mercado",
+ * "governar_em_lote_5"); um nome que o jogo não sabe conferir é erro de config.
+ */
+function lerTutorial(json: unknown, construcoes: string[], tropas: string[]): PassoTutorial[] {
+  const lista = pegar(json, "tutorial");
+  exigir(Array.isArray(lista), "tutorial", "deveria ser uma lista");
+  const vistos = new Set<string>();
+  return (lista as unknown[]).map((_, i) => {
+    const base = `tutorial.${i}`;
+    const passo = pegar(json, `${base}.passo`);
+    exigir(typeof passo === "string" && !vistos.has(passo), `${base}.passo`, "deveria ser um texto único");
+    vistos.add(passo as string);
+    return {
+      etapa: num(json, `${base}.etapa`),
+      passo: passo as string,
+      requisito: requisitoDoPasso(passo as string, `${base}.passo`, construcoes),
+      recompensa: lerRecompensa(json, `${base}.recompensa`, construcoes, tropas),
+    };
+  });
+}
+
+function requisitoDoPasso(passo: string, caminho: string, construcoes: string[]): RequisitoTutorial {
+  const fixos: Record<string, RequisitoTutorial> = {
+    explorar: { tipo: "explorar" },
+    treinar_tropas: { tipo: "treinar" },
+    salvar_formacao: { tipo: "formacao_defesa" },
+    espionar_imperio_treino: { tipo: "espionar_treino" },
+    montar_composicao: { tipo: "composicao" },
+    atacar_imperio_treino: { tipo: "atacar_treino" },
+  };
+  if (passo in fixos) return fixos[passo];
+  const lote = passo.match(/^governar_em_lote_(\d+)$/);
+  if (lote) return { tipo: "governar_lote", n: Number(lote[1]) };
+  const construir = passo.match(/^construir_(.+)$/);
+  if (construir) {
+    const tipos = construir[1].split("_e_");
+    for (const t of tipos) exigir(construcoes.includes(t), caminho, `construção desconhecida: ${t}`);
+    return { tipo: "construir", construcoes: tipos };
+  }
+  throw new ErroConfig(caminho, `passo que o jogo não sabe conferir: ${passo}`);
+}
+
+function lerRecompensa(json: unknown, caminho: string, construcoes: string[], tropas: string[]): RecompensaTutorial {
+  const o = obj(json, caminho);
+  const r: RecompensaTutorial = { recursos: {}, turnos: 0, tropas: {}, construcoes: {}, estratagemas: 0 };
+  const inteiroPositivo = (c: string) => {
+    const v = num(json, c);
+    exigir(Number.isInteger(v) && v > 0, c, "deveria ser um inteiro maior que zero");
+    return v;
+  };
+  for (const chave of Object.keys(o)) {
+    const c = `${caminho}.${chave}`;
+    if (chave.startsWith("_") || chave === "quantidade") continue;
+    if ((RECURSOS as readonly string[]).includes(chave)) r.recursos[chave as Recurso] = num(json, c);
+    else if (chave === "turnos") r.turnos = inteiroPositivo(c);
+    else if (chave === "espioes") r.tropas[TIPO_ESPIAO] = inteiroPositivo(c);
+    else if (chave === "estratagema") r.estratagemas = inteiroPositivo(c);
+    else if (chave === "tropas") {
+      for (const t of Object.keys(obj(json, c))) {
+        exigir(tropas.includes(t), `${c}.${t}`, "tipo de tropa desconhecido");
+        r.tropas[t] = inteiroPositivo(`${c}.${t}`);
+      }
+    } else if (chave === "construcao") {
+      const tipo = pegar(json, c);
+      exigir(typeof tipo === "string" && construcoes.includes(tipo), c, "construção desconhecida");
+      r.construcoes[tipo as string] = inteiroPositivo(`${caminho}.quantidade`);
+    } else throw new ErroConfig(c, "recompensa desconhecida");
+  }
+  return r;
 }
 
 /** Multiplicador de civilização para uma chave (1 se a civilização não tiver essa chave). */
