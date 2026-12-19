@@ -30,18 +30,18 @@ simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
                         criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
-                        combate, espionagem, trégua, ranking
+                        combate, espionagem, trégua, ranking, tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
                         /noticias
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
-                        servico_ranking, servico_noticias, repositorio, pedidos
+                        servico_ranking, servico_noticias, servico_tutorial, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
 
 Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
-`imperio_tropas`, `acoes` (histórico com estado antes/depois), `batalhas` (com a semente do sorteio e os
+`imperio_tropas`, `acoes` (histórico com estado antes/depois), `imperio_tutorial` (recompensas recebidas), `batalhas` (com a semente do sorteio e os
 estados do defensor), `espionagens` (com o relatório e a semente). Impérios de treino: `treino = true`, sem dono.
 Ações mutantes rodam numa transação Postgres com `SELECT … FOR UPDATE` na linha do império; ataques
 travam atacante e defensor em ordem de id. Turnos inteiros; recursos e população fracionários
@@ -174,8 +174,19 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   Recursos saqueados, perdas e forças ficam só nos relatórios de quem lutou. App: seção Notícias no fim da aba
   Império (as 4 mais recentes, "Ver todas"), linha Domínio (posição) e Estratego no Império, como no protótipo,
   e "Histórico público" na página do oponente. Textos montados no app (noticias_tela.dart).
+- Feito: Tutorial em passos. Regras (tutorial.ts): o requisito de cada passo sai do nome no config
+  (`construir_X_e_Y`, `governar_em_lote_N`, `explorar`, `treinar_tropas`, `salvar_formacao`,
+  `espionar_imperio_treino`, `montar_composicao`, `atacar_imperio_treino`; nome desconhecido é erro de config);
+  a recompensa soma ao estado (turnos até o máximo; construção só em província livre). Servidor: {acao:
+  "tutorial", passo} entrega a recompensa de um passo cumprido (conferido no histórico: ações aceitas, batalhas e
+  espionagens), uma vez só; {acao: "pular_tutorial"} entrega tudo o que falta (linhas com `pulado`); /estado traz
+  `tutorial` (passos, cumprido, recebido, estratagemas). Estratagemas ganhos ficam em `imperios.estratagemas`.
+  App: cartão no topo do Império (a receber, próximo passo, pular), com prévia antes de confirmar.
+  Escolhas a confirmar com o dono: passos em qualquer ordem; recompensa recebida com um toque (não automática);
+  "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
+  começa com 2 minas e sem os 2 turnos do explorar).
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
-  histórico público (feito); 3. Tutorial em passos, com recompensas; 4. Relatório de ausência; 5. Sabotagem;
+  histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência; 5. Sabotagem;
   6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
 - Depois do roteiro: publicar no Supabase (confirmar o import de

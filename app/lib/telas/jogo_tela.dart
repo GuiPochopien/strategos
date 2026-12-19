@@ -12,6 +12,7 @@ import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
 import 'ranking_tela.dart';
+import 'tutorial_cartao.dart';
 
 /// Abas da barra inferior, na ordem do protótipo.
 enum Aba {
@@ -120,6 +121,12 @@ class _JogoTelaState extends State<JogoTela> {
     );
   }
 
+  Future<void> _tutorial(PedidoTutorial pedido) async {
+    final r = await confirmarTutorial(context, api: widget.api, pedido: pedido);
+    if (r == null || !mounted) return;
+    _depoisDaAcao(r.recompensa.vazia ? 'Passo do tutorial concluído.' : 'Tutorial: ${textoRecompensa(r.recompensa)}.');
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<EstadoImperio>(
@@ -155,6 +162,8 @@ class _JogoTelaState extends State<JogoTela> {
                         abrirAcao: _abrirAcao,
                         recarregar: _recarregar,
                         abrirAba: (a) => setState(() => _aba = a),
+                        receberTutorial: (p) => _tutorial(ReceberPasso(p.passo)),
+                        pularTutorial: () => _tutorial(const PularTutorial()),
                       ),
                       .exercito => ExercitoPainel(
                         estado: e,

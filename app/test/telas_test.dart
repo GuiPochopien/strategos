@@ -7,6 +7,7 @@ import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
 import 'package:strategos/telas/noticias_tela.dart';
+import 'package:strategos/telas/tutorial_cartao.dart';
 
 import 'apoio.dart';
 
@@ -97,6 +98,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ItemNoticia), findsNWidgets(noticias.length));
     }
+  });
+
+  testWidgets('tutorial: receber a recompensa de um passo cumprido e pular', (tester) async {
+    final api = await abrirLogado(tester);
+    final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
+    expect(find.text('${t.recebidos} de ${t.passos.length}'), findsOneWidget);
+    final treinar = t.passos.firstWhere((p) => p.passo == 'treinar_tropas');
+    expect(treinar.aReceber, isTrue);
+    await tester.tap(find.text('Receber ${textoRecompensa(treinar.recompensa)}'));
+    await tester.pumpAndSettle();
+    expect(find.text('Você recebe'), findsOneWidget);
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'tutorial', 'passo': 'treinar_tropas'});
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+    expect(api.pedidosTutorial.last['rota'], 'acao');
+    expect(find.text('Tutorial: ${textoRecompensa(treinar.recompensa)}.'), findsOneWidget);
+
+    await tester.tap(find.text('Pular e receber tudo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pular o tutorial'), findsOneWidget);
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
   });
 
   testWidgets('ação em lote: prévia, confirmação e recarga', (tester) async {

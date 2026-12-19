@@ -26,6 +26,18 @@ ResultadoCombate previaCombateDemo(String acao) {
   return ResultadoCombate.fromJson(p['resposta'] as Map<String, dynamic>);
 }
 
+/// Prévia do tutorial gravada no modo demonstração (`treinar_tropas` ou pular); outra dá "não cumprido".
+ResultadoTutorial previaTutorialDemo(Map<String, Object?> pedido) {
+  final previas = (respostaDemo('previas')['previas'] as List).cast<Map<String, dynamic>>();
+  for (final p in previas) {
+    final q = p['pedido'] as Map;
+    if (q['acao'] == pedido['acao'] && q['passo'] == pedido['passo']) {
+      return ResultadoTutorial.fromJson(p['resposta'] as Map<String, dynamic>);
+    }
+  }
+  return const TutorialRecusado(motivo: 'nao_cumprido', mensagem: 'esse passo ainda não foi cumprido');
+}
+
 /// API falsa: devolve respostas fixas e registra o que o app pediu.
 class ApiFalsa implements JogoApi {
   bool temImperio = false;
@@ -74,6 +86,20 @@ class ApiFalsa implements JogoApi {
   Future<ResultadoCombate> acaoCombate(PedidoCombate pedido) async {
     pedidosCombate.add({'rota': 'acao', ...pedido.toJson()});
     return respostaAcaoCombate(pedido);
+  }
+
+  final pedidosTutorial = <Map<String, Object?>>[];
+
+  @override
+  Future<ResultadoTutorial> previaTutorial(PedidoTutorial pedido) async {
+    pedidosTutorial.add({'rota': 'previa', ...pedido.toJson()});
+    return previaTutorialDemo(pedido.toJson());
+  }
+
+  @override
+  Future<ResultadoTutorial> acaoTutorial(PedidoTutorial pedido) async {
+    pedidosTutorial.add({'rota': 'acao', ...pedido.toJson()});
+    return previaTutorialDemo(pedido.toJson());
   }
 
   @override

@@ -8,6 +8,7 @@ import 'componentes.dart';
 import 'jogo_tela.dart';
 import 'noticias_tela.dart';
 import 'painel_acao.dart';
+import 'tutorial_cartao.dart';
 
 /// Aba Império do protótipo: recursos, indicadores, ações e construções.
 /// Todos os números vêm do servidor; o app só os exibe.
@@ -20,6 +21,8 @@ class ImperioPainel extends StatelessWidget {
     required this.abrirAcao,
     required this.recarregar,
     required this.abrirAba,
+    required this.receberTutorial,
+    required this.pularTutorial,
   });
 
   final JogoApi api;
@@ -30,6 +33,8 @@ class ImperioPainel extends StatelessWidget {
   final void Function(TipoAcao tipo) abrirAcao;
   final VoidCallback recarregar;
   final ValueChanged<Aba> abrirAba;
+  final ValueChanged<PassoTutorial> receberTutorial;
+  final VoidCallback pularTutorial;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +46,10 @@ class ImperioPainel extends StatelessWidget {
       child: ListView(
         padding: const .fromLTRB(20, 16, 20, 24),
         children: [
+          if (e.tutorial.passos.isNotEmpty && !e.tutorial.concluido) ...[
+            TutorialCartao(tutorial: e.tutorial, receber: receberTutorial, pular: pularTutorial),
+            const SizedBox(height: 12),
+          ],
           Grade(
             colunas: 3,
             filhos: [

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/noticias_tela.dart';
+import 'package:strategos/telas/tutorial_cartao.dart';
 
 import 'apoio.dart';
 
@@ -108,6 +109,26 @@ void main() {
       textoNoticia(NoticiaEspionagemSofrida(id: 'e', em: DateTime(2026), espiao: c('A'))).$1,
       'Espiões de A falharam ao espionar você.',
     );
+  });
+
+  test('tutorial: passos do estado, recompensas em texto e pedidos', () {
+    final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
+    expect(t.passos, hasLength(9));
+    expect(t.passos.first.requisito, isA<RequisitoConstruir>());
+    expect((t.passos[3].requisito as RequisitoGovernarLote).n, 5);
+    expect(t.passos.where((p) => p.recebido), isNotEmpty);
+    expect(
+      textoRecompensa(const RecompensaTutorial(construcoes: {'mina': 1}, recursos: {'comida': 300})),
+      '+1 mina, +300 comida',
+    );
+    expect(
+      textoRecompensa(const RecompensaTutorial(tropas: {'espioes': 10}, estratagemas: 1)),
+      '+10 espiões, +1 estratagema',
+    );
+    expect(textoRecompensa(const RecompensaTutorial()), 'sem recompensa');
+    expect(instrucaoPasso(const RequisitoConstruir(['fazenda', 'mercado'])).$1, 'Construa fazenda e mercado');
+    expect(const ReceberPasso('explorar').toJson(), {'acao': 'tutorial', 'passo': 'explorar'});
+    expect(const PularTutorial().toJson(), {'acao': 'pular_tutorial'});
   });
 
   test('pedidos de combate levam só a intenção', () {

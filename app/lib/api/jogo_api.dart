@@ -30,6 +30,12 @@ abstract interface class JogoApi {
   /// Executa a ação de combate (o servidor sorteia e resolve tudo).
   Future<ResultadoCombate> acaoCombate(PedidoCombate pedido);
 
+  /// Prévia do tutorial: o que a recompensa (ou o pular) daria, sem receber.
+  Future<ResultadoTutorial> previaTutorial(PedidoTutorial pedido);
+
+  /// Recebe a recompensa de um passo cumprido, ou pula o tutorial (o servidor confere tudo).
+  Future<ResultadoTutorial> acaoTutorial(PedidoTutorial pedido);
+
   /// Impérios que dá para espionar ou atacar, com o que é público.
   Future<ListaAlvos> alvos();
 
