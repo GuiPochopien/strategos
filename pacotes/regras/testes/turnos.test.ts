@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "@std/assert";
-import { acumularTurnos, msAteProximoTurno } from "../src/turnos.ts";
+import { acumularTurnos, msAteProximoTurno, turnosPerdidos } from "../src/turnos.ts";
 import { config } from "./ajuda.ts";
 
 const c = config();
@@ -56,4 +56,16 @@ Deno.test("turnos inválidos são recusados", () => {
 Deno.test("tempo até o próximo turno", () => {
   assertEquals(msAteProximoTurno(c, { turnos: 0, calculadosEm: T0 }, T0 + 25 * MIN), 15 * MIN);
   assertEquals(msAteProximoTurno(c, { turnos: 108, calculadosEm: T0 }, T0), null);
+});
+
+Deno.test("turnos perdidos: só o que passou do máximo", () => {
+  const max = c.turnos.maximoAcumulado;
+  const hora = 3_600_000;
+  // sem bater no máximo, nada se perde
+  assertEquals(turnosPerdidos(c, { turnos: 0, calculadosEm: 0 }, 2 * hora), 0);
+  // a 2 turnos do máximo, 10 horas renderiam 10 × por_hora: perde o resto
+  const rendidos = 10 * c.turnos.porHora;
+  assertEquals(turnosPerdidos(c, { turnos: max - 2, calculadosEm: 0 }, 10 * hora), rendidos - 2);
+  // já no máximo: tudo o que o relógio rendeu se perde
+  assertEquals(turnosPerdidos(c, { turnos: max, calculadosEm: 0 }, 10 * hora), rendidos);
 });

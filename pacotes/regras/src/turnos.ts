@@ -43,3 +43,14 @@ export function msAteProximoTurno(config: Config, relogio: RelogioTurnos, agora:
   if (atual.turnos >= config.turnos.maximoAcumulado) return null;
   return atual.calculadosEm + msPorTurno(config) - Math.max(agora, atual.calculadosEm);
 }
+
+/**
+ * Turnos que o relógio teria rendido desde `relogio` e se perderam por o império estar no
+ * máximo (para o relatório de ausência: "você perdeu N turnos").
+ */
+export function turnosPerdidos(config: Config, relogio: RelogioTurnos, agora: number): number {
+  if (agora <= relogio.calculadosEm) return 0;
+  const rendidos = Math.floor((agora - relogio.calculadosEm) / msPorTurno(config));
+  const ganhos = acumularTurnos(config, relogio, agora).turnos - relogio.turnos;
+  return Math.max(0, rendidos - ganhos);
+}
