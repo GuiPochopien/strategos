@@ -6,6 +6,7 @@ library;
 
 import 'modelos_combate.dart';
 
+export 'modelos_ausencia.dart';
 export 'modelos_combate.dart';
 export 'modelos_noticias.dart';
 export 'modelos_ranking.dart';

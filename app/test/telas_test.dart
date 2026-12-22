@@ -4,6 +4,7 @@ import 'package:strategos/api/demo.dart';
 import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
 import 'package:strategos/telas/noticias_tela.dart';
@@ -119,6 +120,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pular o tutorial'), findsOneWidget);
     expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
+  });
+
+  testWidgets('ausência: ao abrir, o resumo do que aconteceu e o atalho para os relatórios', (tester) async {
+    await abrirLogado(tester, comAusencia: true);
+    await tester.pumpAndSettle();
+    final a = Ausencia.fromJson(respostaDemo('ausencia'));
+    expect(a.temNovidade, isTrue);
+    expect(find.text('Enquanto você esteve fora'), findsOneWidget);
+    for (final (texto, _) in linhasAusencia(a)) {
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(texto)), findsOneWidget);
+    }
+    if (a.ataques.isNotEmpty) {
+      await tester.tap(find.text('Ver relatórios'));
+      await tester.pumpAndSettle();
+      expect(find.text('Relatórios'), findsWidgets);
+    }
+  });
+
+  testWidgets('ausência sem novidade não abre nada', (tester) async {
+    await abrirLogado(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Enquanto você esteve fora'), findsNothing);
   });
 
   testWidgets('ação em lote: prévia, confirmação e recarga', (tester) async {

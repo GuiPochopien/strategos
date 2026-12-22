@@ -7,11 +7,13 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'atacar_tela.dart';
+import 'ausencia_folha.dart';
 import 'exercito_tela.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
 import 'ranking_tela.dart';
+import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
 
 /// Abas da barra inferior, na ordem do protótipo.
@@ -47,6 +49,30 @@ class _JogoTelaState extends State<JogoTela> {
 
   /// Resultado da última ação, mostrado abaixo dos botões de ação.
   String _ultimaAcao = 'Escolha uma ação: o custo aparece antes de confirmar.';
+
+  @override
+  void initState() {
+    super.initState();
+    _verAusencia();
+  }
+
+  /// Uma vez ao abrir o jogo: se algo aconteceu desde a última ação, mostra o resumo.
+  Future<void> _verAusencia() async {
+    final Ausencia a;
+    try {
+      a = await widget.api.ausencia();
+      await _estado;
+    } on Object {
+      return; // sem relatório, o jogo segue normal
+    }
+    if (!mounted || !a.temNovidade) return;
+    await mostrarAusencia(
+      context,
+      a,
+      abrirRelatorios: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RelatoriosTela(api: widget.api))),
+    );
+  }
 
   void _recarregar() {
     setState(() {

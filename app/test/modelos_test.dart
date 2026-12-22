@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/tutorial_cartao.dart';
 
@@ -129,6 +130,53 @@ void main() {
     expect(instrucaoPasso(const RequisitoConstruir(['fazenda', 'mercado'])).$1, 'Construa fazenda e mercado');
     expect(const ReceberPasso('explorar').toJson(), {'acao': 'tutorial', 'passo': 'explorar'});
     expect(const PularTutorial().toJson(), {'acao': 'pular_tutorial'});
+  });
+
+  test('ausência: novidades e textos', () {
+    final a = Ausencia.fromJson(respostaDemo('ausencia'));
+    expect(a.horas, greaterThan(0));
+    expect(Ausencia.nada.temNovidade, isFalse);
+    final b = Ausencia.fromJson({
+      'desde': '2026-12-01T12:00:00Z',
+      'horas': 30,
+      'turnos': {'ganhos': 80, 'perdidos': 12},
+      'desgaste': {'dias': 1, 'prestigio': -3.2, 'muralha': -1, 'moral': 0},
+      'ataques': [
+        {
+          'id': '1',
+          'em': '2026-12-01T20:00:00Z',
+          'atacante': {'id': '9', 'nome': 'Esparta'},
+          'tipo': 'invasao',
+          'venceu': false,
+          'perdas': {'infantaria': 12, 'arqueiros': 0},
+          'levou': {'ouro': 0, 'comida': 0, 'provincias': 3},
+          'prestigio': -5,
+        },
+      ],
+      'espionagensSofridas': [
+        {
+          'id': '1',
+          'em': '2026-12-01T19:00:00Z',
+          'espiao': {'id': '9', 'nome': 'Esparta'},
+        },
+        {
+          'id': '2',
+          'em': '2026-12-01T19:30:00Z',
+          'espiao': {'id': '9', 'nome': 'Esparta'},
+        },
+      ],
+      'protecaoAcabou': true,
+      'treguaAcabou': false,
+    });
+    expect(b.temNovidade, isTrue);
+    expect(linhasAusencia(b).map((l) => l.$1), [
+      'Esparta venceu uma invasão contra você. Levou 3 províncias. Você perdeu 12 infantaria. -5 prestígio.',
+      'Espiões de Esparta falharam ao espionar você (2 vezes).',
+      'Sua proteção de iniciante acabou: agora podem atacar você.',
+      'Você perdeu 12 turnos por estar no máximo. Volte antes para não desperdiçar.',
+      '+80 turnos pelo relógio.',
+      'Desgaste de 1 dia: prestígio -3, muralha -1.',
+    ]);
   });
 
   test('pedidos de combate levam só a intenção', () {

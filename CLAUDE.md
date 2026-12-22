@@ -33,9 +33,10 @@ pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, econo
                         combate, espionagem, trégua, ranking, tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
-                        /noticias
+                        /noticias, /ausencia
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
-                        servico_ranking, servico_noticias, servico_tutorial, repositorio, pedidos
+                        servico_ranking, servico_noticias, servico_tutorial,
+                        servico_ausencia, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -185,8 +186,14 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   Escolhas a confirmar com o dono: passos em qualquer ordem; recompensa recebida com um toque (não automática);
   "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
   começa com 2 minas e sem os 2 turnos do explorar).
+- Feito: Relatório de ausência. Servidor: /ausencia conta desde a última ação aceita do próprio império (ler não
+  grava nada, então abrir o app não zera o relatório): turnos ganhos e perdidos por estar no máximo (regras:
+  `turnosPerdidos`, a partir do relógio da última ação), desgaste dos dias que viraram (aplicado ao estado que a
+  última ação deixou), ataques e espionagens fracassadas sofridos, fim da proteção ou da trégua. App: folha
+  "Enquanto você esteve fora" ao abrir o jogo, só se houver novidade (turnos ganhos sozinhos não contam), com
+  atalho para os relatórios; aparece uma vez por abertura do app.
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
-  histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência; 5. Sabotagem;
+  histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem;
   6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
 - Depois do roteiro: publicar no Supabase (confirmar o import de

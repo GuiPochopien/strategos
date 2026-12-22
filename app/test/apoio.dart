@@ -111,6 +111,12 @@ class ApiFalsa implements JogoApi {
   @override
   Future<Ranking> ranking() async => Ranking.fromJson(respostaDemo('ranking'));
 
+  /// Desligado por padrão: a folha de ausência cobriria as outras telas nos testes.
+  bool comAusencia = false;
+
+  @override
+  Future<Ausencia> ausencia() async => comAusencia ? Ausencia.fromJson(respostaDemo('ausencia')) : Ausencia.nada;
+
   @override
   Future<List<Noticia>> noticias({String? imperio}) async => imperio == null
       ? noticiasDoJson(respostaDemo('noticias'))
@@ -139,9 +145,11 @@ void telaGrande(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<ApiFalsa> abrirLogado(WidgetTester tester, {bool temImperio = true}) async {
+Future<ApiFalsa> abrirLogado(WidgetTester tester, {bool temImperio = true, bool comAusencia = false}) async {
   telaGrande(tester);
-  final api = ApiFalsa()..temImperio = temImperio;
+  final api = ApiFalsa()
+    ..temImperio = temImperio
+    ..comAusencia = comAusencia;
   final sessao = DemoSessao();
   await sessao.entrar('a@b.c', 'senha123');
   await tester.pumpWidget(StrategosApp(sessao: sessao, api: api));
