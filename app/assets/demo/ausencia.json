@@ -1,0 +1,49 @@
+{
+ "desde": "2026-12-04T21:20:00.000Z",
+ "horas": 11.5,
+ "turnos": {
+  "ganhos": 34,
+  "perdidos": 0
+ },
+ "desgaste": {
+  "dias": 0,
+  "prestigio": 0,
+  "muralha": 0,
+  "moral": 0
+ },
+ "ataques": [
+  {
+   "id": "2",
+   "em": "2026-12-04T22:00:00.000Z",
+   "atacante": {
+    "id": "8",
+    "nome": "Roma Aureliana"
+   },
+   "tipo": "saque",
+   "venceu": true,
+   "perdas": {
+    "arqueiros": 0,
+    "cavalaria": 0,
+    "infantaria": 1
+   },
+   "levou": {
+    "ouro": 0,
+    "comida": 0,
+    "provincias": 0
+   },
+   "prestigio": 8
+  }
+ ],
+ "espionagensSofridas": [
+  {
+   "id": "4",
+   "em": "2026-12-04T22:30:00.000Z",
+   "espiao": {
+    "id": "8",
+    "nome": "Roma Aureliana"
+   }
+  }
+ ],
+ "protecaoAcabou": false,
+ "treguaAcabou": false
+}

@@ -32,7 +32,7 @@
      "margemErro": 0.17636480411046881,
      "formacaoDefesa": "muralha_de_escudos",
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 360.6806597456279
+     "forcaDefesaEstimada": 426.28574831133477
     }
    }
   },
@@ -44,10 +44,10 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 2,
+   "prestigio": 4,
    "noAlcance": true,
    "protegido": false,
-   "emTregua": true,
+   "emTregua": false,
    "espionagem": null
   },
   {

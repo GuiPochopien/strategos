@@ -98,6 +98,8 @@ try {
     tropas: { infantaria: 40, arqueiros: 10, cavalaria: 15 },
     formacao: "cunha",
   });
+  await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
+  // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
   const [imperioDemo] = await sql`select id::text from imperios where jogador_id = ${u.id}`;
   await exigir(rival.id, {
@@ -121,14 +123,14 @@ try {
   await exigir(rival.id, { acao: "governar", n: 30 });
   await exigir(rival.id, { acao: "tregua" });
 
-  await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
-  agora = new Date(agora.getTime() + 7 * 60_000);
+  agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
   salvar("round", await chamar("round", u.id));
   salvar("estado", await chamar("estado", u.id));
   salvar("alvos", await chamar("alvos", u.id));
   salvar("relatorios", await chamar("relatorios", u.id));
   salvar("ranking", await chamar("ranking", u.id));
   salvar("noticias", await chamar("noticias", u.id));
+  salvar("ausencia", await chamar("ausencia", u.id));
   const historicos: Record<string, unknown> = {};
   for (const a of alvos) historicos[a.id] = await chamar("noticias", u.id, { imperio: a.id });
   salvar("noticias_imperios", { porImperio: historicos });
