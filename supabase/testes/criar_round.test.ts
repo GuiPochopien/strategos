@@ -25,3 +25,29 @@ Deno.test("criar round: duração do config e reaproveitamento da versão do con
     await sql.end();
   }
 });
+
+Deno.test("criar round de teste acelerado: ajustes só na cópia do config deste round", async () => {
+  const sql = await criarBancoDeTeste();
+  try {
+    const inicio = new Date(Date.UTC(2027, 0, 10, 12));
+    const r = await criarRound(sql, CONFIG, {
+      nome: "Teste",
+      inicio,
+      alfa: true,
+      ativar: true,
+      ajustes: { turnosPorHora: 30, dias: 3, protecaoHoras: 2 },
+    });
+    assertEquals(r.fim.getTime() - inicio.getTime(), 3 * 24 * 3_600_000);
+    const [c] = await sql`select versao, conteudo from config_regras where id = ${r.configId}`;
+    assertEquals(c.versao, `${CONFIG._versao}-teste`);
+    assertEquals(c.conteudo.turnos.por_hora, 30);
+    assertEquals(c.conteudo.turnos.maximo_acumulado, 1080); // as mesmas 36 h de acúmulo
+    assertEquals(c.conteudo.inicio.protecao_horas, 2);
+    assertEquals(CONFIG.turnos.por_hora, 3); // o original não muda
+    await assertRejects(() =>
+      criarRound(sql, CONFIG, { nome: "Z", inicio, alfa: true, ativar: false, ajustes: { dias: 0 } })
+    );
+  } finally {
+    await sql.end();
+  }
+});

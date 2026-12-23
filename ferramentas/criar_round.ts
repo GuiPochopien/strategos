@@ -7,6 +7,9 @@
  *
  * Com --treino, cria também os impérios de treino (ver criar_treino.ts).
  *
+ * Round de teste acelerado (só a cópia do config deste round muda; versão vira "0.3-teste"):
+ *   --turnos-por-hora 30 --dias 3 --protecao-horas 2
+ *
  * A duração vem do config: round.dias, ou round.dias_beta_alfa com --alfa.
  * Se o mesmo conteúdo de config já estiver no banco, reaproveita a linha (mesmo hash).
  */
@@ -21,9 +24,50 @@ export interface OpcoesRound {
   inicio: Date;
   alfa: boolean;
   ativar: boolean;
+  /** Round de teste acelerado: muda só a cópia do config gravada para este round. */
+  ajustes?: AjustesTeste;
 }
 
-export async function criarRound(sql: Sql, configJson: Record<string, unknown>, op: OpcoesRound) {
+export interface AjustesTeste {
+  /** Turnos por hora (o máximo acumulado acompanha, para continuar valendo as mesmas horas). */
+  turnosPorHora?: number;
+  /** Duração do round em dias (no lugar de round.dias / dias_beta_alfa). */
+  dias?: number;
+  /** Horas de proteção de quem entra. */
+  protecaoHoras?: number;
+}
+
+/**
+ * Devolve uma cópia do config com os ajustes de teste, marcada na versão (`0.3-teste`), para o
+ * round acelerado nunca se confundir com um round normal. Viradas de dia (desgaste, exercício
+ * por dia) continuam a cada 24 h.
+ */
+export function aplicarAjustes(configJson: Record<string, unknown>, a: AjustesTeste): Record<string, unknown> {
+  const c = structuredClone(configJson) as Record<string, Record<string, unknown>>;
+  const positivo = (nome: string, v: number | undefined) => {
+    if (v !== undefined && !(Number.isFinite(v) && v > 0)) throw new Error(`${nome} deve ser um número maior que zero`);
+    return v !== undefined;
+  };
+  if (positivo("turnos por hora", a.turnosPorHora)) {
+    const t = c.turnos as Record<string, number>;
+    t.maximo_acumulado = Math.round((t.maximo_acumulado / t.por_hora) * a.turnosPorHora!);
+    t.por_hora = a.turnosPorHora!;
+  }
+  if (positivo("dias", a.dias)) {
+    (c.round as Record<string, number>).dias = a.dias!;
+    (c.round as Record<string, number>).dias_beta_alfa = a.dias!;
+  }
+  if (positivo("horas de proteção", a.protecaoHoras)) {
+    (c.inicio as Record<string, number>).protecao_horas = a.protecaoHoras!;
+  }
+  if (a.turnosPorHora || a.dias || a.protecaoHoras) {
+    (c as Record<string, unknown>)._versao = `${configJson._versao}-teste`;
+  }
+  return c;
+}
+
+export async function criarRound(sql: Sql, configOriginal: Record<string, unknown>, op: OpcoesRound) {
+  const configJson = op.ajustes ? aplicarAjustes(configOriginal, op.ajustes) : configOriginal;
   carregarConfig(configJson); // recusa config inválido antes de gravar
   const rodada = configJson.round as Record<string, number>;
   const dias = op.alfa ? rodada.dias_beta_alfa : rodada.dias;
@@ -54,10 +98,14 @@ if (import.meta.main) {
     const i = args.indexOf(nome);
     return i >= 0 ? args[i + 1] : undefined;
   };
+  const numero = (v: string | undefined) => (v === undefined ? undefined : Number(v));
   const nome = valor("--nome");
   const url = Deno.env.get("DATABASE_URL");
   if (!nome || !url) {
-    console.error('uso: DATABASE_URL=... criar_round.ts --nome "Alfa 1" [--alfa] [--inicio ISO] [--ativar] [--treino]');
+    console.error(
+      'uso: DATABASE_URL=... criar_round.ts --nome "Alfa 1" [--alfa] [--inicio ISO] [--ativar] [--treino]\n' +
+        "  teste acelerado: [--turnos-por-hora N] [--dias N] [--protecao-horas N]",
+    );
     Deno.exit(1);
   }
   const sql = postgres(url, { max: 1, prepare: false });
@@ -68,6 +116,11 @@ if (import.meta.main) {
       inicio: valor("--inicio") ? new Date(valor("--inicio")!) : new Date(),
       alfa: args.includes("--alfa"),
       ativar: args.includes("--ativar"),
+      ajustes: {
+        turnosPorHora: numero(valor("--turnos-por-hora")),
+        dias: numero(valor("--dias")),
+        protecaoHoras: numero(valor("--protecao-horas")),
+      },
     });
     console.log(`round ${r.roundId} criado (config ${r.configId}), termina em ${r.fim.toISOString()}`);
     if (args.includes("--treino")) {
