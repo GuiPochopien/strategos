@@ -9,7 +9,7 @@
      "tipo": "batalha",
      "atacante": {
       "id": "8",
-      "nome": "Roma Aureliana",
+      "nome": "Liga do Norte",
       "civilizacao": "roma",
       "civilizacaoNome": "Roma"
      },
@@ -31,7 +31,7 @@
      "tipo": "batalha",
      "atacante": {
       "id": "7",
-      "nome": "Cartago Nova",
+      "nome": "Reino do Leste",
       "civilizacao": "cartago",
       "civilizacaoNome": "Cartago"
      },
@@ -45,7 +45,7 @@
      "atacanteVenceu": true,
      "provinciasTomadas": 0,
      "papel": "ataque",
-     "prestigio": 10.769577878503767
+     "prestigio": 11.98547776054843
     }
    ]
   },
@@ -73,12 +73,12 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-31",
+     "id": "tregua-32",
      "em": "2026-12-04T23:50:00.000Z",
      "tipo": "tregua",
      "imperio": {
       "id": "8",
-      "nome": "Roma Aureliana",
+      "nome": "Liga do Norte",
       "civilizacao": "roma",
       "civilizacaoNome": "Roma"
      }
@@ -89,7 +89,7 @@
      "tipo": "batalha",
      "atacante": {
       "id": "8",
-      "nome": "Roma Aureliana",
+      "nome": "Liga do Norte",
       "civilizacao": "roma",
       "civilizacaoNome": "Roma"
      },
@@ -111,13 +111,13 @@
      "tipo": "batalha",
      "atacante": {
       "id": "8",
-      "nome": "Roma Aureliana",
+      "nome": "Liga do Norte",
       "civilizacao": "roma",
       "civilizacaoNome": "Roma"
      },
      "defensor": {
       "id": "7",
-      "nome": "Cartago Nova",
+      "nome": "Reino do Leste",
       "civilizacao": "cartago",
       "civilizacaoNome": "Cartago"
      },
@@ -133,7 +133,7 @@
      "tipo": "entrada",
      "imperio": {
       "id": "8",
-      "nome": "Roma Aureliana",
+      "nome": "Liga do Norte",
       "civilizacao": "roma",
       "civilizacaoNome": "Roma"
      }

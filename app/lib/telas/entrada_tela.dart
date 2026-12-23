@@ -86,11 +86,19 @@ class _EntradaTelaState extends State<EntradaTela> {
             ],
             TextFormField(
               controller: _nomeImperio,
-              decoration: const InputDecoration(labelText: 'Nome do império'),
+              decoration: const InputDecoration(
+                labelText: 'Nome do império',
+                helperText: 'O nome que você escolher para o seu reino, como "Reino do Leste".',
+              ),
               validator: (v) => _tamanho(v, 3, 30),
             ),
             const SizedBox(height: 20),
             const Text('Civilização', style: estiloTitulo),
+            const SizedBox(height: 2),
+            const Text(
+              'O povo que o seu império segue. Define os bônus, as penalidades e a formação exclusiva.',
+              style: TextStyle(fontSize: 12, color: Cores.textoSuave),
+            ),
             const SizedBox(height: 6),
             const _Legenda(),
             const SizedBox(height: 10),

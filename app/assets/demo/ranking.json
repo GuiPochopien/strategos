@@ -54,13 +54,13 @@
    {
     "posicao": 5,
     "id": "7",
-    "nome": "Cartago Nova",
+    "nome": "Reino do Leste",
     "dono": "Demo",
     "treino": false,
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 391
+    "valor": 392
    },
    {
     "posicao": 6,
@@ -76,7 +76,7 @@
    {
     "posicao": 7,
     "id": "8",
-    "nome": "Roma Aureliana",
+    "nome": "Liga do Norte",
     "dono": "Rival",
     "treino": false,
     "civilizacao": "roma",
@@ -99,13 +99,13 @@
   "voce": {
    "posicao": 5,
    "id": "7",
-   "nome": "Cartago Nova",
+   "nome": "Reino do Leste",
    "dono": "Demo",
    "treino": false,
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 391
+   "valor": 392
   }
  },
  "estratego": {
@@ -113,7 +113,7 @@
    {
     "posicao": 1,
     "id": "7",
-    "nome": "Cartago Nova",
+    "nome": "Reino do Leste",
     "dono": "Demo",
     "treino": false,
     "civilizacao": "cartago",
@@ -190,7 +190,7 @@
    {
     "posicao": 8,
     "id": "8",
-    "nome": "Roma Aureliana",
+    "nome": "Liga do Norte",
     "dono": "Rival",
     "treino": false,
     "civilizacao": "roma",
@@ -202,7 +202,7 @@
   "voce": {
    "posicao": 1,
    "id": "7",
-   "nome": "Cartago Nova",
+   "nome": "Reino do Leste",
    "dono": "Demo",
    "treino": false,
    "civilizacao": "cartago",

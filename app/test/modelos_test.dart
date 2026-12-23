@@ -16,7 +16,7 @@ void main() {
     expect(round.civilizacoes.map((c) => c.nome), contains('China Han'));
 
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    expect(e.nome, 'Cartago Nova');
+    expect(e.nome, 'Reino do Leste');
     expect(e.recursos.keys, containsAll(recursos));
     expect(e.tiposConstrucao, contains('mercado'));
     expect(e.tiposConstrucao.first, 'casa'); // ordem de exibição, não a do jsonb

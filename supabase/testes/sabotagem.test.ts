@@ -50,7 +50,7 @@ Deno.test("sabotagem no servidor", async (t) => {
       values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo')`;
     const [ana, bia] = [await novoUsuario("ana@teste"), await novoUsuario("bia@teste")];
     const anaId =
-      (await chamar("entrar", ana, { nomeExibicao: "Ana", nomeImperio: "Cartago Nova", civilizacao: "roma" }))
+      (await chamar("entrar", ana, { nomeExibicao: "Ana", nomeImperio: "Reino do Leste", civilizacao: "roma" }))
         .imperioId as string;
     const biaId = (await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "egito" }))
       .imperioId as string;

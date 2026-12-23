@@ -194,7 +194,7 @@ void main() {
 
   testWidgets('oponente: histórico público com as batalhas dele', (tester) async {
     await abrirAtacar(tester);
-    final rival = alvos.alvos.firstWhere((a) => a.nome == 'Roma Aureliana');
+    final rival = alvos.alvos.firstWhere((a) => a.nome == 'Liga do Norte');
     final historico = noticiasDoJson(
       (respostaDemo('noticias_imperios')['porImperio'] as Map<String, dynamic>)[rival.id] as Map<String, dynamic>,
     );

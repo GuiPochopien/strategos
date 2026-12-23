@@ -37,7 +37,7 @@ void main() {
     expect(find.text('CHINA HAN'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Seu nome no jogo'), 'Ana');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Cartago Nova');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Reino do Leste');
     await tester.tap(find.text('Fundar império'));
     await tester.pump();
     expect(find.text('Escolha uma civilização'), findsOneWidget);
@@ -53,9 +53,9 @@ void main() {
     await tester.tap(find.text('Fundar império · CARTAGO'));
     await esperar(tester);
     expect(api.entradas, [
-      {'nomeExibicao': 'Ana', 'nomeImperio': 'Cartago Nova', 'civilizacao': 'cartago'},
+      {'nomeExibicao': 'Ana', 'nomeImperio': 'Reino do Leste', 'civilizacao': 'cartago'},
     ]);
-    expect(find.text('Cartago Nova'), findsOneWidget); // título da tela do império
+    expect(find.text('Reino do Leste'), findsOneWidget); // título da tela do império
   });
 
   testWidgets('tela do império mostra os números do servidor', (tester) async {

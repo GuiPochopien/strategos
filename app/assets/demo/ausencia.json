@@ -17,7 +17,7 @@
    "em": "2026-12-04T22:00:00.000Z",
    "atacante": {
     "id": "8",
-    "nome": "Roma Aureliana"
+    "nome": "Liga do Norte"
    },
    "tipo": "saque",
    "venceu": true,
@@ -36,11 +36,11 @@
  ],
  "espionagensSofridas": [
   {
-   "id": "2",
+   "id": "3",
    "em": "2026-12-04T22:30:00.000Z",
    "espiao": {
     "id": "8",
-    "nome": "Roma Aureliana"
+    "nome": "Liga do Norte"
    }
   }
  ],

@@ -54,8 +54,8 @@ try {
   const [rival] = await sql`insert into auth.users (email) values ('rival@teste') returning id`;
 
   salvar("round_sem_imperio", await chamar("round", u.id));
-  await chamar("entrar", u.id, { nomeExibicao: "Demo", nomeImperio: "Cartago Nova", civilizacao: "cartago" });
-  await chamar("entrar", rival.id, { nomeExibicao: "Rival", nomeImperio: "Roma Aureliana", civilizacao: "roma" });
+  await chamar("entrar", u.id, { nomeExibicao: "Demo", nomeImperio: "Reino do Leste", civilizacao: "cartago" });
+  await chamar("entrar", rival.id, { nomeExibicao: "Rival", nomeImperio: "Liga do Norte", civilizacao: "roma" });
 
   agora = new Date(agora.getTime() + 2 * H);
   const roteiro = [

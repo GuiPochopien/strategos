@@ -81,7 +81,7 @@ Deno.test("migrações do modelo de dados", async (t) => {
       await rejeita(sql`insert into jogadores (id, nome_exibicao) values (${ids.ana}, 'xy')`, "check constraint");
 
       [impA, impB, impC] = await Promise.all(
-        [[ana, "Cartago Nova"], [bia, "Tebas"], [caio, "Sardes"]].map(async ([j, n]) => {
+        [[ana, "Reino do Leste"], [bia, "Tebas"], [caio, "Sardes"]].map(async ([j, n]) => {
           const [i] = await sql`insert into imperios ${sql(imperio(roundId, ids[j], n))} returning id`;
           return Number(i.id);
         }),

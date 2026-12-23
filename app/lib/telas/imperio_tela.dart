@@ -114,7 +114,7 @@ class ImperioPainel extends StatelessWidget {
             filhos: [
               BotaoAcao(
                 titulo: 'Governar',
-                detalhe: 'gasta turnos e só produz',
+                detalhe: _textoGovernar(e),
                 destaque: true,
                 aoTocar: () => abrirAcao(.governar),
               ),
@@ -169,6 +169,16 @@ class ImperioPainel extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// "Recolhe por turno: +42 ouro · +30 comida · +12 pedra · +6 ferro" (produção líquida de um turno gasto).
+  static String _textoGovernar(EstadoImperio e) {
+    final partes = [
+      for (final r in recursos)
+        if ((e.producaoPorTurno[r] ?? 0).truncate() != 0)
+          '${variacao(e.producaoPorTurno[r]!, casas: 0)} ${rotuloRecurso(r).toLowerCase()}',
+    ];
+    return partes.isEmpty ? 'Recolhe a produção de cada turno' : 'Recolhe por turno: ${partes.join(' · ')}';
   }
 
   /// "Na virada do dia, em 6h12: prestígio 412 → 399; muralha 9 → 8; moral −1 (sem ação militar)."

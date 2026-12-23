@@ -95,11 +95,11 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
     });
 
     await t.step("entrar: cria perfil e império com o início do config", async () => {
-      let [s, b] = await chamar("entrar", ana, { nomeImperio: "Cartago Nova", civilizacao: "cartago" });
+      let [s, b] = await chamar("entrar", ana, { nomeImperio: "Reino do Leste", civilizacao: "cartago" });
       assertEquals([s, b.erro], [400, "pedido_invalido"]); // falta nomeExibicao na primeira vez
       [s, b] = await chamar("entrar", ana, {
         nomeExibicao: "Ana",
-        nomeImperio: "Cartago Nova",
+        nomeImperio: "Reino do Leste",
         civilizacao: "cartago",
       });
       assertEquals(s, 201);
