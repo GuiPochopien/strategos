@@ -4,8 +4,30 @@ Passo a passo para o dono do projeto. Leva uns 20 minutos. Quem roda os comandos
 computador: a senha do banco e as chaves secretas nunca vão para o chat nem para o código. Só a
 chave **publicável** vai no app.
 
-Você precisa de: Node.js (para usar `npx`), o Flutter que já usa no Android Studio e este repositório
+Você precisa de: o Supabase CLI e o Deno, o Flutter que já usa no Android Studio e este repositório
 atualizado (`git pull` no branch `claude/adoring-ramanujan-x4gn36`).
+
+## 0. Instalar o Supabase CLI e o Deno
+
+No Windows, o `npx supabase` falha com `spawn UNKNOWN`. Instale pelo Scoop (PowerShell, um comando por vez):
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+```powershell
+irm get.scoop.sh | iex
+```
+
+```powershell
+scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
+```
+
+```powershell
+scoop install supabase deno
+```
+
+No macOS: `brew install supabase/tap/supabase deno`.
 
 ## 1. Criar o projeto
 
@@ -25,23 +47,23 @@ criada no app entra direto. O plano gratuito manda poucos e-mails por hora.
 Rode no terminal, na raiz do repositório:
 
 ```bash
-npx supabase login
+supabase login
 ```
 
 ```bash
-npx supabase link --project-ref SEU_REF
+supabase link --project-ref SEU_REF
 ```
 
 O `link` pede a senha do banco.
 
 ```bash
-npx supabase db push
+supabase db push --remote
 ```
 
-O `db push` aplica as migrações (tabelas, RLS, gatilhos).
+O `--remote` é necessário: sem ele, o CLI 3.x tenta um banco local (Docker). O `db push` aplica as migrações (tabelas, RLS, gatilhos).
 
 ```bash
-npx supabase functions deploy jogo
+supabase functions deploy jogo
 ```
 
 O deploy publica a Edge Function `jogo`. As regras vão junto, pela cópia em
@@ -56,7 +78,7 @@ Troque `[YOUR-PASSWORD]` pela senha do banco.
 No macOS ou Linux:
 
 ```bash
-DATABASE_URL="postgresql://postgres.SEU_REF:SENHA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres" npx deno run --allow-net --allow-env --allow-read=game_config.json ferramentas/criar_round.ts --nome "Teste 1" --ativar --treino --turnos-por-hora 30 --dias 3 --protecao-horas 2
+DATABASE_URL="postgresql://postgres.SEU_REF:SENHA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres" deno run --allow-net --allow-env --allow-read=game_config.json ferramentas/criar_round.ts --nome "Teste 1" --ativar --treino --turnos-por-hora 30 --dias 3 --protecao-horas 2
 ```
 
 No Windows (PowerShell), são dois comandos:
@@ -66,7 +88,7 @@ $env:DATABASE_URL="postgresql://postgres.SEU_REF:SENHA@aws-0-sa-east-1.pooler.su
 ```
 
 ```powershell
-npx deno run --allow-net --allow-env --allow-read=game_config.json ferramentas/criar_round.ts --nome "Teste 1" --ativar --treino --turnos-por-hora 30 --dias 3 --protecao-horas 2
+deno run --allow-net --allow-env --allow-read=game_config.json ferramentas/criar_round.ts --nome "Teste 1" --ativar --treino --turnos-por-hora 30 --dias 3 --protecao-horas 2
 ```
 
 O que cada opção faz:
@@ -117,10 +139,10 @@ estranho ou feio: é a matéria do passo 7 (passada estética).
 ## Se algo der errado
 
 - **O app mostra "sessão inválida" ou erro 401 em tudo**: publique de novo com
-  `npx supabase functions deploy jogo --no-verify-jwt`. O servidor confere o login por conta própria,
+  `supabase functions deploy jogo --no-verify-jwt`. O servidor confere o login por conta própria,
   então essa checagem extra do Supabase não faz falta.
 - **Erro "variável de ambiente CHAVE_PUBLICAVEL não definida"** (em **Edge Functions → jogo →
-  Logs**): rode `npx supabase secrets set CHAVE_PUBLICAVEL=sb_publishable_...`.
+  Logs**): rode `supabase secrets set CHAVE_PUBLICAVEL=sb_publishable_...`.
 - **O `criar_round` não conecta**: confira se usou a URI do *Session pooler* e trocou a senha.
 - **"Nenhum round ativo" no app**: o `criar_round` ficou sem `--ativar`, ou o round já terminou.
 
