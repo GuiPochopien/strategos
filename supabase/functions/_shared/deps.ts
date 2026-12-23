@@ -1,10 +1,11 @@
 /**
  * Único ponto de dependências externas das Edge Functions.
  *
- * As regras vêm direto de `pacotes/regras`. Se a publicação no Supabase não aceitar
- * importar fora de `supabase/functions`, troque só esta linha por uma cópia em `_shared/`.
+ * As regras vêm da cópia de `pacotes/regras` em `_shared/regras/` (o deploy no Supabase só
+ * empacota o que está dentro de `supabase/functions`). A fonte é `pacotes/regras`: depois de
+ * mudar uma regra, rode `ferramentas/copiar_regras.ts`; o teste copia_regras.test.ts confere.
  */
-export * from "../../../pacotes/regras/mod.ts";
+export * from "./regras/mod.ts";
 
 import postgres from "npm:postgres@3.4.11";
 export { postgres };

@@ -1,6 +1,6 @@
 {
   "tasks": {
-    "test": "deno test --allow-net=localhost:5432,127.0.0.1:5432 --allow-env --allow-read=../migrations,.,../../game_config.json"
+    "test": "deno test --allow-net=localhost:5432,127.0.0.1:5432 --allow-env --allow-read=../migrations,.,../../game_config.json,../../pacotes/regras,../functions/_shared/regras"
   },
   "fmt": { "lineWidth": 120 },
   "imports": {

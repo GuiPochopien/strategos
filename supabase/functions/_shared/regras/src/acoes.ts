@@ -1,0 +1,295 @@
+/**
+ * Ações em lote: governar N, construir N, explorar N, reforçar a muralha N níveis,
+ * exercício militar N vezes e treinar N unidades de um tipo de tropa.
+ *
+ * A mesma função serve para a prévia (o app mostra o custo antes de confirmar) e
+ * para a execução no servidor: ela é pura, recebe o estado e devolve o estado novo.
+ *
+ * O lote é tudo ou nada. Se um passo não puder ser feito (falta ouro, pedra,
+ * turnos ou província livre), nada é aplicado e o resultado diz quantos passos
+ * caberiam (`maximoPossivel`), para o app oferecer esse número.
+ *
+ * Cada passo paga o custo e depois gasta os turnos da ação, e cada turno gasto
+ * rende produção (ver economia.ts). Por isso o custo de explorar sobe dentro do
+ * próprio lote e os recursos disponíveis mudam de um passo para o outro.
+ */
+import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
+import { custoExplorar, gastarTurnos, provinciasLivres, provinciasParaExplorar, zeroRecursos } from "./economia.ts";
+import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
+
+export type Pedido =
+  | { acao: "governar"; n: number }
+  | { acao: "construir"; tipo: string; n: number }
+  | { acao: "explorar"; n: number }
+  | { acao: "reforcar_muralha"; n: number }
+  | { acao: "exercicio"; n: number }
+  | { acao: "treinar"; tipo: string; n: number };
+
+const ACOES = ["governar", "construir", "explorar", "reforcar_muralha", "exercicio", "treinar"];
+
+export type MotivoRecusa =
+  | "pedido_invalido"
+  | "turnos_insuficientes"
+  | "ouro_insuficiente"
+  | "pedra_insuficiente"
+  | "ferro_insuficiente"
+  | "sem_provincia_livre"
+  | "muralha_no_maximo"
+  | "limite_diario"
+  | "limite_exercito";
+
+export interface ResultadoOk {
+  ok: true;
+  estado: EstadoImperio;
+  /** Total pago pelas ações (sem contar a produção dos turnos gastos). */
+  custo: Recursos;
+  /** Variação líquida dos recursos causada pelos turnos gastos. */
+  producao: Recursos;
+  turnosGastos: number;
+}
+
+export interface ResultadoRecusado {
+  ok: false;
+  motivo: MotivoRecusa;
+  mensagem: string;
+  /** Quantos passos do lote caberiam (0 se nem o primeiro). */
+  maximoPossivel: number;
+}
+
+export type Resultado = ResultadoOk | ResultadoRecusado;
+
+/** Soldados do exército (todas as tropas menos os espiões). */
+export function soldados(estado: EstadoImperio): number {
+  let total = 0;
+  for (const [tipo, q] of Object.entries(estado.tropas)) if (tipo !== TIPO_ESPIAO) total += q;
+  return total;
+}
+
+/** Nível máximo da muralha para a civilização (Bizâncio tem um valor próprio). */
+export function muralhaMaxima(config: Config, civilizacao: string): number {
+  return config.civilizacoes[civilizacao]?.valores["muralha_nivel_maximo"] ?? config.muralha.nivelMaximo;
+}
+
+/** Exercícios já feitos no dia do round dado. */
+function exerciciosNoDia(e: EstadoImperio, dia: number): number {
+  return e.exercicios?.dia === dia ? e.exercicios.quantidade : 0;
+}
+
+/** Exercícios que ainda cabem no dia do round dado. */
+export function exerciciosRestantes(config: Config, e: EstadoImperio, dia: number): number {
+  return Math.max(0, config.exercicio.porDia - exerciciosNoDia(e, dia));
+}
+
+/** Pedra para subir a muralha do nível atual para o próximo. */
+export function custoMuralha(config: Config, nivelAtual: number): number {
+  // Preço por nível vezes o nível novo (decisão do dono, como no simulador).
+  return config.muralha.custoPedraPorNivel * (nivelAtual + 1);
+}
+
+/** Ouro de um exercício militar (por soldado do exército, sem espiões). */
+export function custoExercicio(config: Config, e: EstadoImperio): number {
+  return config.exercicio.ouroPorSoldado * soldados(e);
+}
+
+/** Máximo de soldados (sem espiões) para a população atual. */
+export function limiteExercito(config: Config, e: EstadoImperio): number {
+  return e.populacao * config.treino.limiteExercitoFracaoPopulacao;
+}
+
+/** Custo de um passo da ação no estado atual (ações feitas passo a passo). */
+function custoPasso(
+  config: Config,
+  e: EstadoImperio,
+  pedido: Exclude<Pedido, { acao: "treinar" }>,
+): { custo: Recursos; turnos: number } {
+  const custo = zeroRecursos();
+  switch (pedido.acao) {
+    case "governar":
+      return { custo, turnos: config.acoesTurnos.governar };
+    case "construir": {
+      const c = config.construcoes.custo;
+      custo.ouro = c.ouro * fatorCiv(config, e.civilizacao, "custo_construcoes");
+      custo.pedra = c.pedra;
+      return { custo, turnos: c.turnos };
+    }
+    case "explorar":
+      custo.ouro = custoExplorar(config, provinciasParaExplorar(config, e));
+      return { custo, turnos: config.explorar.turnos };
+    case "reforcar_muralha":
+      custo.pedra = custoMuralha(config, e.muralha);
+      return { custo, turnos: config.acoesTurnos.reforcar_muralha };
+    case "exercicio":
+      custo.ouro = custoExercicio(config, e);
+      return { custo, turnos: config.acoesTurnos.exercicio };
+  }
+}
+
+/**
+ * Custo de treinar uma unidade. O fator da civilização (custo_tropas) e o desconto do
+ * quartel valem para o ouro das tropas do exército; espiões pagam o preço do config
+ * (o simulador também não aplicava o fator de civilização aos espiões).
+ */
+export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Recursos {
+  const custo = zeroRecursos();
+  for (const rec of RECURSOS) custo[rec] = config.tropas[tipo].custo[rec] ?? 0;
+  if (tipo !== TIPO_ESPIAO) {
+    let desconto = 0;
+    for (const [construcao, c] of Object.entries(config.construcoes.tipos)) {
+      if ((e.construcoes[construcao] ?? 0) >= 1) desconto = Math.max(desconto, c.descontoTropas);
+    }
+    custo.ouro *= fatorCiv(config, e.civilizacao, "custo_tropas") * (1 - desconto);
+  }
+  return custo;
+}
+
+/** Quantas unidades cabem num lote de turnos de treino. */
+export function treinoPorLote(config: Config, e: EstadoImperio): number {
+  return Math.max(1, e.populacao * config.treino.maxFracaoPopulacaoPorTurno);
+}
+
+function recusar(motivo: MotivoRecusa, mensagem: string, maximoPossivel: number): ResultadoRecusado {
+  return { ok: false, motivo, mensagem, maximoPossivel };
+}
+
+function validarPedido(config: Config, pedido: Pedido): string | null {
+  if (!Number.isInteger(pedido.n) || pedido.n < 1) return "a quantidade deve ser um inteiro maior que zero";
+  if (!ACOES.includes(pedido.acao)) return "ação desconhecida";
+  if (pedido.acao === "construir" && !(pedido.tipo in config.construcoes.tipos)) {
+    return `construção desconhecida: ${pedido.tipo}`;
+  }
+  if (pedido.acao === "treinar" && !(pedido.tipo in config.tropas)) return `tropa desconhecida: ${pedido.tipo}`;
+  return null;
+}
+
+export function executarLote(config: Config, estado: EstadoImperio, ctx: Contexto, pedido: Pedido): Resultado {
+  const invalido = validarPedido(config, pedido);
+  if (invalido) return recusar("pedido_invalido", invalido, 0);
+  if (pedido.acao === "treinar") return treinar(config, estado, ctx, pedido);
+
+  let e = estado;
+  const custoTotal = zeroRecursos();
+  let turnosGastos = 0;
+
+  for (let feitos = 0; feitos < pedido.n; feitos++) {
+    const { custo, turnos } = custoPasso(config, e, pedido);
+    if (e.turnos < turnos) {
+      return recusar("turnos_insuficientes", `faltam turnos: cada passo gasta ${turnos}, restam ${e.turnos}`, feitos);
+    }
+    // Só confere o que o passo custa: com o ouro já negativo (manutenção maior que a renda, como o
+    // simulador permite), governar e outras ações sem custo continuam possíveis.
+    if (custo.ouro > 0 && e.recursos.ouro < custo.ouro) {
+      return recusar("ouro_insuficiente", `falta ouro: o passo ${feitos + 1} custa ${Math.ceil(custo.ouro)}`, feitos);
+    }
+    if (custo.pedra > 0 && e.recursos.pedra < custo.pedra) {
+      return recusar(
+        "pedra_insuficiente",
+        `falta pedra: o passo ${feitos + 1} custa ${Math.ceil(custo.pedra)}`,
+        feitos,
+      );
+    }
+    if (pedido.acao === "construir" && provinciasLivres(e) < 1) {
+      return recusar("sem_provincia_livre", "não há província livre para construir", feitos);
+    }
+    if (pedido.acao === "reforcar_muralha" && e.muralha >= muralhaMaxima(config, e.civilizacao)) {
+      return recusar("muralha_no_maximo", `a muralha já está no nível máximo (${e.muralha})`, feitos);
+    }
+    if (pedido.acao === "exercicio" && exerciciosRestantes(config, e, ctx.diaDoRound) < 1) {
+      return recusar(
+        "limite_diario",
+        `o exercício pode ser feito ${config.exercicio.porDia} vez(es) por dia; volte amanhã`,
+        feitos,
+      );
+    }
+
+    // paga o custo e aplica o efeito da ação...
+    const novo = clonar(e);
+    for (const rec of RECURSOS) {
+      novo.recursos[rec] -= custo[rec];
+      custoTotal[rec] += custo[rec];
+    }
+    if (pedido.acao === "construir") {
+      novo.construcoes[pedido.tipo] = (novo.construcoes[pedido.tipo] ?? 0) + 1;
+      novo.prestigio += config.prestigio.construir;
+    } else if (pedido.acao === "explorar") {
+      novo.provinciasMax = Math.max(novo.provinciasMax, novo.provincias + 1);
+      novo.provincias += 1;
+      novo.prestigio += config.prestigio.explorar;
+    } else if (pedido.acao === "reforcar_muralha") {
+      novo.muralha += 1;
+    } else if (pedido.acao === "exercicio") {
+      novo.moral = Math.min(config.moral.maximo, novo.moral + config.exercicio.moral);
+      novo.diaAcaoMilitar = ctx.diaDoRound;
+      novo.exercicios = { dia: ctx.diaDoRound, quantidade: exerciciosNoDia(e, ctx.diaDoRound) + 1 };
+    }
+    // ...e depois gasta os turnos, que rendem produção.
+    e = gastarTurnos(config, novo, ctx, turnos);
+    turnosGastos += turnos;
+  }
+
+  const producao = zeroRecursos();
+  for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custoTotal[rec];
+  return { ok: true, estado: e, custo: custoTotal, producao, turnosGastos };
+}
+
+/**
+ * Treinar N unidades de um tipo. Diferente das outras ações, é um passo só: paga tudo,
+ * forma as unidades e gasta um lote de turnos para cada `treinoPorLote` unidades
+ * (como no simulador). Soldados do exército ficam limitados a uma fração da população;
+ * espiões não contam nesse limite.
+ */
+function treinar(
+  config: Config,
+  estado: EstadoImperio,
+  ctx: Contexto,
+  pedido: { tipo: string; n: number },
+): Resultado {
+  const { tipo, n } = pedido;
+  const custoUnidade = custoTreino(config, estado, tipo);
+  const porLote = treinoPorLote(config, estado);
+  const turnosPorLote = config.acoesTurnos.treinar;
+
+  // Maior N possível por cada limite, para o app oferecer quando o pedido não cabe.
+  const limites: { motivo: MotivoRecusa; maximo: number; mensagem: string }[] = [
+    {
+      motivo: "turnos_insuficientes",
+      maximo: Math.floor(Math.floor(estado.turnos / turnosPorLote) * porLote),
+      mensagem: `faltam turnos: cada ${Math.floor(porLote)} unidades gastam ${turnosPorLote}, restam ${estado.turnos}`,
+    },
+  ];
+  for (const rec of RECURSOS) {
+    if (custoUnidade[rec] > 0) {
+      limites.push({
+        motivo: `${rec}_insuficiente` as MotivoRecusa,
+        maximo: Math.floor(Math.max(0, estado.recursos[rec]) / custoUnidade[rec]),
+        mensagem: `falta ${rec}: cada unidade custa ${Math.ceil(custoUnidade[rec] * 100) / 100}`,
+      });
+    }
+  }
+  if (tipo !== TIPO_ESPIAO) {
+    const limite = limiteExercito(config, estado);
+    limites.push({
+      motivo: "limite_exercito",
+      maximo: Math.max(0, Math.floor(limite - soldados(estado))),
+      mensagem: `o exército pode ter até ${Math.floor(limite)} soldados (fração da população)`,
+    });
+  }
+  const maximo = Math.min(...limites.map((l) => l.maximo));
+  if (n > maximo) {
+    const l = limites.find((l) => l.maximo < n)!;
+    return recusar(l.motivo, l.mensagem, maximo);
+  }
+
+  const custo = zeroRecursos();
+  const novo = clonar(estado);
+  for (const rec of RECURSOS) {
+    custo[rec] = custoUnidade[rec] * n;
+    novo.recursos[rec] -= custo[rec];
+  }
+  novo.tropas[tipo] = (novo.tropas[tipo] ?? 0) + n;
+  const turnosGastos = Math.ceil(n / porLote) * turnosPorLote;
+  const e = gastarTurnos(config, novo, ctx, turnosGastos);
+
+  const producao = zeroRecursos();
+  for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
+  return { ok: true, estado: e, custo, producao, turnosGastos };
+}

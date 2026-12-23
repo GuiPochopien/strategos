@@ -1,0 +1,576 @@
+/**
+ * Combate: ataque de invasão ou saque contra outro império.
+ *
+ * O atacante escolhe quantas tropas de cada tipo envia e a formação de ataque; o
+ * defensor luta com todos os soldados que tem no território, na formação de defesa
+ * que deixou escolhida. As fórmulas seguem o simulador (Mundo.batalha e forca), com
+ * os números do config. Diferenças decididas pelo dono do projeto: ver CLAUDE.md.
+ *
+ * O ataque tem duas partes:
+ * - `prepararAtaque`: valida o pedido, gasta os turnos e paga os custos. É também a
+ *   prévia: mostra só o custo, nunca a força do alvo.
+ * - `resolverBatalha`: sorteia e aplica o resultado aos dois impérios.
+ */
+import { type Config, type ConfigFormacao, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
+import { gastarTurnos, zeroRecursos } from "./economia.ts";
+import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
+import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
+
+export const TIPOS_ATAQUE = ["invasao", "saque"] as const;
+export type TipoAtaque = typeof TIPOS_ATAQUE[number];
+
+/** Tipo de tropa que a formação "fogo grego" destrói. */
+const TIPO_CERCO = "cerco";
+/** Terreno em que valem os bônus "em planície" (cavalaria atacando, carros de guerra). */
+const PLANICIE = "planicie";
+/** Abaixo disto a força de defesa conta como este valor (evita dividir por zero). */
+const FORCA_MINIMA = 1e-9;
+
+export interface PedidoAtaque {
+  tipo: TipoAtaque;
+  /** Tropas enviadas por tipo (soldados; espiões não atacam). */
+  tropas: Record<string, number>;
+  /** Formação de ataque, ou null para nenhuma. */
+  formacao: string | null;
+}
+
+export interface Elo {
+  elo: number;
+  /** Batalhas já disputadas (o K do ELO diminui depois de um número delas). */
+  batalhas: number;
+}
+
+/** O que o servidor sabe sobre os dois impérios no instante do ataque. */
+export interface SituacaoAtaque {
+  /** Formação de defesa escolhida pelo defensor, ou null. */
+  formacaoDefesa: string | null;
+  /** O atacante espionou o alvo com sucesso nas últimas 24 h. */
+  atacanteEspionouAlvo: boolean;
+  /** O defensor espionou o atacante com sucesso nas últimas 24 h (retirada fingida). */
+  defensorEspionouAtacante: boolean;
+  /** Horas desde o último ataque que o defensor sofreu (de qualquer um), ou null. */
+  horasDesdeAtaqueAoDefensor: number | null;
+  /** Horas desde a última invasão vitoriosa deste atacante a este alvo, ou null. */
+  horasDesdeInvasaoAoAlvo: number | null;
+  /** Ataques que o defensor já sofreu no dia do round. */
+  ataquesSofridosHoje: number;
+  atacanteProtegido: boolean;
+  atacanteEmTregua: boolean;
+  defensorProtegido: boolean;
+  defensorEmTregua: boolean;
+  elo: { atacante: Elo; defensor: Elo };
+  /** Estratagema "marcha forçada" guardado pelo atacante (o próximo ataque gasta menos turnos). */
+  marchaForcada?: boolean;
+  /** Muralha temporária do defensor (estratagema "fortificar"); soma à muralha só na batalha. */
+  muralhaTemporariaDefensor?: number;
+}
+
+export type MotivoRecusaAtaque =
+  | "pedido_invalido"
+  | "formacao_indisponivel"
+  | "tropas_insuficientes"
+  | "em_tregua"
+  | "protegido"
+  | "alvo_protegido"
+  | "alvo_em_tregua"
+  | "fora_do_alcance"
+  | "alvo_atacado_demais"
+  | "invasao_recente"
+  | "turnos_insuficientes"
+  | "ouro_insuficiente"
+  | "comida_insuficiente";
+
+export interface RecusaAtaque {
+  ok: false;
+  motivo: MotivoRecusaAtaque;
+  mensagem: string;
+}
+
+export interface AtaquePreparado {
+  ok: true;
+  /** Atacante depois de gastar os turnos e pagar os custos, antes da batalha. */
+  atacante: EstadoImperio;
+  /** Tropas que vão à batalha, só os tipos com quantidade > 0. */
+  enviadas: Record<string, number>;
+  custo: Recursos;
+  producao: Recursos;
+  turnosGastos: number;
+  /** O atacante estava protegido e perde a proteção ao atacar. */
+  encerraProtecao: boolean;
+}
+
+export interface RelatorioBatalha {
+  tipo: TipoAtaque;
+  formacaoAtaque: string | null;
+  formacaoDefesa: string | null;
+  forcaAtaque: number;
+  forcaDefesa: number;
+  /** R = força de ataque / força de defesa. */
+  razao: number;
+  atacanteVenceu: boolean;
+  enviadas: Record<string, number>;
+  /** Tropas perdidas por tipo (as do atacante incluem as destruídas pelo fogo grego). */
+  perdas: { atacante: Record<string, number>; defensor: Record<string, number> };
+  ganhos: {
+    /** Fator aplicado aos ganhos (metade se o alvo foi atacado há pouco; menos contra quem tem bônus tardio). */
+    fator: number;
+    provincias: number;
+    /** Construções que passaram ao atacante, por tipo. */
+    construcoesRecebidas: Record<string, number>;
+    /** Construções destruídas na invasão, por tipo. */
+    construcoesDestruidas: Record<string, number>;
+    ouro: number;
+    comida: number;
+  };
+  moral: { atacante: number; defensor: number };
+  prestigio: { atacante: number; defensor: number };
+  elo: { atacante: number; defensor: number };
+}
+
+export interface BatalhaResolvida {
+  atacante: EstadoImperio;
+  defensor: EstadoImperio;
+  elo: { atacante: Elo; defensor: Elo };
+  relatorio: RelatorioBatalha;
+}
+
+function recusar(motivo: MotivoRecusaAtaque, mensagem: string): RecusaAtaque {
+  return { ok: false, motivo, mensagem };
+}
+
+/** Tipos de tropa que lutam (todos menos os espiões), na ordem do config. */
+export function tiposSoldado(config: Config): string[] {
+  return Object.keys(config.tropas).filter((t) => t !== TIPO_ESPIAO);
+}
+
+/** Turnos que um ataque gasta (os Mongóis têm um valor próprio). */
+export function turnosAtaque(config: Config, civilizacao: string): number {
+  return config.civilizacoes[civilizacao]?.valores["turnos_ataque"] ?? config.acoesTurnos.atacar;
+}
+
+/** Formações que a civilização pode usar no papel dado. */
+export function formacoesDisponiveis(config: Config, civilizacao: string, papel: "ataque" | "defesa"): string[] {
+  return Object.entries(config.formacoes)
+    .filter(([, f]) => f.civilizacao === null || f.civilizacao === civilizacao)
+    .filter(([, f]) => papel === "ataque" ? !f.soDefesa : f.soDefesa || "defesa" in f.efeitos)
+    .map(([nome]) => nome);
+}
+
+/** Províncias que um alvo pode ter para estar ao alcance do atacante. */
+export function alcance(config: Config, provinciasAtacante: number): { min: number; max: number } {
+  const a = config.combate.alcance;
+  return { min: a.min * provinciasAtacante, max: a.max * provinciasAtacante };
+}
+
+/** Fração de cada tipo nas tropas dadas (sem espiões). Sem soldados, tudo zero. */
+function parcelas(config: Config, tropas: Record<string, number>): Record<string, number> {
+  const tipos = tiposSoldado(config);
+  const total = tipos.reduce((s, t) => s + Math.max(0, tropas[t] ?? 0), 0);
+  return Object.fromEntries(tipos.map((t) => [t, total > 0 ? Math.max(0, tropas[t] ?? 0) / total : 0]));
+}
+
+/** Vantagem de um tipo de tropa contra outro (forte, fraca ou 1). */
+function vantagem(config: Config, tipo: string, alvo: string): number {
+  const t = config.tropas[tipo];
+  if (t.forteContra.includes(alvo)) return config.combate.vantagem.forte;
+  if (t.fracaContra.includes(alvo) || t.fracaContra.includes("todas")) return config.combate.vantagem.fraca;
+  return 1;
+}
+
+/** Ruído de um tipo de tropa: normal cortada em ±corte (como no simulador, sorteia de novo fora do corte). */
+function ruidoPorTipo(config: Config, sorteio: Sorteio): number {
+  const { desvio, corte } = config.combate.ruidoPorTipo;
+  for (;;) {
+    const x = sorteio.normal(desvio);
+    if (Math.abs(x) <= corte) return 1 + x;
+  }
+}
+
+/** Um lado da batalha: o império e as tropas que lutam. */
+export interface LadoCombate {
+  estado: EstadoImperio;
+  tropas: Record<string, number>;
+}
+
+export interface InformacaoCombate {
+  atacanteEspionouAlvo: boolean;
+  defensorEspionouAtacante: boolean;
+}
+
+/**
+ * Força de um lado da batalha (Mundo.forca do simulador). `atacante` e `defensor`
+ * são os dois lados; `papel` diz de qual deles é a força.
+ */
+export function forca(
+  config: Config,
+  papel: "ataque" | "defesa",
+  atacante: LadoCombate,
+  defensor: LadoCombate,
+  formacao: string | null,
+  info: InformacaoCombate,
+  sorteio: Sorteio,
+): number {
+  const c = config.combate;
+  const eu = papel === "ataque" ? atacante : defensor;
+  const inimigo = papel === "ataque" ? defensor : atacante;
+  const fatorEu = (chave: string) => fatorCiv(config, eu.estado.civilizacao, chave);
+  const tipos = tiposSoldado(config);
+  const pInimigo = parcelas(config, inimigo.tropas);
+  const inimigoSemSoldados = tipos.every((t) => pInimigo[t] === 0);
+  const f: ConfigFormacao | undefined = formacao ? config.formacoes[formacao] : undefined;
+  const ef = f?.efeitos ?? {};
+  const emPlanicie = defensor.estado.terreno === PLANICIE;
+
+  let total = 0;
+  for (const t of tipos) {
+    const q = eu.tropas[t] ?? 0;
+    if (q <= 0) continue;
+    // Vantagem média contra a composição do inimigo; contra quem não tem soldados, neutra.
+    const v = inimigoSemSoldados ? 1 : tipos.reduce((s, j) => s + pInimigo[j] * vantagem(config, t, j), 0);
+    let m = 1;
+    if (papel === "ataque") {
+      if (t === "infantaria" || t === "lanceiros") m *= fatorEu("ataque_infantaria_lanceiros");
+      if (t === "cavalaria") m *= fatorEu("cavalaria");
+      if (t === TIPO_CERCO) m *= fatorEu("cerco");
+      if (t === "cavalaria" && emPlanicie) m *= c.cavalariaAtacandoEmPlanicie;
+      if ("infantaria_lanceiros" in ef && (t === "infantaria" || t === "lanceiros")) {
+        m *= pInimigo["cavalaria"] <= ef["se_inimigo_cavalaria_acima"] ? ef["infantaria_lanceiros"] : ef["senao"];
+      }
+      if ("arqueiros_em_planicie" in ef && t === "arqueiros" && emPlanicie) m *= ef["arqueiros_em_planicie"];
+      if ("cavalaria_se_defensor_nao_espionou_24h" in ef && t === "cavalaria") {
+        m *= info.defensorEspionouAtacante ? ef["senao"] : ef["cavalaria_se_defensor_nao_espionou_24h"];
+      }
+    } else if (t === "infantaria") {
+      m *= fatorEu("defesa_infantaria");
+    }
+    // Multiplicador por tipo da formação (flanco: cavalaria e infantaria; besteiros: arqueiros).
+    if (t in ef) m *= ef[t];
+    total += q * (papel === "ataque" ? config.tropas[t].ataque : config.tropas[t].defesa) * v * m *
+      ruidoPorTipo(config, sorteio);
+  }
+
+  let r = total;
+  const moral = Math.min(config.moral.maximo, Math.max(config.moral.minimo, eu.estado.moral));
+  r *= c.moral.base + c.moral.fator * moral / 100;
+  if (eu.estado.recursos.comida <= 0) r *= c.fomeForca;
+  if (papel === "ataque") {
+    r *= fatorEu("ataque");
+    if (!info.atacanteEspionouAlvo) r *= c.infoSemEspionagem;
+    if (f && !f.soDefesa && "ataque" in ef) r *= ef["ataque"];
+  } else {
+    r *= fatorEu("defesa");
+    r *= c.terrenoDefesa[eu.estado.terreno] ?? 1;
+    r *= 1 +
+      eu.estado.muralha * config.muralha.bonusPorNivel *
+        fatorCiv(config, atacante.estado.civilizacao, "efeito_muralha");
+    if ("defesa" in ef) {
+      const minimo = ef["se_infantaria_lanceiros_ao_menos"];
+      const p = parcelas(config, eu.tropas);
+      if (minimo === undefined || p["infantaria"] + p["lanceiros"] >= minimo) r *= ef["defesa"];
+    }
+    // testudo: melhor contra arqueiros, pior contra cavalaria, na proporção do exército atacante (somados)
+    let testudo = 1;
+    for (const [chave, tipo] of [["contra_arqueiros", "arqueiros"], ["contra_cavalaria", "cavalaria"]]) {
+      if (chave in ef) testudo += (ef[chave] - 1) * pInimigo[tipo];
+    }
+    r *= testudo;
+  }
+  return r * (1 + sorteio.normal(c.ruidoGeral.desvio));
+}
+
+/** Soldados de um império (sem espiões), por tipo. */
+function soldadosPorTipo(config: Config, e: EstadoImperio): Record<string, number> {
+  return Object.fromEntries(tiposSoldado(config).map((t) => [t, e.tropas[t] ?? 0]));
+}
+
+/**
+ * Valida o ataque, gasta os turnos e paga os custos. Serve de prévia: devolve o custo
+ * e o estado do atacante antes da batalha, sem nada sobre a força do alvo.
+ */
+export function prepararAtaque(
+  config: Config,
+  atacante: EstadoImperio,
+  ctx: Contexto,
+  defensor: EstadoImperio,
+  situacao: SituacaoAtaque,
+  pedido: PedidoAtaque,
+): AtaquePreparado | RecusaAtaque {
+  const c = config.combate;
+  if (!TIPOS_ATAQUE.includes(pedido.tipo)) return recusar("pedido_invalido", "tipo de ataque desconhecido");
+  if (typeof pedido.tropas !== "object" || pedido.tropas === null) {
+    return recusar("pedido_invalido", "informe as tropas enviadas");
+  }
+  const tipos = tiposSoldado(config);
+  const enviadas: Record<string, number> = {};
+  for (const [tipo, n] of Object.entries(pedido.tropas)) {
+    if (!tipos.includes(tipo)) return recusar("pedido_invalido", `tropa que não ataca: ${tipo}`);
+    if (!Number.isInteger(n) || n < 0) return recusar("pedido_invalido", "as quantidades devem ser inteiros ≥ 0");
+    if (n > (atacante.tropas[tipo] ?? 0)) {
+      return recusar("tropas_insuficientes", `há só ${atacante.tropas[tipo] ?? 0} de ${tipo}`);
+    }
+    if (n > 0) enviadas[tipo] = n;
+  }
+  const nEnviados = Object.values(enviadas).reduce((s, n) => s + n, 0);
+  if (nEnviados < 1) return recusar("pedido_invalido", "envie ao menos uma tropa");
+  if (
+    pedido.formacao !== null && !formacoesDisponiveis(config, atacante.civilizacao, "ataque").includes(pedido.formacao)
+  ) {
+    return recusar("formacao_indisponivel", `formação indisponível para atacar: ${pedido.formacao}`);
+  }
+
+  if (situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante) {
+    return recusar("em_tregua", "durante a trégua não se pode atacar");
+  }
+  if (situacao.atacanteProtegido && !c.atacarEncerraProtecao) {
+    return recusar("protegido", "durante a proteção de início não se pode atacar");
+  }
+  if (situacao.defensorProtegido) return recusar("alvo_protegido", "o alvo ainda está sob a proteção de início");
+  if (situacao.defensorEmTregua) return recusar("alvo_em_tregua", "o alvo está em trégua");
+  const { min, max } = alcance(config, atacante.provincias);
+  if (defensor.provincias < min || defensor.provincias > max) {
+    return recusar(
+      "fora_do_alcance",
+      `só é possível atacar impérios com ${Math.ceil(min)} a ${Math.floor(max)} províncias`,
+    );
+  }
+  if (c.limiteAtaquesSofridosPorDia > 0 && situacao.ataquesSofridosHoje >= c.limiteAtaquesSofridosPorDia) {
+    return recusar("alvo_atacado_demais", `o alvo já sofreu ${situacao.ataquesSofridosHoje} ataques hoje`);
+  }
+  if (
+    pedido.tipo === "invasao" && situacao.horasDesdeInvasaoAoAlvo !== null &&
+    situacao.horasDesdeInvasaoAoAlvo < c.mesmoAlvoInvasaoHoras
+  ) {
+    return recusar("invasao_recente", `você invadiu este alvo há menos de ${c.mesmoAlvoInvasaoHoras} h`);
+  }
+
+  const turnos = Math.max(
+    1,
+    turnosAtaque(config, atacante.civilizacao) + (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
+  );
+  if (atacante.turnos < turnos) {
+    return recusar("turnos_insuficientes", `faltam turnos: o ataque gasta ${turnos}, restam ${atacante.turnos}`);
+  }
+  // Como no simulador: a marcha gasta os turnos (que rendem produção) e depois paga os custos.
+  const custo = zeroRecursos();
+  custo.ouro = (pedido.formacao ? config.formacoes[pedido.formacao].custoOuroPorSoldado : 0) * nEnviados;
+  custo.comida = c.comidaMarchaPorSoldado * nEnviados;
+  const e = gastarTurnos(config, atacante, ctx, turnos);
+  if (e.recursos.ouro < custo.ouro) {
+    return recusar("ouro_insuficiente", `falta ouro: a formação custa ${Math.ceil(custo.ouro)}`);
+  }
+  if (e.recursos.comida < custo.comida) {
+    return recusar("comida_insuficiente", `falta comida para a marcha: ${Math.ceil(custo.comida)}`);
+  }
+  for (const rec of RECURSOS) e.recursos[rec] -= custo[rec];
+
+  const producao = zeroRecursos();
+  for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - atacante.recursos[rec] + custo[rec];
+  return {
+    ok: true,
+    atacante: e,
+    enviadas,
+    custo,
+    producao,
+    turnosGastos: turnos,
+    encerraProtecao: situacao.atacanteProtegido,
+  };
+}
+
+/**
+ * Força do ataque como o atacante pode estimá-la antes da batalha, usando só o que ele sabe:
+ * as tropas enviadas, a formação e a composição do último relatório de espionagem dele
+ * (`composicaoConhecida`, frações por tipo). Sem relatório, a vantagem por tipo é neutra.
+ * Sem sorteio. O terreno do alvo não é público, então o bônus de planície não conta; nas
+ * formações que dependem de o defensor ter espionado, conta como se não tivesse (como na
+ * estimativa do espião).
+ */
+export function forcaAtaqueEstimada(
+  config: Config,
+  preparado: AtaquePreparado,
+  formacao: string | null,
+  composicaoConhecida: Record<string, number> | null,
+  atacanteEspionouAlvo: boolean,
+): number {
+  const ladoA: LadoCombate = { estado: preparado.atacante, tropas: preparado.enviadas };
+  // Um "alvo" só com o que o atacante sabe: a composição do relatório e nenhum terreno.
+  const ladoD: LadoCombate = { estado: { ...preparado.atacante, terreno: "" }, tropas: composicaoConhecida ?? {} };
+  const info: InformacaoCombate = { atacanteEspionouAlvo, defensorEspionouAtacante: false };
+  return forca(config, "ataque", ladoA, ladoD, formacao, info, SORTEIO_NEUTRO);
+}
+
+/** Sorteia a batalha e aplica o resultado. `preparado` vem de `prepararAtaque`. */
+export function resolverBatalha(
+  config: Config,
+  preparado: AtaquePreparado,
+  ctx: Contexto,
+  defensorAntes: EstadoImperio,
+  situacao: SituacaoAtaque,
+  pedido: PedidoAtaque,
+  sorteio: Sorteio,
+): BatalhaResolvida {
+  const c = config.combate;
+  const atacante = clonar(preparado.atacante);
+  const defensor = clonar(defensorAntes);
+  const formacaoDefesa = situacao.formacaoDefesa !== null &&
+      formacoesDisponiveis(config, defensor.civilizacao, "defesa").includes(situacao.formacaoDefesa)
+    ? situacao.formacaoDefesa
+    : null;
+  const fDef = formacaoDefesa ? config.formacoes[formacaoDefesa] : undefined;
+
+  const perdasAtacante: Record<string, number> = {};
+  const lutam = { ...preparado.enviadas };
+  // Fogo grego: parte do cerco atacante é destruída antes da batalha.
+  const fogo = fDef?.efeitos["destroi_cerco_inimigo"];
+  if (fogo !== undefined && (lutam[TIPO_CERCO] ?? 0) > 0) {
+    const k = Math.round(lutam[TIPO_CERCO] * fogo);
+    lutam[TIPO_CERCO] -= k;
+    perdasAtacante[TIPO_CERCO] = k;
+  }
+
+  const ladoA: LadoCombate = { estado: atacante, tropas: lutam };
+  // a muralha temporária (fortificar) só conta na força; o estado gravado fica com a muralha de verdade
+  const temporaria = situacao.muralhaTemporariaDefensor ?? 0;
+  const ladoD: LadoCombate = {
+    estado: temporaria > 0 ? { ...defensor, muralha: defensor.muralha + temporaria } : defensor,
+    tropas: soldadosPorTipo(config, defensor),
+  };
+  const info: InformacaoCombate = {
+    atacanteEspionouAlvo: situacao.atacanteEspionouAlvo,
+    defensorEspionouAtacante: situacao.defensorEspionouAtacante,
+  };
+  const forcaAtaque = forca(config, "ataque", ladoA, ladoD, pedido.formacao, info, sorteio);
+  const forcaDefesa = forca(config, "defesa", ladoA, ladoD, formacaoDefesa, info, sorteio);
+  const razao = forcaAtaque / Math.max(forcaDefesa, FORCA_MINIMA);
+
+  // Perdas (frações do simulador; tropas inteiras, arredondadas por tipo).
+  const fA = pedido.formacao ? config.formacoes[pedido.formacao].efeitos["perdas_no_ataque"] ?? 1 : 1;
+  const la = Math.min(c.perdas.atacante.max, c.perdas.atacante.coef / Math.sqrt(razao)) * fA;
+  const ld = Math.min(c.perdas.defensor.max, c.perdas.defensor.coef * Math.sqrt(razao));
+  for (const [t, q] of Object.entries(lutam)) {
+    perdasAtacante[t] = (perdasAtacante[t] ?? 0) + Math.round(q * la);
+  }
+  const perdasDefensor: Record<string, number> = {};
+  for (const [t, q] of Object.entries(ladoD.tropas)) if (q > 0) perdasDefensor[t] = Math.round(q * ld);
+  for (const [t, k] of Object.entries(perdasAtacante)) atacante.tropas[t] -= k;
+  for (const [t, k] of Object.entries(perdasDefensor)) defensor.tropas[t] -= k;
+
+  const venceu = razao > 1;
+  let fator =
+    situacao.horasDesdeAtaqueAoDefensor !== null && situacao.horasDesdeAtaqueAoDefensor < c.ganhosPelaMetadeHoras
+      ? 0.5
+      : 1;
+  if (defensorAntes.bonusTardio) fator *= c.ganhosContraBonusTardio;
+
+  const ganhos: RelatorioBatalha["ganhos"] = {
+    fator,
+    provincias: 0,
+    construcoesRecebidas: {},
+    construcoesDestruidas: {},
+    ouro: 0,
+    comida: 0,
+  };
+  if (venceu && pedido.tipo === "invasao") {
+    const P = defensor.provincias;
+    let k = Math.floor(P * Math.min(c.invasao.max, c.invasao.porR * razao) * fator);
+    k = Math.min(k, Math.max(0, P - c.invasao.provinciasMinimasDefensor));
+    if (k > 0) {
+      const perdidas = construcoesPerdidas(defensor.construcoes, k / P, P - k);
+      for (const [tipo, n] of Object.entries(perdidas)) {
+        const recebidas = Math.floor(n * (1 - c.invasao.construcoesDestruidas));
+        defensor.construcoes[tipo] -= n;
+        atacante.construcoes[tipo] = (atacante.construcoes[tipo] ?? 0) + recebidas;
+        if (recebidas > 0) ganhos.construcoesRecebidas[tipo] = recebidas;
+        if (n - recebidas > 0) ganhos.construcoesDestruidas[tipo] = n - recebidas;
+      }
+      defensor.provincias -= k;
+      atacante.provincias += k;
+      atacante.provinciasMax = Math.max(atacante.provinciasMax, atacante.provincias);
+      ganhos.provincias = k;
+    }
+  } else if (venceu) {
+    const fr = Math.min(c.saque.max, c.saque.porR * razao) * fator;
+    ganhos.ouro = Math.max(0, defensor.recursos.ouro) * fr;
+    ganhos.comida = Math.max(0, defensor.recursos.comida) * fr;
+    defensor.recursos.ouro -= ganhos.ouro;
+    defensor.recursos.comida -= ganhos.comida;
+    atacante.recursos.ouro += ganhos.ouro;
+    atacante.recursos.comida += ganhos.comida;
+  }
+
+  const moralAntes = { atacante: atacante.moral, defensor: defensor.moral };
+  const ajustarMoral = (m: number, d: number) => Math.min(config.moral.maximo, Math.max(config.moral.minimo, m + d));
+  atacante.moral = ajustarMoral(atacante.moral, venceu ? c.moralVitoria : c.moralDerrota);
+  defensor.moral = ajustarMoral(defensor.moral, venceu ? c.moralDerrota : c.moralVitoria);
+
+  const prestigio = { atacante: 0, defensor: 0 };
+  if (venceu) prestigio.atacante = config.prestigio.vitoriaPorR * Math.min(razao, config.prestigio.vitoriaRMaximo);
+  else prestigio.defensor = config.prestigio.defesaBemSucedida;
+  atacante.prestigio += prestigio.atacante;
+  defensor.prestigio += prestigio.defensor;
+
+  const elo = novoElo(config, situacao.elo.atacante, situacao.elo.defensor, venceu);
+  atacante.diaAcaoMilitar = ctx.diaDoRound;
+  defensor.diaAcaoMilitar = ctx.diaDoRound;
+
+  return {
+    atacante,
+    defensor,
+    elo,
+    relatorio: {
+      tipo: pedido.tipo,
+      formacaoAtaque: pedido.formacao,
+      formacaoDefesa,
+      forcaAtaque,
+      forcaDefesa,
+      razao,
+      atacanteVenceu: venceu,
+      enviadas: preparado.enviadas,
+      perdas: { atacante: perdasAtacante, defensor: perdasDefensor },
+      ganhos,
+      moral: { atacante: atacante.moral - moralAntes.atacante, defensor: defensor.moral - moralAntes.defensor },
+      prestigio,
+      elo: {
+        atacante: elo.atacante.elo - situacao.elo.atacante.elo,
+        defensor: elo.defensor.elo - situacao.elo.defensor.elo,
+      },
+    },
+  };
+}
+
+/**
+ * Construções perdidas pelo defensor na invasão: a fração `frac` de cada tipo,
+ * arredondada; se ainda sobrarem mais construções que províncias, tira mais das
+ * construções mais numerosas.
+ */
+function construcoesPerdidas(
+  construcoes: Record<string, number>,
+  frac: number,
+  provinciasRestantes: number,
+): Record<string, number> {
+  const perdidas: Record<string, number> = {};
+  let restantes = 0;
+  for (const [tipo, n] of Object.entries(construcoes)) {
+    perdidas[tipo] = Math.min(n, Math.round(n * frac));
+    restantes += n - perdidas[tipo];
+  }
+  while (restantes > provinciasRestantes) {
+    const [tipo] = Object.entries(construcoes)
+      .map(([t, n]) => [t, n - perdidas[t]] as const)
+      .reduce((a, b) => (b[1] > a[1] ? b : a));
+    perdidas[tipo] += 1;
+    restantes -= 1;
+  }
+  for (const tipo of Object.keys(perdidas)) if (perdidas[tipo] === 0) delete perdidas[tipo];
+  return perdidas;
+}
+
+/** ELO depois da batalha (K maior nas primeiras batalhas de cada um). */
+function novoElo(config: Config, a: Elo, d: Elo, atacanteVenceu: boolean): { atacante: Elo; defensor: Elo } {
+  const k = (x: Elo) => x.batalhas < config.elo.batalhasAteKMenor ? config.elo.kInicial : config.elo.kDepois;
+  const esperado = 1 / (1 + 10 ** ((d.elo - a.elo) / 400));
+  const s = atacanteVenceu ? 1 : 0;
+  return {
+    atacante: { elo: a.elo + k(a) * (s - esperado), batalhas: a.batalhas + 1 },
+    defensor: { elo: d.elo + k(d) * ((1 - s) - (1 - esperado)), batalhas: d.batalhas + 1 },
+  };
+}
