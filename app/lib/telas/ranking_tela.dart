@@ -136,7 +136,7 @@ class _Linha extends StatelessWidget {
               style: estiloNumero.copyWith(fontSize: 14, color: podio ? Cores.ouroVelho : Cores.textoSuave),
             ),
           ),
-          Brasao(casca: Casca.de(l.civilizacao), largura: 22),
+          Brasao(civilizacao: l.civilizacao, largura: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

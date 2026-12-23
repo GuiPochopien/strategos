@@ -4,6 +4,7 @@
 /// Só aparência: nenhum número de regra mora aqui.
 library;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Cores {
@@ -156,46 +157,49 @@ ThemeData temaStrategos() {
   );
 }
 
-/// Brasão em forma de escudo, desenhado como no protótipo (escudo + losango).
+/// Escudo da civilização (`assets/escudos/<id>.svg`, um desenho por civilização).
+/// Civilização sem escudo próprio usa o de Roma.
 class Brasao extends StatelessWidget {
-  const Brasao({super.key, required this.casca, this.largura = 40});
+  const Brasao({super.key, required this.civilizacao, this.largura = 40});
 
-  final Casca casca;
+  static const _ids = {
+    'roma',
+    'cartago',
+    'egito',
+    'china_han',
+    'bizancio',
+    'macedonia',
+    'esparta',
+    'persia',
+    'mongois',
+  };
+
+  final String civilizacao;
   final double largura;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: Size(largura, largura * 46 / 40), painter: _PintorBrasao(casca));
+    final id = _ids.contains(civilizacao) ? civilizacao : 'roma';
+    return SvgPicture.asset(
+      'assets/escudos/$id.svg',
+      width: largura,
+      height: largura * 116 / 100,
+      semanticsLabel: 'Escudo',
+    );
   }
 }
 
-class _PintorBrasao extends CustomPainter {
-  _PintorBrasao(this.casca);
+/// Logo do jogo: escudo com o Σ e duas lanças cruzadas (assets/logo/logo.svg).
+class Logo extends StatelessWidget {
+  const Logo({super.key, this.largura = 72});
 
-  final Casca casca;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Coordenadas do SVG do protótipo (viewBox 40 × 46).
-    canvas.scale(size.width / 40, size.height / 46);
-    final escudo = Path()
-      ..moveTo(20, 2)
-      ..lineTo(37, 8)
-      ..lineTo(37, 22)
-      ..cubicTo(37, 33, 29, 41, 20, 44)
-      ..cubicTo(11, 41, 3, 33, 3, 22)
-      ..lineTo(3, 8)
-      ..close();
-    final losango = Path()
-      ..moveTo(20, 10)
-      ..lineTo(24, 20)
-      ..lineTo(20, 30)
-      ..lineTo(16, 20)
-      ..close();
-    canvas.drawPath(escudo, Paint()..color = casca.escudo);
-    canvas.drawPath(losango, Paint()..color = casca.emblema);
-  }
+  final double largura;
 
   @override
-  bool shouldRepaint(_PintorBrasao antigo) => antigo.casca != casca;
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/logo/logo.svg',
+    width: largura,
+    height: largura * 140 / 120,
+    semanticsLabel: 'Strategos',
+  );
 }

@@ -251,7 +251,7 @@ class _Cabecalho extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Brasao(casca: Casca.de(e.civilizacaoId)),
+          Brasao(civilizacao: e.civilizacaoId),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

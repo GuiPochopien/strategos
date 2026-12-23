@@ -116,8 +116,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                         label: const Text('Voltar', style: TextStyle(color: Cores.textoClaro)),
                       ),
                     ),
-                    // na faixa, o escudo fica dourado (como no protótipo) para não sumir no fundo
-                    Brasao(casca: Casca(Cores.ouroVelho, casca.faixa), largura: 56),
+                    Brasao(civilizacao: a.civilizacaoId, largura: 56),
                     const SizedBox(height: 8),
                     Text(
                       a.nome,

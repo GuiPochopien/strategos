@@ -220,7 +220,7 @@ class _CartaoAlvo extends StatelessWidget {
             padding: const .symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Brasao(casca: Casca.de(a.civilizacaoId), largura: 30),
+                Brasao(civilizacao: a.civilizacaoId, largura: 30),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

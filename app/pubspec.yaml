@@ -36,6 +36,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.18.5
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -62,6 +63,8 @@ flutter:
   # Respostas reais do servidor para o modo demonstração (ver lib/api/demo.dart).
   assets:
     - assets/demo/
+    - assets/escudos/
+    - assets/logo/
 
   # Fontes do protótipo de telas (licença OFL em assets/fonts/).
   fonts:

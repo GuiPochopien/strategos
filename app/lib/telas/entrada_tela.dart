@@ -105,7 +105,7 @@ class _EntradaTelaState extends State<EntradaTela> {
                         child: RadioListTile<String>(
                           value: c.id,
                           controlAffinity: .trailing,
-                          secondary: Brasao(casca: Casca.de(c.id), largura: 32),
+                          secondary: Brasao(civilizacao: c.id, largura: 32),
                           title: Text(civilizacaoExibida(c.nome), style: const TextStyle(fontWeight: .w600)),
                           subtitle: Text(_descricao(c), style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
                           isThreeLine: true,

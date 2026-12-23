@@ -62,9 +62,9 @@ class _LoginTelaState extends State<LoginTela> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  const Center(child: Brasao(casca: Casca(Cores.carmim, Cores.fundo), largura: 56)),
+                  const Center(child: Logo(largura: 80)),
                   const SizedBox(height: 12),
-                  Text('Strategos', style: texto.headlineMedium, textAlign: .center),
+                  Text('STRATEGOS', style: texto.headlineMedium?.copyWith(letterSpacing: 4), textAlign: .center),
                   const SizedBox(height: 4),
                   const Text(
                     '“Toda guerra é baseada no engano.”',
