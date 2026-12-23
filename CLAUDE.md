@@ -28,7 +28,8 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
 game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
-                        criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
+                        criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração);
+                        simular_jogadores.ts (jogadores automáticos num round local)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
                         combate, espionagem, sabotagem, estratagemas, trégua, ranking,
                         tutorial
@@ -68,6 +69,8 @@ cd supabase/testes && deno task test     # DATABASE_URL muda a conexão
 # Regerar o modo demonstração do app (app/assets/demo/) com o servidor real e o Postgres local:
 cd supabase/testes && deno run -A --config deno.json ../../ferramentas/gerar_demo.ts
 npx supabase migration new <nome>        # nova migração
+# Jogadores automáticos jogando um round inteiro no servidor real (Postgres local), com relatório em markdown:
+cd supabase/testes && deno run -A --config deno.json ../../ferramentas/simular_jogadores.ts --dias 14 --saida rel.md
 
 # App Flutter (no container: /opt/flutter/bin). Material vem do pacote material_ui (Flutter 3.50+).
 cd app && flutter analyze && flutter test
@@ -210,6 +213,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   Servidor: {acao: "comprar_estratagema", n} e {acao: "estratagema", tipo} pelas /previa e /acao; colunas
   `marcha_forcada`, `espioes_duplos`, `fortificado_ate`, `celeiros_ate` em `imperios`; /estado traz `estratagemas`.
   A espionagem agora trava espião e alvo (consome os espiões duplos). App: seção Estratagemas na aba Exército.
+- Corrigido (achado pelos jogadores automáticos): com o ouro já negativo (manutenção maior que a renda, que o
+  simulador permite), ações sem custo de ouro (governar) eram recusadas e o império travava. Agora só se confere o
+  que o passo custa. A decidir com o dono: não há saída para quem fica com renda de ouro negativa (não existe
+  dispensar tropas nem consequência para ouro negativo).
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
   histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem (feito);
   6. Estratagemas (feito); 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
