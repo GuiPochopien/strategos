@@ -78,7 +78,14 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
         nome: "Cartago",
         bonus: { ouro_mercados: 1.12 },
         penalidade: { custo_tropas: 1.1 },
+        formacoes: [{
+          id: "mercenarios",
+          civilizacao: "cartago",
+          custoOuroPorSoldado: 10,
+          efeitos: { ataque: 1.15 },
+        }],
       });
+      assertEquals(b.padroes, { muralhaNivelMaximo: 20, turnosAtaque: 3 });
       // depois do dia limite, ninguém entra
       const tarde = agora;
       agora = new Date(T0.getTime() + 21 * 24 * H);

@@ -2,7 +2,7 @@
  "imperio": null,
  "noticias": [
   {
-   "id": "tregua-31",
+   "id": "tregua-45",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -13,11 +13,35 @@
    }
   },
   {
-   "id": "sabotagem-3",
+   "id": "sabotagem-7",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
+  },
+  {
+   "id": "sabotagem-6",
+   "em": "2026-12-04T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Roma Aureliana",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-5",
+   "em": "2026-12-04T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Roma Aureliana",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
   },
   {
    "id": "batalha-3",
@@ -42,7 +66,7 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-2",
+   "id": "espionagem-12",
    "em": "2026-12-04T22:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -94,7 +118,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.72331204721014
+   "prestigio": 13.675580989730227
   },
   {
    "id": "entrada-8",

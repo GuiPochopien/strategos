@@ -27,7 +27,13 @@ Map<String, int> _mapaInteiros(Object? v) =>
 const recursos = ['ouro', 'comida', 'pedra', 'ferro'];
 
 class Civilizacao {
-  const Civilizacao({required this.id, required this.nome, required this.bonus, required this.penalidade});
+  const Civilizacao({
+    required this.id,
+    required this.nome,
+    required this.bonus,
+    required this.penalidade,
+    this.formacoes = const [],
+  });
 
   final String id;
   final String nome;
@@ -36,11 +42,28 @@ class Civilizacao {
   final Map<String, dynamic> bonus;
   final Map<String, dynamic> penalidade;
 
+  /// Formações exclusivas desta civilização.
+  final List<Formacao> formacoes;
+
   factory Civilizacao.fromJson(Map<String, dynamic> j) => Civilizacao(
     id: j['id'] as String,
     nome: j['nome'] as String,
     bonus: j['bonus'] as Map<String, dynamic>? ?? {},
     penalidade: j['penalidade'] as Map<String, dynamic>? ?? {},
+    formacoes: [for (final f in j['formacoes'] as List? ?? const []) Formacao.fromJson(f as Map<String, dynamic>)],
+  );
+}
+
+/// Valores normais do config do round, para comparar com os das civilizações.
+class Padroes {
+  const Padroes({this.muralhaNivelMaximo, this.turnosAtaque});
+
+  final int? muralhaNivelMaximo;
+  final int? turnosAtaque;
+
+  factory Padroes.fromJson(Map<String, dynamic>? j) => Padroes(
+    muralhaNivelMaximo: (j?['muralhaNivelMaximo'] as num?)?.toInt(),
+    turnosAtaque: (j?['turnosAtaque'] as num?)?.toInt(),
   );
 }
 
@@ -52,6 +75,7 @@ class InfoRound {
     required this.temImperio,
     required this.podeEntrar,
     required this.civilizacoes,
+    this.padroes = const Padroes(),
   });
 
   final String nome;
@@ -62,6 +86,7 @@ class InfoRound {
   final bool temImperio;
   final bool podeEntrar;
   final List<Civilizacao> civilizacoes;
+  final Padroes padroes;
 
   factory InfoRound.fromJson(Map<String, dynamic> j) {
     final round = j['round'] as Map<String, dynamic>;
@@ -73,6 +98,7 @@ class InfoRound {
       temImperio: j['temImperio'] as bool,
       podeEntrar: j['podeEntrar'] as bool,
       civilizacoes: [for (final c in j['civilizacoes'] as List) Civilizacao.fromJson(c as Map<String, dynamic>)],
+      padroes: Padroes.fromJson(j['padroes'] as Map<String, dynamic>?),
     );
   }
 }

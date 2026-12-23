@@ -231,8 +231,9 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   slug e3f75754-91e8-402d-ab51-10aaf6a4d8b2): logo A (escudo com Σ e lanças, `assets/logo/logo.svg`, ícones do app), um
   escudo por civilização (`assets/escudos/<id>.svg`, widget `Brasao(civilizacao:)` com flutter_svg; Roma gládio e
   louros, Esparta Λ no hoplon, Mongóis soyombo), nomes das civilizações em maiúsculas (`civilizacaoExibida`), botão
-  Fundar império fixo na área segura. Falta decidir a tela de escolha da civilização (A lista com etiquetas ou B uma
-  por vez com barras) e o login com Google.
+  Fundar império fixo na área segura. Escolha da civilização no formato A (lista com etiquetas): /round manda `formacoes` exclusivas de
+  cada civilização e `padroes` (nível máximo da muralha, turnos do ataque); textos em `civilizacao_textos.dart`.
+  Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável
   vem de SUPABASE_ANON_KEY, SUPABASE_PUBLISHABLE_KEYS ou CHAVE_PUBLICAVEL. Ainda não publicado pelo dono.

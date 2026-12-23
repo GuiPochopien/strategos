@@ -118,7 +118,12 @@ export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
       nome: c.nome,
       bonus: c.bonus,
       penalidade: c.penalidade,
+      formacoes: Object.keys(config.formacoes)
+        .filter((n) => config.formacoes[n].civilizacao === id)
+        .map((n) => descreverFormacao(config, n)),
     })),
+    // valores normais, para a tela comparar (ex.: "muralha até o nível 25 (normal: 20)")
+    padroes: { muralhaNivelMaximo: config.muralha.nivelMaximo, turnosAtaque: config.acoesTurnos.atacar },
   };
 }
 

@@ -18,7 +18,18 @@
     "custo_construcoes": 0.9,
     "defesa_infantaria": 1.1
    },
-   "penalidade": {}
+   "penalidade": {},
+   "formacoes": [
+    {
+     "id": "testudo",
+     "civilizacao": "roma",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "contra_arqueiros": 1.3,
+      "contra_cavalaria": 0.85
+     }
+    }
+   ]
   },
   {
    "id": "egito",
@@ -28,7 +39,17 @@
    },
    "penalidade": {
     "ataque": 0.9
-   }
+   },
+   "formacoes": [
+    {
+     "id": "carros_de_guerra",
+     "civilizacao": "egito",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "arqueiros_em_planicie": 1.25
+     }
+    }
+   ]
   },
   {
    "id": "persia",
@@ -39,7 +60,17 @@
    },
    "penalidade": {
     "defesa": 0.9
-   }
+   },
+   "formacoes": [
+    {
+     "id": "imortais",
+     "civilizacao": "persia",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "perdas_no_ataque": 0.7
+     }
+    }
+   ]
   },
   {
    "id": "cartago",
@@ -49,7 +80,17 @@
    },
    "penalidade": {
     "custo_tropas": 1.1
-   }
+   },
+   "formacoes": [
+    {
+     "id": "mercenarios",
+     "civilizacao": "cartago",
+     "custoOuroPorSoldado": 10,
+     "efeitos": {
+      "ataque": 1.15
+     }
+    }
+   ]
   },
   {
    "id": "esparta",
@@ -61,7 +102,18 @@
    },
    "penalidade": {
     "capacidade_populacao": 0.9
-   }
+   },
+   "formacoes": [
+    {
+     "id": "muralha_hoplita",
+     "civilizacao": "esparta",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "defesa": 1.35,
+      "se_infantaria_lanceiros_ao_menos": 0.7
+     }
+    }
+   ]
   },
   {
    "id": "mongois",
@@ -73,7 +125,18 @@
    "penalidade": {
     "cerco": 0.8,
     "efeito_muralha": 0.7
-   }
+   },
+   "formacoes": [
+    {
+     "id": "retirada_fingida",
+     "civilizacao": "mongois",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "senao": 0.9,
+      "cavalaria_se_defensor_nao_espionou_24h": 1.4
+     }
+    }
+   ]
   },
   {
    "id": "bizancio",
@@ -84,7 +147,17 @@
    },
    "penalidade": {
     "ataque": 0.85
-   }
+   },
+   "formacoes": [
+    {
+     "id": "fogo_grego",
+     "civilizacao": "bizancio",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "destroi_cerco_inimigo": 0.15
+     }
+    }
+   ]
   },
   {
    "id": "china_han",
@@ -98,7 +171,18 @@
      "fator": 0.9,
      "horas": 72
     }
-   }
+   },
+   "formacoes": [
+    {
+     "id": "besteiros",
+     "civilizacao": "china_han",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "ataque": 0.9,
+      "arqueiros": 1.2
+     }
+    }
+   ]
   },
   {
    "id": "macedonia",
@@ -108,7 +192,23 @@
    },
    "penalidade": {
     "custo_construcoes": 1.1
-   }
+   },
+   "formacoes": [
+    {
+     "id": "falange",
+     "civilizacao": "macedonia",
+     "custoOuroPorSoldado": 0,
+     "efeitos": {
+      "senao": 0.85,
+      "infantaria_lanceiros": 1.3,
+      "se_inimigo_cavalaria_acima": 0.3
+     }
+    }
+   ]
   }
- ]
+ ],
+ "padroes": {
+  "muralhaNivelMaximo": 20,
+  "turnosAtaque": 3
+ }
 }

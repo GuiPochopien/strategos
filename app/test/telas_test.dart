@@ -43,8 +43,14 @@ void main() {
     expect(find.text('Escolha uma civilização'), findsOneWidget);
     expect(api.entradas, isEmpty);
 
+    // etiquetas de bônus, penalidade e formação montadas com os números do config
+    expect(find.text('+12% ouro dos mercados'), findsOneWidget);
+    expect(find.text('tropas 10% mais caras'), findsOneWidget);
+    expect(find.text('Mercenários'), findsOneWidget);
+
     await tester.tap(find.text('CARTAGO'));
-    await tester.tap(find.text('Fundar império'));
+    await tester.pump();
+    await tester.tap(find.text('Fundar império · CARTAGO'));
     await esperar(tester);
     expect(api.entradas, [
       {'nomeExibicao': 'Ana', 'nomeImperio': 'Cartago Nova', 'civilizacao': 'cartago'},
