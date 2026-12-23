@@ -349,3 +349,18 @@ Deno.test("força estimada do ataque: sem relatório, vantagem neutra; espionar 
   const espionado = forcaAtaqueEstimada(c, preparado, null, null, true);
   quase(semRelatorio, espionado * c.combate.infoSemEspionagem, "info sem espionagem");
 });
+
+Deno.test("estratagemas no ataque: marcha forçada gasta menos turnos; fortificar só soma na batalha", () => {
+  const a = imperio("roma"), d = imperio("egito");
+  const normal = prepararAtaque(c, a, CTX, d, situacao(), caso(a, d).pedido);
+  const marcha = prepararAtaque(c, a, CTX, d, situacao({ marchaForcada: true }), caso(a, d).pedido);
+  assert(normal.ok && marcha.ok);
+  assertEquals(marcha.turnosGastos, normal.turnosGastos + c.estratagemas.marchaForcadaTurnos);
+
+  const cs = caso(a, d);
+  const p = preparar(cs);
+  const semForte = resolverBatalha(c, p, CTX, d, cs.situacao, cs.pedido, SORTEIO_NEUTRO);
+  const forte = resolverBatalha(c, p, CTX, d, situacao({ muralhaTemporariaDefensor: 3 }), cs.pedido, SORTEIO_NEUTRO);
+  assert(forte.relatorio.forcaDefesa > semForte.relatorio.forcaDefesa);
+  assertEquals(forte.defensor.muralha, semForte.defensor.muralha);
+});

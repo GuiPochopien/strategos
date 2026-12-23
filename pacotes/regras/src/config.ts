@@ -177,6 +177,15 @@ export interface Config {
     /** Sabotagem: chance como a da espionagem com outro peso do defensor; corta a produção do alvo. */
     sabotagem: { pesoDefensor: number; corteProducao: number; duracaoHoras: number };
   };
+  /** Estratagemas: comprados com prestígio, usados sem gastar turnos, um de cada tipo ativo por vez. */
+  estratagemas: {
+    custoPrestigio: number;
+    /** Turnos a somar no próximo ataque (negativo: -1 = um a menos). */
+    marchaForcadaTurnos: number;
+    fortificar: { muralhaTemporaria: number; duracaoHoras: number };
+    /** Fração somada à manutenção de comida das tropas (negativa: -0,3 = 30% a menos). */
+    celeirosCheios: { manutencaoComida: number; duracaoHoras: number };
+  };
   tregua: {
     duracaoHoras: number;
     custoOuroBase: number;
@@ -503,6 +512,18 @@ export function carregarConfig(json: unknown): Config {
         pesoDefensor: num(json, "espionagem.sabotagem.peso_defensor"),
         corteProducao: num(json, "espionagem.sabotagem.corte_producao"),
         duracaoHoras: num(json, "espionagem.sabotagem.duracao_horas"),
+      },
+    },
+    estratagemas: {
+      custoPrestigio: num(json, "estratagemas.custo_prestigio"),
+      marchaForcadaTurnos: num(json, "estratagemas.marcha_forcada.turnos_ataque"),
+      fortificar: {
+        muralhaTemporaria: num(json, "estratagemas.fortificar.muralha_temporaria"),
+        duracaoHoras: num(json, "estratagemas.fortificar.duracao_horas"),
+      },
+      celeirosCheios: {
+        manutencaoComida: num(json, "estratagemas.celeiros_cheios.manutencao_comida"),
+        duracaoHoras: num(json, "estratagemas.celeiros_cheios.duracao_horas"),
       },
     },
     tregua: {

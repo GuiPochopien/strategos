@@ -76,6 +76,8 @@ export function espionar(
   alvo: EstadoImperio,
   formacaoDefesaAlvo: string | null,
   sorteio: Sorteio,
+  /** O alvo tem o estratagema "espiões duplos" guardado: a tentativa falha. */
+  espioesDuplos = false,
 ): ResultadoEspionagem {
   if ((espiao.tropas[TIPO_ESPIAO] ?? 0) < 1) {
     return { ok: false, motivo: "sem_espioes", mensagem: "treine espiões para espionar" };
@@ -95,7 +97,7 @@ export function espionar(
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - espiao.recursos[rec];
 
   const relatorio: RelatorioEspionagem = {
-    sucesso: sorteio.uniforme() < chance,
+    sucesso: sorteio.uniforme() < chance && !espioesDuplos,
     chance,
     forcaDefesaEstimada: null,
     margemErro: null,

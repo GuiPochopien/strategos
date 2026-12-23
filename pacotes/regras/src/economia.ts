@@ -112,6 +112,7 @@ export function producaoTurno(
   const { fator, bonusTardio } = fatorProducao(config, estado, ctx);
   const base = producaoBase(config, estado);
   const m = manutencao(config, estado);
+  if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
   const liquida = zeroRecursos();
   for (const rec of RECURSOS) liquida[rec] = base[rec] * fator - m.tropas[rec] - m.populacao[rec];
   return { liquida, bonusTardio };

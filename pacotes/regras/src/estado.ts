@@ -41,6 +41,8 @@ export interface Contexto {
   diaDoRound: number;
   /** Se o império está sob sabotagem (produção cortada em `espionagem.sabotagem.corte_producao`). */
   sabotado?: boolean;
+  /** Estratagema "celeiros cheios" ativo (manutenção de comida das tropas menor). */
+  celeirosCheios?: boolean;
 }
 
 /** Dia do round (0 no primeiro dia) para um instante dado em horas desde o início. */

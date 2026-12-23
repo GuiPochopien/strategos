@@ -52,6 +52,8 @@ export function sabotar(
   ctx: Contexto,
   alvo: EstadoImperio,
   sorteio: Sorteio,
+  /** O alvo tem o estratagema "espiões duplos" guardado: a tentativa falha. */
+  espioesDuplos = false,
 ): ResultadoSabotagem {
   if ((sabotador.tropas[TIPO_ESPIAO] ?? 0) < 1) {
     return { ok: false, motivo: "sem_espioes", mensagem: "treine espiões para sabotar" };
@@ -69,7 +71,7 @@ export function sabotar(
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - sabotador.recursos[rec];
 
-  const sucesso = sorteio.uniforme() < chance;
+  const sucesso = sorteio.uniforme() < chance && !espioesDuplos;
   const relatorio: RelatorioSabotagem = {
     sucesso,
     chance,

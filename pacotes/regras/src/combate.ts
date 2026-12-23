@@ -59,6 +59,10 @@ export interface SituacaoAtaque {
   defensorProtegido: boolean;
   defensorEmTregua: boolean;
   elo: { atacante: Elo; defensor: Elo };
+  /** Estratagema "marcha forçada" guardado pelo atacante (o próximo ataque gasta menos turnos). */
+  marchaForcada?: boolean;
+  /** Muralha temporária do defensor (estratagema "fortificar"); soma à muralha só na batalha. */
+  muralhaTemporariaDefensor?: number;
 }
 
 export type MotivoRecusaAtaque =
@@ -339,7 +343,10 @@ export function prepararAtaque(
     return recusar("invasao_recente", `você invadiu este alvo há menos de ${c.mesmoAlvoInvasaoHoras} h`);
   }
 
-  const turnos = turnosAtaque(config, atacante.civilizacao);
+  const turnos = Math.max(
+    1,
+    turnosAtaque(config, atacante.civilizacao) + (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
+  );
   if (atacante.turnos < turnos) {
     return recusar("turnos_insuficientes", `faltam turnos: o ataque gasta ${turnos}, restam ${atacante.turnos}`);
   }
@@ -421,7 +428,12 @@ export function resolverBatalha(
   }
 
   const ladoA: LadoCombate = { estado: atacante, tropas: lutam };
-  const ladoD: LadoCombate = { estado: defensor, tropas: soldadosPorTipo(config, defensor) };
+  // a muralha temporária (fortificar) só conta na força; o estado gravado fica com a muralha de verdade
+  const temporaria = situacao.muralhaTemporariaDefensor ?? 0;
+  const ladoD: LadoCombate = {
+    estado: temporaria > 0 ? { ...defensor, muralha: defensor.muralha + temporaria } : defensor,
+    tropas: soldadosPorTipo(config, defensor),
+  };
   const info: InformacaoCombate = {
     atacanteEspionouAlvo: situacao.atacanteEspionouAlvo,
     defensorEspionouAtacante: situacao.defensorEspionouAtacante,

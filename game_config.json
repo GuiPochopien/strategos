@@ -97,8 +97,8 @@
   },
   "tregua": { "duracao_horas": 8, "custo_ouro_base": 400, "custo_ouro_por_provincia": 12, "custo_comida_por_soldado": 1, "usos_por_dia": 1, "recarga_horas": 16, "pode_atacar_durante": false, "bloqueia_espionagem": false, "vendida_por_dinheiro": false },
   "estratagemas": {
-    "obtidos_com": "prestigio", "vendidos_por_dinheiro": false,
-    "marcha_forcada": { "efeito": "proximo ataque -1 turno" },
+    "obtidos_com": "prestigio", "custo_prestigio": 50, "vendidos_por_dinheiro": false,
+    "marcha_forcada": { "efeito": "proximo ataque -1 turno", "turnos_ataque": -1 },
     "fortificar": { "muralha_temporaria": 3, "duracao_horas": 12 },
     "espioes_duplos": { "efeito": "proxima espionagem inimiga falha" },
     "celeiros_cheios": { "manutencao_comida": -0.30, "duracao_horas": 24 }
