@@ -113,7 +113,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals([s, b.erro], [409, "ja_tem_imperio"]);
       [s, b] = await chamar("entrar", bia, { nomeExibicao: "ana", nomeImperio: "Tebas", civilizacao: "egito" });
       assertEquals([s, b.erro], [409, "nome_em_uso"]);
-      [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "CARTAGO NOVA", civilizacao: "egito" });
+      [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "REINO DO LESTE", civilizacao: "egito" });
       assertEquals([s, b.erro], [409, "nome_em_uso"]);
       [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "atlantida" });
       assertEquals([s, b.erro], [400, "civilizacao_desconhecida"]);
