@@ -175,10 +175,12 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
     if (e.turnos < turnos) {
       return recusar("turnos_insuficientes", `faltam turnos: cada passo gasta ${turnos}, restam ${e.turnos}`, feitos);
     }
-    if (e.recursos.ouro < custo.ouro) {
+    // Só confere o que o passo custa: com o ouro já negativo (manutenção maior que a renda, como o
+    // simulador permite), governar e outras ações sem custo continuam possíveis.
+    if (custo.ouro > 0 && e.recursos.ouro < custo.ouro) {
       return recusar("ouro_insuficiente", `falta ouro: o passo ${feitos + 1} custa ${Math.ceil(custo.ouro)}`, feitos);
     }
-    if (e.recursos.pedra < custo.pedra) {
+    if (custo.pedra > 0 && e.recursos.pedra < custo.pedra) {
       return recusar(
         "pedra_insuficiente",
         `falta pedra: o passo ${feitos + 1} custa ${Math.ceil(custo.pedra)}`,

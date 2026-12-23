@@ -113,3 +113,11 @@ Deno.test("recusas: turnos, pedra, província livre, pedido inválido", () => {
     assert(!r.ok && r.motivo === "pedido_invalido", JSON.stringify(p));
   }
 });
+
+Deno.test("ouro negativo não trava ações sem custo (governar)", () => {
+  const e: EstadoImperio = { ...BASE, recursos: { ...BASE.recursos, ouro: -3 } };
+  const r = executarLote(c, e, CTX, { acao: "governar", n: 2 });
+  assert(r.ok, r.ok ? "" : r.mensagem);
+  const construir = executarLote(c, e, CTX, { acao: "construir", tipo: "mercado", n: 1 });
+  assertEquals(construir.ok ? null : construir.motivo, "ouro_insuficiente");
+});
