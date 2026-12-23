@@ -39,6 +39,8 @@ export interface Contexto {
   medianaProvincias: number;
   /** Dia atual do round (0 no primeiro dia). */
   diaDoRound: number;
+  /** Se o império está sob sabotagem (produção cortada em `espionagem.sabotagem.corte_producao`). */
+  sabotado?: boolean;
 }
 
 /** Dia do round (0 no primeiro dia) para um instante dado em horas desde o início. */

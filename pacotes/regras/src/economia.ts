@@ -83,7 +83,7 @@ export function manutencao(config: Config, estado: EstadoImperio): { tropas: Rec
 
 /**
  * Multiplicador de produção do turno: eficiência × penalidade inicial da civilização ×
- * bônus de entrada tardia. Também diz se o bônus tardio continua ligado.
+ * sabotagem × bônus de entrada tardia. Também diz se o bônus tardio continua ligado.
  */
 export function fatorProducao(
   config: Config,
@@ -93,6 +93,7 @@ export function fatorProducao(
   let fator = eficiencia(config, estado.provincias);
   const inicial = civ(config, estado.civilizacao).producaoInicial;
   if (inicial && ctx.horasDesdeEntrada < inicial.horas) fator *= inicial.fator;
+  if (ctx.sabotado) fator *= 1 - config.espionagem.sabotagem.corteProducao;
   let bonusTardio = estado.bonusTardio;
   if (bonusTardio) {
     const t = config.entradaTardia;

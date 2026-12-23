@@ -174,6 +174,8 @@ export interface Config {
     margem: { apertado: number; folgado: number };
     falhaPerdeEspioes: number;
     validadeHoras: number;
+    /** Sabotagem: chance como a da espionagem com outro peso do defensor; corta a produção do alvo. */
+    sabotagem: { pesoDefensor: number; corteProducao: number; duracaoHoras: number };
   };
   tregua: {
     duracaoHoras: number;
@@ -497,6 +499,11 @@ export function carregarConfig(json: unknown): Config {
       },
       falhaPerdeEspioes: num(json, "espionagem.falha_perde_espioes"),
       validadeHoras: num(json, "espionagem.validade_horas"),
+      sabotagem: {
+        pesoDefensor: num(json, "espionagem.sabotagem.peso_defensor"),
+        corteProducao: num(json, "espionagem.sabotagem.corte_producao"),
+        duracaoHoras: num(json, "espionagem.sabotagem.duracao_horas"),
+      },
     },
     tregua: {
       duracaoHoras: num(json, "tregua.duracao_horas"),
