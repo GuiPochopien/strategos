@@ -1,0 +1,235 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../api/jogo_api.dart';
+import '../formatos.dart';
+import '../modelos.dart';
+import '../tema.dart';
+import 'combate_textos.dart';
+import 'componentes.dart';
+import 'folhas_combate.dart';
+
+String nomeEstratagema(String tipo) => switch (tipo) {
+  'marcha_forcada' => 'Marcha forçada',
+  'fortificar' => 'Fortificar',
+  'espioes_duplos' => 'Espiões duplos',
+  'celeiros_cheios' => 'Celeiros cheios',
+  _ => tipo,
+};
+
+/// O que o estratagema faz, com os números do config.
+String efeitoEstratagema(Estratagemas e, String tipo) => switch (tipo) {
+  'marcha_forcada' => 'seu próximo ataque gasta ${-e.marchaForcadaTurnos} turno a menos',
+  'fortificar' => '+${e.muralhaTemporaria} de muralha na defesa por ${inteiro(e.duracaoFortificarHoras.round())} horas',
+  'espioes_duplos' => 'a próxima espionagem ou sabotagem contra você falha',
+  'celeiros_cheios' =>
+    '${percentual(-e.manutencaoComida)} menos comida na manutenção das tropas por '
+        '${inteiro(e.duracaoCeleirosHoras.round())} horas',
+  _ => '',
+};
+
+/// Situação de um estratagema em efeito, ou null.
+String? situacaoEstratagema(Estratagemas e, String tipo) => switch (tipo) {
+  'marcha_forcada' when e.marchaForcada => 'guardada para o próximo ataque',
+  'espioes_duplos' when e.espioesDuplos => 'à espera da próxima tentativa inimiga',
+  'fortificar' when e.fortificadoAte != null => 'ativo até ${dataHora(e.fortificadoAte!)}',
+  'celeiros_cheios' when e.celeirosAte != null => 'ativo até ${dataHora(e.celeirosAte!)}',
+  _ => null,
+};
+
+/// Seção da aba Exército: quantos o império tem, comprar com prestígio e usar cada um.
+class EstratagemasSecao extends StatelessWidget {
+  const EstratagemasSecao({super.key, required this.estado, required this.comprar, required this.usar});
+
+  final EstadoImperio estado;
+  final VoidCallback comprar;
+  final void Function(String tipo) usar;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado.estratagemas;
+    final podeComprar = estado.prestigio >= e.custoPrestigio;
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        const Text('Estratagemas', style: estiloTitulo),
+        const SizedBox(height: 4),
+        Text(
+          'Você tem ${inteiro(e.disponiveis)}. Cada um custa ${inteiro(e.custoPrestigio.round())} de prestígio '
+          'e se usa sem gastar turnos.',
+          style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+        ),
+        const SizedBox(height: 8),
+        BotaoAcao(
+          titulo: 'Comprar estratagema',
+          detalhe: podeComprar
+              ? '${inteiro(e.custoPrestigio.round())} de prestígio · você tem ${inteiro(estado.prestigio)}'
+              : 'falta prestígio: você tem ${inteiro(estado.prestigio)} de ${inteiro(e.custoPrestigio.round())}',
+          aoTocar: podeComprar ? comprar : null,
+        ),
+        const SizedBox(height: 8),
+        for (final tipo in tiposEstratagema) ...[
+          _Linha(
+            tipo: tipo,
+            efeito: efeitoEstratagema(e, tipo),
+            situacao: situacaoEstratagema(e, tipo),
+            usar: e.disponiveis > 0 && !e.ativo(tipo) ? () => usar(tipo) : null,
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+class _Linha extends StatelessWidget {
+  const _Linha({required this.tipo, required this.efeito, required this.situacao, required this.usar});
+
+  final String tipo;
+  final String efeito;
+  final String? situacao;
+  final VoidCallback? usar;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const .fromLTRB(12, 10, 8, 10),
+    decoration: BoxDecoration(
+      color: Cores.cartao,
+      border: Border.all(color: situacao == null ? Cores.borda : Cores.ouroVelho),
+      borderRadius: .circular(8),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Text(nomeEstratagema(tipo), style: const TextStyle(fontWeight: .w600, fontSize: 14)),
+              Text(efeito, style: const TextStyle(fontSize: 12, color: Cores.textoMedio)),
+              if (situacao case final s?)
+                Text(
+                  s,
+                  style: const TextStyle(fontSize: 12, color: Cores.ouroVelho, fontWeight: .w600),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: usar,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), textStyle: const TextStyle(fontSize: 13)),
+          child: const Text('Usar'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Folha de confirmação: a prévia do servidor e Confirmar.
+Future<EstratagemaAceito?> confirmarEstratagema(
+  BuildContext context, {
+  required JogoApi api,
+  required EstadoImperio estado,
+  required PedidoEstratagema pedido,
+}) => showModalBottomSheet<EstratagemaAceito>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Cores.fundo,
+  shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
+  builder: (_) => SafeArea(
+    child: _Confirmar(api: api, estado: estado, pedido: pedido),
+  ),
+);
+
+class _Confirmar extends StatefulWidget {
+  const _Confirmar({required this.api, required this.estado, required this.pedido});
+
+  final JogoApi api;
+  final EstadoImperio estado;
+  final PedidoEstratagema pedido;
+
+  @override
+  State<_Confirmar> createState() => _ConfirmarState();
+}
+
+class _ConfirmarState extends State<_Confirmar> {
+  late final Future<ResultadoEstratagema> _previa = widget.api.previaEstratagema(widget.pedido);
+  bool _ocupado = false;
+  String? _erro;
+
+  Future<void> _confirmar() async {
+    setState(() {
+      _ocupado = true;
+      _erro = null;
+    });
+    try {
+      final r = await widget.api.acaoEstratagema(widget.pedido);
+      if (!mounted) return;
+      switch (r) {
+        case EstratagemaAceito():
+          Navigator.of(context).pop(r);
+        case EstratagemaRecusado(:final mensagem):
+          setState(() => _erro = mensagem);
+      }
+    } on ErroJogo catch (e) {
+      setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.estado.estratagemas;
+    final (titulo, texto) = switch (widget.pedido) {
+      ComprarEstratagemas() => ('Comprar estratagema', 'O prestígio gasto sai do seu total (e do Domínio).'),
+      UsarEstratagema(:final tipo) => (nomeEstratagema(tipo), 'Efeito: ${efeitoEstratagema(e, tipo)}.'),
+    };
+    final erro = TextStyle(color: corErro(context));
+    return Padding(
+      padding: const .fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        mainAxisSize: .min,
+        children: [
+          Text(titulo, style: estiloTitulo.copyWith(fontSize: 18)),
+          const SizedBox(height: 8),
+          Text(texto, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+          const SizedBox(height: 12),
+          FutureBuilder(
+            future: _previa,
+            builder: (context, snap) => switch (snap) {
+              AsyncSnapshot(:final Object error) => Text('$error', style: erro),
+              AsyncSnapshot(data: EstratagemaRecusado(:final mensagem)) => Text('Não dá: $mensagem'),
+              AsyncSnapshot(data: final EstratagemaAceito r) => Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  CaixaLinhas(
+                    linhas: switch (widget.pedido) {
+                      ComprarEstratagemas() => [
+                        ('Custo', '${inteiro(r.custoPrestigio.round())} de prestígio'),
+                        ('Estratagemas depois', inteiro(e.disponiveis + r.n)),
+                      ],
+                      UsarEstratagema() => [
+                        ('Turnos', '0'),
+                        if (r.ate case final ate?) ('Dura até', dataHora(ate)),
+                        ('Estratagemas depois', inteiro(e.disponiveis - 1)),
+                      ],
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                ],
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+          if (_erro case final m?)
+            Padding(
+              padding: const .only(top: 8),
+              child: Text(m, style: erro),
+            ),
+        ],
+      ),
+    );
+  }
+}

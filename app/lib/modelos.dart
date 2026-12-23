@@ -8,10 +8,12 @@ import 'modelos_combate.dart';
 
 export 'modelos_ausencia.dart';
 export 'modelos_combate.dart';
+export 'modelos_estratagemas.dart';
 export 'modelos_noticias.dart';
 export 'modelos_ranking.dart';
 export 'modelos_tutorial.dart';
 
+import 'modelos_estratagemas.dart';
 import 'modelos_tutorial.dart';
 
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -113,6 +115,7 @@ class EstadoImperio {
     required this.elo,
     required this.combate,
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
+    this.estratagemas = const Estratagemas(),
   });
 
   final String nome;
@@ -173,6 +176,9 @@ class EstadoImperio {
   /// Passos do tutorial e estratagemas ganhos.
   final Tutorial tutorial;
 
+  /// Estratagemas guardados e em efeito.
+  final Estratagemas estratagemas;
+
   /// Soldados do exército (sem espiões), já somados pelo servidor.
   int get soldados => militar.soldados;
 
@@ -224,6 +230,7 @@ class EstadoImperio {
       elo: _d(j['elo']),
       combate: InfoCombate.fromJson(derivados['combate'] as Map<String, dynamic>),
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
+      estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
     );
   }
 

@@ -8,6 +8,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'atacar_tela.dart';
 import 'ausencia_folha.dart';
+import 'estratagemas_secao.dart';
 import 'exercito_tela.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
@@ -153,6 +154,15 @@ class _JogoTelaState extends State<JogoTela> {
     _depoisDaAcao(r.recompensa.vazia ? 'Passo do tutorial concluído.' : 'Tutorial: ${textoRecompensa(r.recompensa)}.');
   }
 
+  Future<void> _estratagema(EstadoImperio e, PedidoEstratagema pedido) async {
+    final r = await confirmarEstratagema(context, api: widget.api, estado: e, pedido: pedido);
+    if (r == null || !mounted) return;
+    _depoisDaAcao(switch (pedido) {
+      ComprarEstratagemas(:final n) => '$n estratagema(s) comprado(s) por ${r.custoPrestigio.round()} de prestígio.',
+      UsarEstratagema(:final tipo) => '${nomeEstratagema(tipo)} em ação.',
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<EstadoImperio>(
@@ -196,6 +206,8 @@ class _JogoTelaState extends State<JogoTela> {
                         ultimaAcao: _ultimaAcao,
                         abrirAcao: _abrirAcao,
                         mudarFormacaoDefesa: _mudarFormacaoDefesa,
+                        comprarEstratagema: () => _estratagema(e, const ComprarEstratagemas(1)),
+                        usarEstratagema: (tipo) => _estratagema(e, UsarEstratagema(tipo)),
                       ),
                       .atacar => AtacarPainel(
                         api: widget.api,

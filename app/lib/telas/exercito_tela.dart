@@ -5,6 +5,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'estratagemas_secao.dart';
 import 'painel_acao.dart';
 
 /// Aba Exército do protótipo: tropas atuais com a parte de cada tipo no exército,
@@ -16,11 +17,15 @@ class ExercitoPainel extends StatelessWidget {
     required this.ultimaAcao,
     required this.abrirAcao,
     required this.mudarFormacaoDefesa,
+    required this.comprarEstratagema,
+    required this.usarEstratagema,
   });
 
   final EstadoImperio estado;
   final String ultimaAcao;
   final void Function(TipoAcao tipo, {String? opcao}) abrirAcao;
+  final VoidCallback comprarEstratagema;
+  final void Function(String tipo) usarEstratagema;
   final VoidCallback mudarFormacaoDefesa;
 
   @override
@@ -90,6 +95,8 @@ class ExercitoPainel extends StatelessWidget {
           'A formação de ataque se escolhe a cada ataque, na aba Atacar.',
           style: TextStyle(fontSize: 12, color: Cores.textoSuave),
         ),
+        const SizedBox(height: 16),
+        EstratagemasSecao(estado: e, comprar: comprarEstratagema, usar: usarEstratagema),
       ],
     );
   }

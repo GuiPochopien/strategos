@@ -5,6 +5,7 @@ import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
+import 'package:strategos/telas/estratagemas_secao.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
 import 'package:strategos/telas/noticias_tela.dart';
@@ -244,5 +245,26 @@ void main() {
     await tester.tap(find.text('Ver custo'));
     await esperar(tester);
     expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
+  });
+
+  testWidgets('aba Exército: estratagemas (comprar e usar com prévia)', (tester) async {
+    final api = await abrirLogado(tester);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    await tester.tap(find.text('Exército').last);
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Celeiros cheios'), 300);
+    await tester.pump();
+    expect(find.textContaining('Você tem ${e.estratagemas.disponiveis}.'), findsOneWidget);
+    for (final tipo in tiposEstratagema) {
+      expect(find.text(efeitoEstratagema(e.estratagemas, tipo)), findsOneWidget);
+    }
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Usar').at(1)); // fortificar
+    await esperar(tester);
+    expect(api.pedidosEstratagema.last, {'rota': 'previa', 'acao': 'estratagema', 'tipo': 'fortificar'});
+    expect(find.text('Dura até'), findsOneWidget);
+    await tester.tap(find.text('Confirmar'));
+    await esperar(tester);
+    expect(api.pedidosEstratagema.last, {'rota': 'acao', 'acao': 'estratagema', 'tipo': 'fortificar'});
   });
 }

@@ -159,6 +159,21 @@ void main() {
     );
   });
 
+  test('estratagemas: estado, pedidos e respostas', () {
+    final e = EstadoImperio.fromJson(respostaDemo('estado')).estratagemas;
+    expect(e.custoPrestigio, greaterThan(0));
+    expect(e.marchaForcadaTurnos, lessThan(0));
+    expect(const ComprarEstratagemas(2).toJson(), {'acao': 'comprar_estratagema', 'n': 2});
+    expect(const UsarEstratagema('fortificar').toJson(), {'acao': 'estratagema', 'tipo': 'fortificar'});
+    final ativo = Estratagemas.fromJson({
+      'disponiveis': 1,
+      'ativos': {'marchaForcada': true, 'espioesDuplos': false, 'fortificadoAte': '2026-12-05T11:50:00Z'},
+    });
+    expect([for (final t in tiposEstratagema) ativo.ativo(t)], [true, true, false, false]);
+    final r = ResultadoEstratagema.fromJson({'ok': false, 'motivo': 'ja_ativo', 'mensagem': 'já está ativo'});
+    expect((r as EstratagemaRecusado).motivo, 'ja_ativo');
+  });
+
   test('ausência: novidades e textos', () {
     final a = Ausencia.fromJson(respostaDemo('ausencia'));
     expect(a.horas, greaterThan(0));

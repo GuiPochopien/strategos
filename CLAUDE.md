@@ -30,13 +30,14 @@ simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
                         criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
-                        combate, espionagem, sabotagem, trégua, ranking, tutorial
+                        combate, espionagem, sabotagem, estratagemas, trégua, ranking,
+                        tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
                         /noticias, /ausencia
   functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
                         servico_ranking, servico_noticias, servico_tutorial,
-                        servico_ausencia, repositorio, pedidos
+                        servico_ausencia, servico_estratagemas, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -200,9 +201,18 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   ou em trégua não pode ser sabotado (escolha do código, como no ataque); trava sabotador e alvo em ordem de id.
   App: botão Sabotar na página do oponente, aviso "Produção sabotada" no Império, seções nos relatórios, notícias
   (só para o alvo) e ausência. No modo demonstração, as prévias de espionar e sabotar valem para qualquer alvo.
+- Feito: Estratagemas (escolhas do dono): comprados por `estratagemas.custo_prestigio` (50, acrescentado ao
+  config, como o `turnos_ataque: -1` da marcha forçada) e usados sem gastar turnos, um de cada tipo ativo por vez.
+  Marcha forçada e espiões duplos ficam guardados até serem consumidos (próximo ataque; próxima espionagem ou
+  sabotagem sofrida, que falha); fortificar (muralha temporária só na força da defesa) e celeiros cheios (menos
+  manutenção de comida das tropas) duram as horas do config. Regras: estratagemas.ts, `SituacaoAtaque.marchaForcada`
+  e `muralhaTemporariaDefensor`, `Contexto.celeirosCheios`, parâmetro `espioesDuplos` em espionar/sabotar.
+  Servidor: {acao: "comprar_estratagema", n} e {acao: "estratagema", tipo} pelas /previa e /acao; colunas
+  `marcha_forcada`, `espioes_duplos`, `fortificado_ate`, `celeiros_ate` em `imperios`; /estado traz `estratagemas`.
+  A espionagem agora trava espião e alvo (consome os espiões duplos). App: seção Estratagemas na aba Exército.
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
   histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem (feito);
-  6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
+  6. Estratagemas (feito); 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
 - Depois do roteiro: publicar no Supabase (confirmar o import de
   `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).

@@ -36,6 +36,11 @@ abstract interface class JogoApi {
   /// Recebe a recompensa de um passo cumprido, ou pula o tutorial (o servidor confere tudo).
   Future<ResultadoTutorial> acaoTutorial(PedidoTutorial pedido);
 
+  /// Comprar ou usar estratagemas: prévia e confirmação.
+  Future<ResultadoEstratagema> previaEstratagema(PedidoEstratagema pedido);
+
+  Future<ResultadoEstratagema> acaoEstratagema(PedidoEstratagema pedido);
+
   /// Impérios que dá para espionar ou atacar, com o que é público.
   Future<ListaAlvos> alvos();
 

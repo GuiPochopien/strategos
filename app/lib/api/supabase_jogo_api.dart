@@ -52,6 +52,14 @@ class SupabaseJogoApi implements JogoApi {
       ResultadoTutorial.fromJson(await _chamar('acao', pedido.toJson()));
 
   @override
+  Future<ResultadoEstratagema> previaEstratagema(PedidoEstratagema pedido) async =>
+      ResultadoEstratagema.fromJson(await _chamar('previa', pedido.toJson()));
+
+  @override
+  Future<ResultadoEstratagema> acaoEstratagema(PedidoEstratagema pedido) async =>
+      ResultadoEstratagema.fromJson(await _chamar('acao', pedido.toJson()));
+
+  @override
   Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(await _chamar('alvos'));
 
   @override

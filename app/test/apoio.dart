@@ -26,6 +26,16 @@ ResultadoCombate previaCombateDemo(String acao) {
   return ResultadoCombate.fromJson(p['resposta'] as Map<String, dynamic>);
 }
 
+/// Prévia de estratagema gravada no modo demonstração (comprar 1 ou usar cada tipo).
+ResultadoEstratagema previaEstratagemaDemo(Map<String, Object?> pedido) {
+  final previas = (respostaDemo('previas')['previas'] as List).cast<Map<String, dynamic>>();
+  final p = previas.firstWhere((p) {
+    final q = p['pedido'] as Map;
+    return q['acao'] == pedido['acao'] && q['tipo'] == pedido['tipo'] && q['n'] == pedido['n'];
+  });
+  return ResultadoEstratagema.fromJson(p['resposta'] as Map<String, dynamic>);
+}
+
 /// Prévia do tutorial gravada no modo demonstração (`treinar_tropas` ou pular); outra dá "não cumprido".
 ResultadoTutorial previaTutorialDemo(Map<String, Object?> pedido) {
   final previas = (respostaDemo('previas')['previas'] as List).cast<Map<String, dynamic>>();
@@ -100,6 +110,20 @@ class ApiFalsa implements JogoApi {
   Future<ResultadoTutorial> acaoTutorial(PedidoTutorial pedido) async {
     pedidosTutorial.add({'rota': 'acao', ...pedido.toJson()});
     return previaTutorialDemo(pedido.toJson());
+  }
+
+  final pedidosEstratagema = <Map<String, Object?>>[];
+
+  @override
+  Future<ResultadoEstratagema> previaEstratagema(PedidoEstratagema pedido) async {
+    pedidosEstratagema.add({'rota': 'previa', ...pedido.toJson()});
+    return previaEstratagemaDemo(pedido.toJson());
+  }
+
+  @override
+  Future<ResultadoEstratagema> acaoEstratagema(PedidoEstratagema pedido) async {
+    pedidosEstratagema.add({'rota': 'acao', ...pedido.toJson()});
+    return previaEstratagemaDemo(pedido.toJson());
   }
 
   @override
