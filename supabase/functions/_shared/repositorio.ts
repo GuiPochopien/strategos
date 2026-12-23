@@ -2,7 +2,14 @@
  * Leitura e gravação do império no banco, convertendo entre as linhas das tabelas
  * e o `EstadoImperio` do pacote de regras. Nenhuma regra de jogo aqui.
  */
-import { carregarConfig, type Config, type EstadoImperio, type RelogioTurnos, type Sql } from "./deps.ts";
+import {
+  carregarConfig,
+  type Config,
+  type EstadoImperio,
+  type EstratagemasAtivos,
+  type RelogioTurnos,
+  type Sql,
+} from "./deps.ts";
 
 export interface Imperio {
   id: string;
@@ -22,6 +29,10 @@ export interface Imperio {
   /** Fim da sabotagem atual ou da última (null se nunca foi sabotado). */
   sabotadaAte: Date | null;
   formacaoDefesa: string | null;
+  /** Estratagemas guardados (comprados ou ganhos e ainda não usados). */
+  estratagemas: number;
+  /** Estratagemas em efeito. */
+  ativos: EstratagemasAtivos;
   elo: number;
   nBatalhas: number;
   estado: EstadoImperio;
@@ -108,6 +119,13 @@ async function carregarImperio(
     treguaAte: l.tregua_ate,
     sabotadaAte: l.sabotada_ate,
     formacaoDefesa: l.formacao_defesa,
+    estratagemas: l.estratagemas,
+    ativos: {
+      marchaForcada: l.marcha_forcada,
+      espioesDuplos: l.espioes_duplos,
+      fortificadoAte: l.fortificado_ate?.getTime() ?? null,
+      celeirosAte: l.celeiros_ate?.getTime() ?? null,
+    },
     elo: l.elo,
     nBatalhas: l.n_batalhas,
     relogio: { turnos: l.turnos, calculadosEm: l.turnos_calculados_em.getTime() },
@@ -177,6 +195,8 @@ export interface DadosCombate {
   protegidoAte?: Date;
   treguaAte?: Date;
   sabotadaAte?: Date;
+  marchaForcada?: boolean;
+  espioesDuplos?: boolean;
   formacaoDefesa?: string | null;
 }
 
@@ -187,6 +207,8 @@ export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCo
   if (d.protegidoAte !== undefined) colunas.protegido_ate = d.protegidoAte;
   if (d.treguaAte !== undefined) colunas.tregua_ate = d.treguaAte;
   if (d.sabotadaAte !== undefined) colunas.sabotada_ate = d.sabotadaAte;
+  if (d.marchaForcada !== undefined) colunas.marcha_forcada = d.marchaForcada;
+  if (d.espioesDuplos !== undefined) colunas.espioes_duplos = d.espioesDuplos;
   if (d.formacaoDefesa !== undefined) colunas.formacao_defesa = d.formacaoDefesa;
   if (Object.keys(colunas).length === 0) return;
   await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;

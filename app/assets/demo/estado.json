@@ -4,7 +4,7 @@
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "floresta"
+  "terreno": "montanha"
  },
  "round": {
   "id": "1",
@@ -18,7 +18,7 @@
  "formacaoDefesa": "muralha_de_escudos",
  "elo": 1231.263693206478,
  "tutorial": {
-  "estratagemas": 0,
+  "estratagemas": 1,
   "passos": [
    {
     "passo": "construir_mina",
@@ -178,24 +178,45 @@
      "estratagemas": 1
     },
     "cumprido": true,
-    "recebido": false
+    "recebido": true
    }
   ]
  },
+ "estratagemas": {
+  "disponiveis": 1,
+  "custoPrestigio": 50,
+  "ativos": {
+   "marchaForcada": false,
+   "espioesDuplos": false,
+   "fortificadoAte": null,
+   "celeirosAte": null
+  },
+  "efeitos": {
+   "marchaForcadaTurnos": -1,
+   "fortificar": {
+    "muralhaTemporaria": 3,
+    "duracaoHoras": 12
+   },
+   "celeirosCheios": {
+    "manutencaoComida": -0.3,
+    "duracaoHoras": 24
+   }
+  }
+ },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "floresta",
+  "terreno": "montanha",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2896.177026528223,
-   "comida": 6528.041730887183,
-   "pedra": 2095.1257019610057,
-   "ferro": 763.5022978358907
+   "ouro": 3062.829816880744,
+   "comida": 6623.326599242133,
+   "pedra": 2682.2902367057136,
+   "ferro": 1327.0447853365124
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 40.651309299582124,
+  "prestigio": 40.153312047210136,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -205,9 +226,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 15
+   "espioes": 12
   },
-  "turnos": 77,
+  "turnos": 75,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -218,10 +239,10 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 40.88188976377954,
-   "comida": 30.07952755905512,
-   "pedra": 21.25984251968504,
-   "ferro": 11.811023622047244
+   "ouro": 42.38188976377954,
+   "comida": 30.379527559055123,
+   "pedra": 27.165354330708663,
+   "ferro": 17.716535433070867
   },
   "custoConstruir": {
    "ouro": 80,
@@ -241,11 +262,11 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 173.9669291338583,
+  "riquezaPorTurno": 196.1125984251969,
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2195392789874617,
+   "prestigio": -1.2045993614163066,
    "muralha": -1,
    "moral": 0
   },
@@ -398,10 +419,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2896,
-   "comida": 6528,
-   "pedra": 2095,
-   "ferro": 763
+   "ouro": 3062,
+   "comida": 6623,
+   "pedra": 2682,
+   "ferro": 1327
   },
   "populacao": 540
  }

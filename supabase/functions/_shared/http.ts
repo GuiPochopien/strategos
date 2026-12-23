@@ -22,6 +22,7 @@ import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts
 import { relatorioAusencia } from "./servico_ausencia.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
+import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
 import { acaoTutorial, ehPedidoTutorial } from "./servico_tutorial.ts";
 
 export interface Dependencias {
@@ -81,7 +82,13 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
         case "previa":
         case "acao": {
           const confirmar = rota === "acao";
-          const executar = ehPedidoTutorial(corpo) ? acaoTutorial : ehPedidoCombate(corpo) ? acaoCombate : acaoEmLote;
+          const executar = ehPedidoTutorial(corpo)
+            ? acaoTutorial
+            : ehPedidoEstratagema(corpo)
+            ? acaoEstratagema
+            : ehPedidoCombate(corpo)
+            ? acaoCombate
+            : acaoEmLote;
           return json(200, await executar(deps.sql, jogadorId, corpo, agora(), confirmar));
         }
         case "alvos":

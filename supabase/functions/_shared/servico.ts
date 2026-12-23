@@ -49,6 +49,7 @@ import {
   roundAtivo,
   salvarEstado,
 } from "./repositorio.ts";
+import { estadoEstratagemas } from "./servico_estratagemas.ts";
 import { estadoTutorial } from "./servico_tutorial.ts";
 
 const MS_POR_HORA = 3_600_000;
@@ -61,6 +62,7 @@ export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, ag
     medianaProvincias: await medianaProvincias(sql, imp.roundId, agora),
     diaDoRound: diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA),
     sabotado: imp.sabotadaAte !== null && agora < imp.sabotadaAte,
+    celeirosCheios: imp.ativos.celeirosAte !== null && agora.getTime() < imp.ativos.celeirosAte,
   };
   // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
   const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
@@ -151,6 +153,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     formacaoDefesa: imp.formacaoDefesa,
     elo: imp.elo,
     tutorial: await estadoTutorial(sql, config, imp.id),
+    estratagemas: estadoEstratagemas(config, imp, agora),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),

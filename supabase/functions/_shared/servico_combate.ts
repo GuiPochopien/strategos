@@ -99,6 +99,11 @@ async function situacaoDoAtaque(
       atacante: { elo: atk.elo, batalhas: atk.nBatalhas },
       defensor: { elo: def.elo, batalhas: def.nBatalhas },
     },
+    // estratagemas: a marcha forçada do atacante e a muralha temporária do defensor
+    marchaForcada: atk.ativos.marchaForcada,
+    muralhaTemporariaDefensor: def.ativos.fortificadoAte !== null && agora.getTime() < def.ativos.fortificadoAte
+      ? config.estratagemas.fortificar.muralhaTemporaria
+      : 0,
   };
 }
 
@@ -255,6 +260,7 @@ async function atacar(
     elo: b.elo.atacante.elo,
     nBatalhas: b.elo.atacante.batalhas,
     ...(preparado.encerraProtecao ? { protegidoAte: agora } : {}),
+    ...(atk.ativos.marchaForcada ? { marchaForcada: false } : {}), // a marcha forçada foi usada
   });
   await salvarDadosCombate(tx, def.id, { elo: b.elo.defensor.elo, nBatalhas: b.elo.defensor.batalhas });
 
@@ -285,17 +291,21 @@ async function espionarAlvo(
   confirmar: boolean,
 ) {
   const config = await configPorId(tx, proprio.configId);
-  const espiao = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
-  const alvo = await carregarAlvo(tx, espiao, pedido.alvo, false);
-  if (!alvo) {
+  const alvoValido = await carregarAlvo(tx, proprio, pedido.alvo, false);
+  if (!alvoValido) {
     const r = recusa("alvo_invalido", "esse império não está no seu round");
-    if (confirmar) await registrar(tx, espiao, jogadorId, "espionar", corpo, r, 0, {}, null, agora);
+    if (confirmar) await registrar(tx, proprio, jogadorId, "espionar", corpo, r, 0, {}, null, agora);
     return r;
   }
+  // trava os dois em ordem de id: o sucesso pode consumir os espiões duplos do alvo
+  if (confirmar) await travarImperios(tx, [proprio.id, alvoValido.id]);
+  const espiao = (await imperioPorId(tx, proprio.id, false))!;
+  const alvo = (await imperioPorId(tx, alvoValido.id, false))!;
   const e = await prepararImperio(tx, config, espiao, agora);
   const d = await prepararImperio(tx, config, alvo, agora);
   const semente = novaSemente();
-  const r = espionar(config, e.estado, e.ctx, d.estado, alvo.formacaoDefesa, criarSorteio(semente));
+  const duplos = alvo.ativos.espioesDuplos;
+  const r = espionar(config, e.estado, e.ctx, d.estado, alvo.formacaoDefesa, criarSorteio(semente), duplos);
   const antes = { estado: e.estado, relogio: e.relogio };
   if (!r.ok) {
     const resposta = recusa(r.motivo, r.mensagem);
@@ -306,6 +316,7 @@ async function espionarAlvo(
   if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos };
 
   await salvarEstado(tx, espiao.id, r.espiao, e.relogio.calculadosEm);
+  if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
   const resposta = { ok: true as const, turnosGastos: r.turnosGastos, producao: r.producao, relatorio: r.relatorio };
   const acaoId = await registrar(tx, espiao, jogadorId, "espionar", corpo, resposta, r.turnosGastos, antes, {
     estado: r.espiao,
@@ -354,7 +365,8 @@ async function sabotarAlvo(
   const s = await prepararImperio(tx, config, sab, agora);
   const d = await prepararImperio(tx, config, alvo, agora);
   const semente = novaSemente();
-  const r = sabotar(config, s.estado, s.ctx, d.estado, criarSorteio(semente));
+  const duplos = alvo.ativos.espioesDuplos;
+  const r = sabotar(config, s.estado, s.ctx, d.estado, criarSorteio(semente), duplos);
   const antes = { estado: s.estado, relogio: s.relogio };
   if (!r.ok) {
     const resposta = recusa(r.motivo, r.mensagem);
@@ -365,6 +377,7 @@ async function sabotarAlvo(
   if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos };
 
   await salvarEstado(tx, sab.id, r.sabotador, s.relogio.calculadosEm);
+  if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
   let sabotadaAte: string | null = null;
   if (r.relatorio.sucesso) {
     const fim = new Date(agora.getTime() + r.relatorio.duracaoHoras! * MS_POR_HORA);
