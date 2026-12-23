@@ -1,6 +1,7 @@
 /**
  * Ações em lote: governar N, construir N, explorar N, reforçar a muralha N níveis,
- * exercício militar N vezes e treinar N unidades de um tipo de tropa.
+ * exercício militar N vezes e treinar N unidades de um tipo de tropa. Também a taxa de
+ * imposto (n = pontos percentuais), que não gasta turnos.
  *
  * A mesma função serve para a prévia (o app mostra o custo antes de confirmar) e
  * para a execução no servidor: ela é pura, recebe o estado e devolve o estado novo.
@@ -14,7 +15,14 @@
  * próprio lote e os recursos disponíveis mudam de um passo para o outro.
  */
 import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
-import { custoExplorar, gastarTurnos, provinciasLivres, provinciasParaExplorar, zeroRecursos } from "./economia.ts";
+import {
+  custoExplorar,
+  gastarTurnos,
+  producaoTurno,
+  provinciasLivres,
+  provinciasParaExplorar,
+  zeroRecursos,
+} from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 
 export type Pedido =
@@ -23,9 +31,10 @@ export type Pedido =
   | { acao: "explorar"; n: number }
   | { acao: "reforcar_muralha"; n: number }
   | { acao: "exercicio"; n: number }
-  | { acao: "treinar"; tipo: string; n: number };
+  | { acao: "treinar"; tipo: string; n: number }
+  | { acao: "imposto"; n: number };
 
-const ACOES = ["governar", "construir", "explorar", "reforcar_muralha", "exercicio", "treinar"];
+const ACOES = ["governar", "construir", "explorar", "reforcar_muralha", "exercicio", "treinar", "imposto"];
 
 export type MotivoRecusa =
   | "pedido_invalido"
@@ -36,7 +45,8 @@ export type MotivoRecusa =
   | "sem_provincia_livre"
   | "muralha_no_maximo"
   | "limite_diario"
-  | "limite_exercito";
+  | "limite_exercito"
+  | "taxa_invalida";
 
 export interface ResultadoOk {
   ok: true;
@@ -46,6 +56,8 @@ export interface ResultadoOk {
   /** Variação líquida dos recursos causada pelos turnos gastos. */
   producao: Recursos;
   turnosGastos: number;
+  /** Ouro por turno gasto depois da ação (negativo: o exército custa mais que a renda e vai desertar). */
+  ouroPorTurnoDepois: number;
 }
 
 export interface ResultadoRecusado {
@@ -100,7 +112,7 @@ export function limiteExercito(config: Config, e: EstadoImperio): number {
 function custoPasso(
   config: Config,
   e: EstadoImperio,
-  pedido: Exclude<Pedido, { acao: "treinar" }>,
+  pedido: Exclude<Pedido, { acao: "treinar" } | { acao: "imposto" }>,
 ): { custo: Recursos; turnos: number } {
   const custo = zeroRecursos();
   switch (pedido.acao) {
@@ -125,6 +137,21 @@ function custoPasso(
 }
 
 /**
+ * Desconto no ouro das tropas pelas construções que o dão (quartel), com retorno decrescente:
+ * `maximo × n / (n + metadeEm)`. Com mais de um tipo de construção com desconto, vale o maior.
+ * Com `extras`, calcula como se houvesse essas unidades a mais (para mostrar o ganho do próximo quartel).
+ */
+export function descontoTropas(config: Config, e: EstadoImperio, extras = 0): number {
+  let desconto = 0;
+  for (const [construcao, c] of Object.entries(config.construcoes.tipos)) {
+    if (!c.descontoTropas) continue;
+    const n = (e.construcoes[construcao] ?? 0) + extras;
+    if (n > 0) desconto = Math.max(desconto, c.descontoTropas.maximo * n / (n + c.descontoTropas.metadeEm));
+  }
+  return desconto;
+}
+
+/**
  * Custo de treinar uma unidade. O fator da civilização (custo_tropas) e o desconto do
  * quartel valem para o ouro das tropas do exército; espiões pagam o preço do config
  * (o simulador também não aplicava o fator de civilização aos espiões).
@@ -133,11 +160,7 @@ export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Rec
   const custo = zeroRecursos();
   for (const rec of RECURSOS) custo[rec] = config.tropas[tipo].custo[rec] ?? 0;
   if (tipo !== TIPO_ESPIAO) {
-    let desconto = 0;
-    for (const [construcao, c] of Object.entries(config.construcoes.tipos)) {
-      if ((e.construcoes[construcao] ?? 0) >= 1) desconto = Math.max(desconto, c.descontoTropas);
-    }
-    custo.ouro *= fatorCiv(config, e.civilizacao, "custo_tropas") * (1 - desconto);
+    custo.ouro *= fatorCiv(config, e.civilizacao, "custo_tropas") * (1 - descontoTropas(config, e));
   }
   return custo;
 }
@@ -165,6 +188,7 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
   const invalido = validarPedido(config, pedido);
   if (invalido) return recusar("pedido_invalido", invalido, 0);
   if (pedido.acao === "treinar") return treinar(config, estado, ctx, pedido);
+  if (pedido.acao === "imposto") return definirImposto(config, estado, ctx, pedido.n);
 
   let e = estado;
   const custoTotal = zeroRecursos();
@@ -228,7 +252,47 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
 
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custoTotal[rec];
-  return { ok: true, estado: e, custo: custoTotal, producao, turnosGastos };
+  return {
+    ok: true,
+    estado: e,
+    custo: custoTotal,
+    producao,
+    turnosGastos,
+    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+  };
+}
+
+function ouroPorTurno(config: Config, e: EstadoImperio, ctx: Contexto): number {
+  return producaoTurno(config, e, ctx).liquida.ouro;
+}
+
+/**
+ * Muda a taxa de imposto (`pontos` percentuais, ex.: 25 = 25%). Não gasta turnos nem recursos;
+ * o efeito (mais ou menos ouro, moral e crescimento) vem nos turnos seguintes.
+ */
+function definirImposto(config: Config, estado: EstadoImperio, ctx: Contexto, pontos: number): Resultado {
+  const p = config.populacao;
+  const taxa = pontos / 100;
+  const passos = (taxa - p.taxaMinima) / p.taxaPasso;
+  if (!p.taxaAjustavel) return recusar("taxa_invalida", "a taxa de imposto é fixa neste round", 0);
+  if (taxa < p.taxaMinima - 1e-9 || taxa > p.taxaMaxima + 1e-9 || Math.abs(passos - Math.round(passos)) > 1e-9) {
+    const pct = (v: number) => Math.round(v * 100);
+    return recusar(
+      "taxa_invalida",
+      `a taxa vai de ${pct(p.taxaMinima)}% a ${pct(p.taxaMaxima)}%, de ${pct(p.taxaPasso)} em ${pct(p.taxaPasso)}`,
+      0,
+    );
+  }
+  const e = clonar(estado);
+  e.taxa = taxa;
+  return {
+    ok: true,
+    estado: e,
+    custo: zeroRecursos(),
+    producao: zeroRecursos(),
+    turnosGastos: 0,
+    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+  };
 }
 
 /**
@@ -291,5 +355,5 @@ function treinar(
 
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
-  return { ok: true, estado: e, custo, producao, turnosGastos };
+  return { ok: true, estado: e, custo, producao, turnosGastos, ouroPorTurnoDepois: ouroPorTurno(config, e, ctx) };
 }

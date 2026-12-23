@@ -146,6 +146,7 @@ async function carregarImperio(
       desgasteDia: l.desgaste_dia,
       diaAcaoMilitar: l.dia_acao_militar,
       exercicios: l.exercicios_dia === null ? null : { dia: l.exercicios_dia, quantidade: l.exercicios_quantidade },
+      ...(l.taxa === null ? {} : { taxa: l.taxa }),
     },
   };
 }
@@ -182,7 +183,7 @@ export async function salvarEstado(
       turnos = ${e.turnos}, turnos_calculados_em = ${new Date(turnosCalculadosEm)},
       bonus_tardio = ${e.bonusTardio}, muralha = ${e.muralha}, desgaste_dia = ${e.desgasteDia},
       dia_acao_militar = ${e.diaAcaoMilitar}, exercicios_dia = ${e.exercicios?.dia ?? null},
-      exercicios_quantidade = ${e.exercicios?.quantidade ?? 0}, atualizado_em = now()
+      exercicios_quantidade = ${e.exercicios?.quantidade ?? 0}, taxa = ${e.taxa ?? null}, atualizado_em = now()
     where id = ${imperioId}`;
   await gravarQuantidades(sql, "imperio_construcoes", imperioId, e.construcoes);
   await gravarQuantidades(sql, "imperio_tropas", imperioId, e.tropas);

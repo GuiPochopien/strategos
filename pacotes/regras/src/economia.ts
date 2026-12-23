@@ -49,26 +49,53 @@ function tipoConstrucao(config: Config, tipo: string) {
   return t;
 }
 
-/** Produção bruta de um turno, antes da eficiência e sem manutenção. */
-function producaoBase(config: Config, estado: EstadoImperio): Recursos {
-  const r = zeroRecursos();
+/**
+ * Produção bruta de um turno por fonte, antes da eficiência e sem manutenção: uma entrada por
+ * tipo de construção que produz, "provincias_livres" e "imposto".
+ */
+export function producaoPorFonte(config: Config, estado: EstadoImperio): Record<string, Recursos> {
+  const fontes: Record<string, Recursos> = {};
   for (const [tipo, q] of Object.entries(estado.construcoes)) {
     if (q === 0) continue;
     const t = tipoConstrucao(config, tipo);
+    if (Object.keys(t.producao).length === 0) continue;
     const chaveCiv = BONUS_CIV_POR_CONSTRUCAO[tipo];
     const fCiv = chaveCiv ? fatorCiv(config, estado.civilizacao, chaveCiv) : 1;
     const fTerreno = t.bonusTerreno[estado.terreno] ?? 1;
-    for (const rec of RECURSOS) r[rec] += q * (t.producao[rec] ?? 0) * fCiv * fTerreno;
+    const r = zeroRecursos();
+    for (const rec of RECURSOS) r[rec] = q * (t.producao[rec] ?? 0) * fCiv * fTerreno;
+    fontes[tipo] = r;
   }
   const livres = provinciasLivres(estado);
-  for (const rec of RECURSOS) r[rec] += livres * (config.construcoes.provinciaLivre[rec] ?? 0);
-  const p = config.populacao;
-  r.ouro += estado.populacao * p.taxaPadrao * p.impostoFator;
+  const rLivres = zeroRecursos();
+  for (const rec of RECURSOS) rLivres[rec] = livres * (config.construcoes.provinciaLivre[rec] ?? 0);
+  fontes["provincias_livres"] = rLivres;
+  const imposto = zeroRecursos();
+  imposto.ouro = estado.populacao * taxaDe(config, estado) * config.populacao.impostoFator;
+  fontes["imposto"] = imposto;
+  return fontes;
+}
+
+/** Produção bruta de um turno, antes da eficiência e sem manutenção. */
+export function producaoBase(config: Config, estado: EstadoImperio): Recursos {
+  const r = zeroRecursos();
+  for (const f of Object.values(producaoPorFonte(config, estado))) for (const rec of RECURSOS) r[rec] += f[rec];
   return r;
 }
 
-/** Manutenção de um turno: tropas e espiões (ouro e comida) e consumo da população (comida). */
-export function manutencao(config: Config, estado: EstadoImperio): { tropas: Recursos; populacao: Recursos } {
+/** Taxa de imposto do império (a padrão do config, se ele nunca escolheu outra). */
+export function taxaDe(config: Config, estado: EstadoImperio): number {
+  return estado.taxa ?? config.populacao.taxaPadrao;
+}
+
+/**
+ * Manutenção de um turno: tropas e espiões (ouro e comida), consumo da população (comida)
+ * e muralha (pedra: nível × províncias × fator do config).
+ */
+export function manutencao(
+  config: Config,
+  estado: EstadoImperio,
+): { tropas: Recursos; populacao: Recursos; muralha: Recursos } {
   const tropas = zeroRecursos();
   for (const [tipo, q] of Object.entries(estado.tropas)) {
     const t = config.tropas[tipo];
@@ -78,7 +105,9 @@ export function manutencao(config: Config, estado: EstadoImperio): { tropas: Rec
   }
   const populacao = zeroRecursos();
   populacao.comida = estado.populacao * config.populacao.consumoComidaPorHabitante;
-  return { tropas, populacao };
+  const muralha = zeroRecursos();
+  muralha.pedra = estado.muralha * estado.provincias * config.muralha.manutencaoPedraPorNivelPorProvincia;
+  return { tropas, populacao, muralha };
 }
 
 /**
@@ -114,8 +143,41 @@ export function producaoTurno(
   const m = manutencao(config, estado);
   if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
   const liquida = zeroRecursos();
-  for (const rec of RECURSOS) liquida[rec] = base[rec] * fator - m.tropas[rec] - m.populacao[rec];
+  for (const rec of RECURSOS) liquida[rec] = base[rec] * fator - m.tropas[rec] - m.populacao[rec] - m.muralha[rec];
   return { liquida, bonusTardio };
+}
+
+/** Uma linha da conta de um recurso: de onde vem (positivo) ou para onde vai (negativo), por turno. */
+export interface LinhaProducao {
+  /** Tipo de construção, "provincias_livres", "imposto", "tropas", "populacao" ou "muralha". */
+  fonte: string;
+  valor: number;
+}
+
+/**
+ * A conta da produção de um turno, recurso por recurso, para o jogador entender de onde vem e para
+ * onde vai cada recurso. As fontes já vêm com o fator do turno (eficiência, sabotagem...), então a
+ * soma das linhas de um recurso é a produção líquida de `producaoTurno`. Linhas zeradas ficam de fora.
+ */
+export function producaoDetalhada(
+  config: Config,
+  estado: EstadoImperio,
+  ctx: Contexto,
+): { fator: number; linhas: Record<keyof Recursos, LinhaProducao[]> } {
+  const { fator } = fatorProducao(config, estado, ctx);
+  const m = manutencao(config, estado);
+  if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
+  const linhas = { ouro: [], comida: [], pedra: [], ferro: [] } as Record<keyof Recursos, LinhaProducao[]>;
+  const fontes: [string, Recursos, number][] = [
+    ...Object.entries(producaoPorFonte(config, estado)).map(([f, r]) => [f, r, fator] as [string, Recursos, number]),
+    ["tropas", m.tropas, -1],
+    ["populacao", m.populacao, -1],
+    ["muralha", m.muralha, -1],
+  ];
+  for (const [fonte, r, mult] of fontes) {
+    for (const rec of RECURSOS) if (r[rec] !== 0) linhas[rec].push({ fonte, valor: r[rec] * mult });
+  }
+  return { fator, linhas };
 }
 
 /**
@@ -132,14 +194,35 @@ export function gastarTurnos(config: Config, estado: EstadoImperio, ctx: Context
     const { liquida, bonusTardio } = producaoTurno(config, e, ctx);
     e.bonusTardio = bonusTardio;
     for (const rec of RECURSOS) e.recursos[rec] += liquida[rec];
+    // sem ouro para pagar o exército, parte das tropas deserta (o ouro nunca fica negativo por isso)
+    if (e.recursos.ouro < 0) {
+      e.recursos.ouro = 0;
+      for (const [tipo, q] of Object.entries(e.tropas)) {
+        if (q > 0) e.tropas[tipo] = q - Math.min(q, Math.ceil(q * config.treino.desercaoSemOuroFracaoPorTurno));
+      }
+    }
+    // sem pedra para manter a muralha, ela cai (a pedra nunca fica negativa por isso)
+    if (e.recursos.pedra < 0 && e.muralha > 0) {
+      e.recursos.pedra = 0;
+      e.muralha = Math.max(0, e.muralha - config.muralha.semPedraPerdeNiveisPorTurno);
+    }
+    // imposto acima da padrão tira moral e freia o crescimento; abaixo, o contrário
+    const d = taxaDe(config, e) - p.taxaPadrao;
+    if (d !== 0) {
+      e.moral = Math.max(
+        config.moral.minimo,
+        Math.min(config.moral.maximo, e.moral - d * p.efeitoTaxa.moralPorTurnoPorPonto),
+      );
+    }
     if (e.recursos.comida < 0) {
       e.recursos.comida = 0;
       e.populacao *= 1 - p.fome.encolhePorTurno;
       e.moral = Math.max(config.moral.minimo, Math.min(config.moral.maximo, e.moral + p.fome.moralPorTurno));
     } else {
+      const crescimento = p.crescimentoPorTurno * Math.max(0, 1 - d * p.efeitoTaxa.crescimentoPorPonto);
       e.populacao = Math.min(
         capacidadePopulacao(config, e),
-        e.populacao * (1 + p.crescimentoPorTurno) + p.crescimentoFixoPorTurno,
+        e.populacao * (1 + crescimento) + p.crescimentoFixoPorTurno,
       );
     }
   }

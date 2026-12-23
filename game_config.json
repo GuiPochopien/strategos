@@ -22,8 +22,10 @@
   "populacao": {
     "capacidade_capital": 300, "capacidade_por_provincia": 10, "capacidade_por_casa": 25,
     "crescimento_por_turno": 0.02, "crescimento_fixo_por_turno": 2, "consumo_comida_por_habitante": 0.03,
-    "imposto_fator": 0.12, "taxa_padrao": 0.15, "taxa_maxima": 0.40, "taxa_ajustavel": false,
-    "_nota_taxa": "v0.3: imposto = populacao * taxa_padrao * imposto_fator. O efeito de subir a taxa ainda nao foi definido; ate la a taxa fica fixa.",
+    "imposto_fator": 0.12, "taxa_padrao": 0.15, "taxa_minima": 0.05, "taxa_maxima": 0.40, "taxa_passo": 0.05, "taxa_ajustavel": true,
+    "efeito_taxa": { "moral_por_turno_por_ponto": 1.0, "crescimento_por_ponto": 2.0,
+      "_formula": "d = taxa - taxa_padrao; a cada turno gasto: moral -= d × 1,0; crescimento da população × (1 - d × 2,0)" },
+    "_nota_taxa": "imposto = populacao * taxa * imposto_fator. Taxa acima da padrão rende mais ouro, mas custa moral e freia a população; abaixo, o contrário.",
     "fome": { "encolhe_por_turno": 0.02, "moral_por_turno": -0.2, "forca_tropas": 0.7 }
   },
   "moral": { "minimo": 0, "maximo": 100 },
@@ -34,17 +36,25 @@
     "fazenda": { "comida": 15 },
     "mina": { "pedra": 5, "ferro": 5, "bonus_terreno": { "colina": 1.5, "montanha": 1.5 } },
     "casa": { "capacidade_populacao": 25 },
-    "quartel": { "desconto_tropas": 0.10 },
+    "quartel": { "desconto_tropas": { "maximo": 0.12, "metade_em": 14, "_formula": "maximo * n / (n + metade_em), n = quartéis; cada novo quartel vale menos que o anterior" } },
     "provincia_livre": { "ouro": 2, "comida": 3, "pedra": 1 }
   },
   "explorar": { "turnos": 2, "_formula": "base + a * P^b, P = maior tamanho ja alcancado", "base": 30, "a": 2, "b": 1.3, "usa_maior_tamanho": true },
   "acoes_turnos": { "governar": 1, "construir": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1, "espionar": 1, "sabotar": 2, "atacar": 3, "enviar_recursos": 1 },
   "acoes_em_lote": true,
-  "muralha": { "custo_pedra_por_nivel": 50, "nivel_maximo": 20, "bonus_por_nivel": 0.02, "perde_1_nivel_a_cada_horas": 48 },
+  "muralha": {
+    "custo_pedra_por_nivel": 50, "nivel_maximo": 20, "bonus_por_nivel": 0.02, "perde_1_nivel_a_cada_horas": 48,
+    "bonus_reduzido": { "a_partir_do_nivel": 15, "bonus_por_nivel": 0.01, "_nota": "os níveis acima de 15 valem metade" },
+    "manutencao_pedra_por_nivel_por_provincia": 0.02, "_nota_manutencao": "pedra por turno gasto = nível × províncias × 0,02",
+    "sem_pedra_perde_niveis_por_turno": 1,
+    "derrota_perde_niveis": 1,
+    "cerco_pontos_por_nivel": 40, "_nota_cerco": "antes da batalha, cada cerco enviado soma ataque × ataque_contra_muralha_mult (× fator cerco da civilização); cada 40 pontos derrubam 1 nível"
+  },
   "exercicio_militar": { "ouro_por_soldado": 0.1, "moral": 3, "por_dia": 1, "_nota_por_dia": "dia do round (24 h desde o início); como no simulador" },
   "tropas": {
     "limite_exercito_fracao_populacao": 0.40,
     "treino_max_fracao_populacao_por_turno": 0.10,
+    "desercao_sem_ouro_fracao_por_turno": 0.05, "_nota_desercao": "turno gasto que deixa o ouro negativo: o ouro volta a zero e cada tipo de tropa perde 5% (arredondado para cima)",
     "tipos": {
       "infantaria": { "ouro": 30, "ferro": 5, "ataque": 3, "defesa": 5, "manut_comida": 0.2, "manut_ouro": 0.3, "forte_contra": ["cerco"], "fraca_contra": ["arqueiros"] },
       "lanceiros": { "ouro": 40, "ferro": 10, "ataque": 2, "defesa": 6, "manut_comida": 0.2, "manut_ouro": 0.3, "forte_contra": ["cavalaria"], "fraca_contra": ["arqueiros"] },

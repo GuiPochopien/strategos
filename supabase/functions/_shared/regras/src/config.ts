@@ -24,8 +24,11 @@ export interface ConfigConstrucao {
   bonusTerreno: Record<string, number>;
   /** Capacidade de população que cada unidade acrescenta. */
   capacidadePopulacao: number;
-  /** Desconto no ouro das tropas para quem tem ao menos uma unidade (quartel). */
-  descontoTropas: number;
+  /**
+   * Desconto no ouro das tropas (quartel): `maximo × n / (n + metadeEm)` com n unidades, ou seja,
+   * cada unidade nova vale menos que a anterior e metade do máximo chega com `metadeEm` unidades.
+   */
+  descontoTropas: { maximo: number; metadeEm: number } | null;
 }
 
 /** Tipo de tropa que não conta como soldado (fora do limite do exército e do exercício). */
@@ -38,6 +41,8 @@ export interface ConfigTropa {
   manutComida: number;
   ataque: number;
   defesa: number;
+  /** Multiplicador do ataque contra a muralha (cerco); 0 para quem não derruba muralha. */
+  ataqueContraMuralhaMult: number;
   /** Tipos de tropa contra os quais esta tropa leva vantagem ou desvantagem ("todas" vale para qualquer tipo). */
   forteContra: string[];
   fracaContra: string[];
@@ -131,6 +136,16 @@ export interface Config {
     consumoComidaPorHabitante: number;
     impostoFator: number;
     taxaPadrao: number;
+    /** Imposto ajustável pelo jogador entre `taxaMinima` e `taxaMaxima`, em passos de `taxaPasso`. */
+    taxaAjustavel: boolean;
+    taxaMinima: number;
+    taxaMaxima: number;
+    taxaPasso: number;
+    /**
+     * Com d = taxa − padrão (em fração: 0,25 = 25 pontos), a cada turno gasto: moral −d × `moralPorTurnoPorPonto`;
+     * crescimento da população × (1 − d × `crescimentoPorPonto`).
+     */
+    efeitoTaxa: { moralPorTurnoPorPonto: number; crescimentoPorPonto: number };
     fome: { encolhePorTurno: number; moralPorTurno: number };
   };
   eficiencia: { divisor: number };
@@ -147,8 +162,24 @@ export interface Config {
     limiteExercitoFracaoPopulacao: number;
     /** Cada lote de turnos de treino forma no máximo esta fração da população. */
     maxFracaoPopulacaoPorTurno: number;
+    /** Turno gasto que deixa o ouro negativo: o ouro volta a zero e cada tipo de tropa perde esta fração. */
+    desercaoSemOuroFracaoPorTurno: number;
   };
-  muralha: { custoPedraPorNivel: number; nivelMaximo: number; bonusPorNivel: number };
+  muralha: {
+    custoPedraPorNivel: number;
+    nivelMaximo: number;
+    bonusPorNivel: number;
+    /** A partir deste nível (exclusive), cada nível vale `bonusReduzido.bonusPorNivel`. */
+    bonusReduzido: { aPartirDoNivel: number; bonusPorNivel: number };
+    /** Pedra por turno gasto: nível × províncias × este valor. */
+    manutencaoPedraPorNivelPorProvincia: number;
+    /** Níveis perdidos a cada turno gasto em que a pedra não cobre a manutenção. */
+    semPedraPerdeNiveisPorTurno: number;
+    /** Níveis perdidos pelo defensor derrotado. */
+    derrotaPerdeNiveis: number;
+    /** Pontos de cerco (ataque × multiplicador contra muralha) que derrubam 1 nível antes da batalha. */
+    cercoPontosPorNivel: number;
+  };
   exercicio: { ouroPorSoldado: number; moral: number; porDia: number };
   /** Aplicado a cada virada de dia do round (24 h desde o início). */
   desgaste: {
@@ -345,7 +376,12 @@ export function carregarConfig(json: unknown): Config {
       producao: recursosParciais(json, base),
       bonusTerreno,
       capacidadePopulacao: "capacidade_populacao" in c ? num(json, `${base}.capacidade_populacao`) : 0,
-      descontoTropas: "desconto_tropas" in c ? num(json, `${base}.desconto_tropas`) : 0,
+      descontoTropas: "desconto_tropas" in c
+        ? {
+          maximo: num(json, `${base}.desconto_tropas.maximo`),
+          metadeEm: num(json, `${base}.desconto_tropas.metade_em`),
+        }
+        : null,
     };
   }
 
@@ -361,11 +397,12 @@ export function carregarConfig(json: unknown): Config {
       manutComida: num(json, `${base}.manut_comida`),
       ataque: "ataque" in t ? num(json, `${base}.ataque`) : 0,
       defesa: "defesa" in t ? num(json, `${base}.defesa`) : 0,
+      ataqueContraMuralhaMult: "ataque_contra_muralha_mult" in t ? num(json, `${base}.ataque_contra_muralha_mult`) : 0,
       forteContra: "forte_contra" in t ? textos(json, `${base}.forte_contra`) : [],
       fracaContra: "fraca_contra" in t ? textos(json, `${base}.fraca_contra`) : [],
     };
   }
-  // Alvos de vantagem: outro tipo de tropa, "todas" ou "muralha" (efeito do cerco, ainda não usado).
+  // Alvos de vantagem: outro tipo de tropa, "todas" ou "muralha" (o efeito contra a muralha vem de ataque_contra_muralha_mult).
   for (const [tipo, t] of Object.entries(tropas)) {
     for (const alvo of [...t.forteContra, ...t.fracaContra]) {
       exigir(
@@ -447,6 +484,14 @@ export function carregarConfig(json: unknown): Config {
       consumoComidaPorHabitante: num(json, "populacao.consumo_comida_por_habitante"),
       impostoFator: num(json, "populacao.imposto_fator"),
       taxaPadrao: num(json, "populacao.taxa_padrao"),
+      taxaAjustavel: bool(json, "populacao.taxa_ajustavel"),
+      taxaMinima: num(json, "populacao.taxa_minima"),
+      taxaMaxima: num(json, "populacao.taxa_maxima"),
+      taxaPasso: num(json, "populacao.taxa_passo"),
+      efeitoTaxa: {
+        moralPorTurnoPorPonto: num(json, "populacao.efeito_taxa.moral_por_turno_por_ponto"),
+        crescimentoPorPonto: num(json, "populacao.efeito_taxa.crescimento_por_ponto"),
+      },
       fome: {
         encolhePorTurno: num(json, "populacao.fome.encolhe_por_turno"),
         moralPorTurno: num(json, "populacao.fome.moral_por_turno"),
@@ -474,11 +519,20 @@ export function carregarConfig(json: unknown): Config {
     treino: {
       limiteExercitoFracaoPopulacao: num(json, "tropas.limite_exercito_fracao_populacao"),
       maxFracaoPopulacaoPorTurno: num(json, "tropas.treino_max_fracao_populacao_por_turno"),
+      desercaoSemOuroFracaoPorTurno: num(json, "tropas.desercao_sem_ouro_fracao_por_turno"),
     },
     muralha: {
       custoPedraPorNivel: num(json, "muralha.custo_pedra_por_nivel"),
       nivelMaximo: num(json, "muralha.nivel_maximo"),
       bonusPorNivel: num(json, "muralha.bonus_por_nivel"),
+      bonusReduzido: {
+        aPartirDoNivel: num(json, "muralha.bonus_reduzido.a_partir_do_nivel"),
+        bonusPorNivel: num(json, "muralha.bonus_reduzido.bonus_por_nivel"),
+      },
+      manutencaoPedraPorNivelPorProvincia: num(json, "muralha.manutencao_pedra_por_nivel_por_provincia"),
+      semPedraPerdeNiveisPorTurno: num(json, "muralha.sem_pedra_perde_niveis_por_turno"),
+      derrotaPerdeNiveis: num(json, "muralha.derrota_perde_niveis"),
+      cercoPontosPorNivel: num(json, "muralha.cerco_pontos_por_nivel"),
     },
     exercicio: {
       ouroPorSoldado: num(json, "exercicio_militar.ouro_por_soldado"),

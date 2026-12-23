@@ -4,10 +4,11 @@ import { chanceEspionagem, espionar, margemErro } from "../src/espionagem.ts";
 import type { EstadoImperio } from "../src/estado.ts";
 import type { Sorteio } from "../src/sorteio.ts";
 import { custoTregua, iniciarTregua, type SituacaoTregua } from "../src/tregua.ts";
-import { config, quase } from "./ajuda.ts";
+import { configSimulador, quase } from "./ajuda.ts";
 import { REF } from "./referencia.ts";
 
-const c = config();
+// regras da muralha fora do simulador desligadas (ver muralha.test.ts)
+const c = configSimulador();
 
 /** Sorteio que devolve os números dados, na ordem (os mesmos que o simulador recebeu). */
 function sequencia(valores: number[]): Sorteio {

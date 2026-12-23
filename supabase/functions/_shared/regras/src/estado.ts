@@ -29,6 +29,8 @@ export interface EstadoImperio {
   diaAcaoMilitar: number | null;
   /** Exercícios feitos no dia `exerciciosDia` (o limite por dia vem do config). */
   exercicios: { dia: number; quantidade: number } | null;
+  /** Taxa de imposto escolhida pelo jogador; ausente, vale a taxa padrão do config. */
+  taxa?: number;
 }
 
 /** Dados do round que a regra precisa, além do próprio império. */

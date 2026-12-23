@@ -14,6 +14,21 @@ export function config(): Config {
   return carregarConfig(configJson());
 }
 
+/**
+ * Config com as regras da muralha que não existem no simulador desligadas (decididas pelo dono do projeto:
+ * níveis altos valendo menos, manutenção em pedra, derrota e cerco derrubando níveis), para os testes
+ * que comparam com o simulador.
+ */
+export function configSimulador(): Config {
+  const json = configJson();
+  const m = json.muralha as Record<string, unknown>;
+  m.bonus_reduzido = { a_partir_do_nivel: 1e9, bonus_por_nivel: 0 };
+  m.manutencao_pedra_por_nivel_por_provincia = 0;
+  m.derrota_perde_niveis = 0;
+  m.cerco_pontos_por_nivel = 1e12;
+  return carregarConfig(json);
+}
+
 /** Compara números com tolerância relativa (os cálculos usam ponto flutuante, como o simulador). */
 export function quase(real: number, esperado: number, rotulo = "", tol = 1e-9): void {
   const escala = Math.max(1, Math.abs(esperado));

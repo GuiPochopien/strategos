@@ -12,10 +12,11 @@ import {
 import { provinciasLivres } from "../src/economia.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
 import { criarSorteio, SORTEIO_NEUTRO } from "../src/sorteio.ts";
-import { config, quase } from "./ajuda.ts";
+import { configSimulador, quase } from "./ajuda.ts";
 import { type CasoBatalha, REF } from "./referencia.ts";
 
-const c = config();
+// regras da muralha fora do simulador desligadas (ver muralha.test.ts)
+const c = configSimulador();
 
 function preparar(caso: Omit<CasoBatalha, "esperado">): AtaquePreparado {
   const r = prepararAtaque(c, caso.atacante, caso.contexto, caso.defensor, caso.situacao, caso.pedido);

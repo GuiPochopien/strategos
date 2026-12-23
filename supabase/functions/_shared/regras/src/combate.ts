@@ -123,6 +123,8 @@ export interface RelatorioBatalha {
     comida: number;
   };
   moral: { atacante: number; defensor: number };
+  /** Muralha do defensor: níveis derrubados pelo cerco antes da batalha e perdidos na derrota. */
+  muralha: { antes: number; derrubadaCerco: number; perdidaDerrota: number; depois: number };
   prestigio: { atacante: number; defensor: number };
   elo: { atacante: number; defensor: number };
 }
@@ -260,9 +262,7 @@ export function forca(
   } else {
     r *= fatorEu("defesa");
     r *= c.terrenoDefesa[eu.estado.terreno] ?? 1;
-    r *= 1 +
-      eu.estado.muralha * config.muralha.bonusPorNivel *
-        fatorCiv(config, atacante.estado.civilizacao, "efeito_muralha");
+    r *= 1 + bonusMuralha(config, eu.estado.muralha) * fatorCiv(config, atacante.estado.civilizacao, "efeito_muralha");
     if ("defesa" in ef) {
       const minimo = ef["se_infantaria_lanceiros_ao_menos"];
       const p = parcelas(config, eu.tropas);
@@ -398,6 +398,36 @@ export function forcaAtaqueEstimada(
   return forca(config, "ataque", ladoA, ladoD, formacao, info, SORTEIO_NEUTRO);
 }
 
+/**
+ * Bônus de defesa da muralha no nível `nivel`: `bonusPorNivel` por nível até `bonusReduzido.aPartirDoNivel`
+ * e `bonusReduzido.bonusPorNivel` por nível acima dele.
+ */
+export function bonusMuralha(config: Config, nivel: number): number {
+  const { bonusPorNivel, bonusReduzido } = config.muralha;
+  const cheios = Math.min(nivel, bonusReduzido.aPartirDoNivel);
+  return cheios * bonusPorNivel + Math.max(0, nivel - cheios) * bonusReduzido.bonusPorNivel;
+}
+
+/**
+ * Níveis de muralha que as tropas de cerco derrubam antes da batalha: cada unidade soma
+ * ataque × multiplicador contra muralha × fator "cerco" da civilização; cada
+ * `cercoPontosPorNivel` pontos derrubam 1 nível (sem passar da muralha que existe).
+ */
+export function niveisDerrubadosPeloCerco(
+  config: Config,
+  civilizacaoAtacante: string,
+  tropas: Record<string, number>,
+  muralha: number,
+): number {
+  let pontos = 0;
+  for (const [t, q] of Object.entries(tropas)) {
+    const tropa = config.tropas[t];
+    if (tropa && q > 0) pontos += q * tropa.ataque * tropa.ataqueContraMuralhaMult;
+  }
+  pontos *= fatorCiv(config, civilizacaoAtacante, "cerco");
+  return Math.min(muralha, Math.floor(pontos / config.muralha.cercoPontosPorNivel));
+}
+
 /** Sorteia a batalha e aplica o resultado. `preparado` vem de `prepararAtaque`. */
 export function resolverBatalha(
   config: Config,
@@ -426,6 +456,11 @@ export function resolverBatalha(
     lutam[TIPO_CERCO] -= k;
     perdasAtacante[TIPO_CERCO] = k;
   }
+
+  // Cerco: derruba níveis da muralha antes da batalha (o que sobrou depois do fogo grego).
+  const muralhaAntes = defensor.muralha;
+  const derrubadaCerco = niveisDerrubadosPeloCerco(config, atacante.civilizacao, lutam, defensor.muralha);
+  defensor.muralha -= derrubadaCerco;
 
   const ladoA: LadoCombate = { estado: atacante, tropas: lutam };
   // a muralha temporária (fortificar) só conta na força; o estado gravado fica com a muralha de verdade
@@ -502,6 +537,10 @@ export function resolverBatalha(
   atacante.moral = ajustarMoral(atacante.moral, venceu ? c.moralVitoria : c.moralDerrota);
   defensor.moral = ajustarMoral(defensor.moral, venceu ? c.moralDerrota : c.moralVitoria);
 
+  // Defensor derrotado: a muralha perde níveis.
+  const perdidaDerrota = venceu ? Math.min(defensor.muralha, config.muralha.derrotaPerdeNiveis) : 0;
+  defensor.muralha -= perdidaDerrota;
+
   const prestigio = { atacante: 0, defensor: 0 };
   if (venceu) prestigio.atacante = config.prestigio.vitoriaPorR * Math.min(razao, config.prestigio.vitoriaRMaximo);
   else prestigio.defensor = config.prestigio.defesaBemSucedida;
@@ -528,6 +567,7 @@ export function resolverBatalha(
       perdas: { atacante: perdasAtacante, defensor: perdasDefensor },
       ganhos,
       moral: { atacante: atacante.moral - moralAntes.atacante, defensor: defensor.moral - moralAntes.defensor },
+      muralha: { antes: muralhaAntes, derrubadaCerco, perdidaDerrota, depois: defensor.muralha },
       prestigio,
       elo: {
         atacante: elo.atacante.elo - situacao.elo.atacante.elo,

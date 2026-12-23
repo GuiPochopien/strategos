@@ -115,7 +115,8 @@ Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Funct
 
 Fase 2 (militar), decididas pelo dono do projeto:
 
-7. Quartel: 1 ou mais dão 10% de desconto no ouro das tropas (não acumula).
+7. Quartel: desconto no ouro das tropas com retorno decrescente, `maximo × n / (n + metade_em)` (12% e 14:
+   1 quartel 0,8%, 10 → 5%, 50 → 9,4%); trocou o "10% com 1 ou mais" do início.
 8. Exercício militar: no máximo `exercicio_militar.por_dia` (1) por dia do round; recusa sem ouro.
 9. Muralha custa `50 × nível novo` de pedra (como no simulador).
 10. Desgaste (prestígio, muralha, moral sem ação militar) nas viradas de dia do round (a cada 24 h
@@ -143,6 +144,18 @@ Fase 3 (combate), decididas pelo dono do projeto:
 
 18. Mongóis: `efeito_muralha` (0,7) passou de penalidade para bônus no config. No simulador e no combate ele
     sempre foi vantagem (as muralhas inimigas valem 70% contra eles); só a etiqueta estava errada.
+
+Passada de regras (dezembro), decididas pelo dono do projeto (nada disso existe no simulador; os testes que comparam
+com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
+
+19. Muralha: níveis acima de 15 valem metade (`bonus_reduzido`); manutenção de pedra por turno = nível × províncias ×
+    0,02 (sem pedra, cai 1 nível por turno); o defensor derrotado perde 1 nível; o cerco derruba níveis antes da batalha
+    (ataque × `ataque_contra_muralha_mult` × fator cerco da civilização, 40 pontos por nível). O relatório da batalha traz
+    `muralha {antes, derrubadaCerco, perdidaDerrota, depois}`.
+20. Ouro nunca fica negativo: o turno que o deixaria negativo zera o ouro e cada tipo de tropa perde 5% (para cima).
+    A prévia das ações traz `ouroPorTurnoDepois` para avisar antes.
+21. Imposto ajustável de 5% a 40%, de 5 em 5 ({acao: "imposto", n: 25}, sem turnos): com d = taxa − 15%, cada turno
+    gasto tira d × 1 de moral e multiplica o crescimento da população por (1 − 2d). Coluna `imperios.taxa` (null = padrão).
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.

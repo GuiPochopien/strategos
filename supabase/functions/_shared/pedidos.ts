@@ -44,13 +44,14 @@ export function lerPedidoAcao(corpo: unknown): Pedido {
     case "explorar":
     case "reforcar_muralha":
     case "exercicio":
+    case "imposto":
       return { acao, n };
     case "construir":
     case "treinar":
       return { acao, tipo: texto(o, "tipo", 30), n };
     default:
       throw pedidoInvalido(
-        'campo "acao" deve ser "governar", "construir", "explorar", "treinar", "reforcar_muralha" ou "exercicio"',
+        'campo "acao" deve ser "governar", "construir", "explorar", "treinar", "reforcar_muralha", "exercicio" ou "imposto"',
       );
   }
 }

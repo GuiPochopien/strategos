@@ -7,6 +7,7 @@
 import {
   acumularTurnos,
   aplicarDesgaste,
+  bonusMuralha,
   capacidadePopulacao,
   type Config,
   type Contexto,
@@ -16,6 +17,7 @@ import {
   custoMuralha,
   custoTregua,
   custoTreino,
+  descontoTropas,
   diaDoRound,
   duracaoSabotagem,
   type EstadoImperio,
@@ -24,9 +26,11 @@ import {
   fatorCiv,
   formacoesDisponiveis,
   limiteExercito,
+  manutencao,
   msAteProximoTurno,
   muralhaMaxima,
   type Pedido,
+  producaoDetalhada,
   producaoTurno,
   provinciasLivres,
   provinciasParaExplorar,
@@ -34,6 +38,7 @@ import {
   riquezaBruta,
   soldados,
   type Sql,
+  taxaDe,
   treinoPorLote,
   turnosAtaque,
 } from "./deps.ts";
@@ -164,6 +169,19 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       provinciasLivres: provinciasLivres(estado),
       capacidadePopulacao: capacidadePopulacao(config, estado),
       producaoPorTurno: producaoTurno(config, estado, ctx).liquida,
+      /** A conta da produção de um turno, linha por linha (a soma de cada recurso é producaoPorTurno). */
+      producaoDetalhada: producaoDetalhada(config, estado, ctx),
+      turnosPorHora: config.turnos.porHora,
+      imposto: {
+        taxa: taxaDe(config, estado),
+        padrao: config.populacao.taxaPadrao,
+        minima: config.populacao.taxaMinima,
+        maxima: config.populacao.taxaMaxima,
+        passo: config.populacao.taxaPasso,
+        ajustavel: config.populacao.taxaAjustavel,
+        efeito: config.populacao.efeitoTaxa,
+        fator: config.populacao.impostoFator,
+      },
       custoConstruir,
       custoExplorar: {
         ouro: custoExplorar(config, provinciasParaExplorar(config, estado)),
@@ -182,9 +200,18 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
         custoTreino: Object.fromEntries(Object.keys(config.tropas).map((t) => [t, custoTreino(config, estado, t)])),
         /** Cada lote de turnos de treino forma até `porLote` unidades e gasta `turnos`. */
         treino: { porLote: Math.floor(treinoPorLote(config, estado)), turnos: config.acoesTurnos.treinar },
+        /** Desconto atual do quartel no ouro das tropas e o que ele seria com mais um quartel. */
+        descontoTropas: { atual: descontoTropas(config, estado), comMaisUm: descontoTropas(config, estado, 1) },
+        desercaoPorTurno: config.treino.desercaoSemOuroFracaoPorTurno,
         muralha: {
           maximo: muralhaMaxima(config, estado.civilizacao),
           custoProximo: { pedra: custoMuralha(config, estado.muralha), turnos: config.acoesTurnos.reforcar_muralha },
+          bonus: bonusMuralha(config, estado.muralha),
+          bonusProximo: bonusMuralha(config, estado.muralha + 1),
+          manutencaoPedra: manutencao(config, estado).muralha.pedra,
+          /** Pedra por turno que mais um nível custaria de manutenção. */
+          manutencaoPorNivel: estado.provincias * config.muralha.manutencaoPedraPorNivelPorProvincia,
+          derrotaPerdeNiveis: config.muralha.derrotaPerdeNiveis,
         },
         exercicio: {
           custo: { ouro: custoExercicio(config, estado), turnos: config.acoesTurnos.exercicio },

@@ -113,7 +113,11 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals([s, b.erro], [409, "ja_tem_imperio"]);
       [s, b] = await chamar("entrar", bia, { nomeExibicao: "ana", nomeImperio: "Tebas", civilizacao: "egito" });
       assertEquals([s, b.erro], [409, "nome_em_uso"]);
-      [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "REINO DO LESTE", civilizacao: "egito" });
+      [s, b] = await chamar("entrar", bia, {
+        nomeExibicao: "Bia",
+        nomeImperio: "REINO DO LESTE",
+        civilizacao: "egito",
+      });
       assertEquals([s, b.erro], [409, "nome_em_uso"]);
       [s, b] = await chamar("entrar", bia, { nomeExibicao: "Bia", nomeImperio: "Tebas", civilizacao: "atlantida" });
       assertEquals([s, b.erro], [400, "civilizacao_desconhecida"]);
@@ -317,6 +321,31 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assert(b.ok, b.mensagem);
       i = await linhaImperio(ana);
       assertEquals([i.muralha, i.desgaste_dia, i.exercicios_dia], [1, 4, 4]);
+    });
+
+    await t.step("imposto: muda a taxa sem gastar turnos, grava e mostra no estado", async () => {
+      let [, b] = await chamar("estado", ana);
+      assertEquals([b.derivados.imposto.taxa, b.derivados.imposto.minima, b.derivados.imposto.maxima], [
+        0.15,
+        0.05,
+        0.4,
+      ]);
+      const turnos = b.estado.turnos;
+      const somaOuro = (l: { valor: number }[]) => l.reduce((s, x) => s + x.valor, 0);
+      assertAlmostEquals(somaOuro(b.derivados.producaoDetalhada.linhas.ouro), b.derivados.producaoPorTurno.ouro, 1e-9);
+
+      [, b] = await chamar("previa", ana, { acao: "imposto", n: 30 });
+      assert(b.ok && typeof b.ouroPorTurnoDepois === "number");
+      assertEquals((await linhaImperio(ana)).taxa, null); // a prévia não grava
+      [, b] = await chamar("acao", ana, { acao: "imposto", n: 30 });
+      assertEquals([b.ok, b.turnosGastos], [true, 0]);
+      assertEquals((await linhaImperio(ana)).taxa, 0.3);
+      [, b] = await chamar("estado", ana);
+      assertEquals([b.derivados.imposto.taxa, b.estado.turnos], [0.3, turnos]);
+
+      [, b] = await chamar("acao", ana, { acao: "imposto", n: 33 });
+      assertEquals([b.ok, b.motivo], [false, "taxa_invalida"]);
+      assertEquals((await acoesDe(ana)).at(-1)?.tipo, "imposto");
     });
 
     await t.step("round encerrado não aceita ações", async () => {

@@ -1,11 +1,20 @@
 import { assert, assertEquals } from "@std/assert";
-import { custoTreino, executarLote, type Pedido, type Resultado, type ResultadoOk, soldados } from "../src/acoes.ts";
+import {
+  custoTreino,
+  descontoTropas,
+  executarLote,
+  type Pedido,
+  type Resultado,
+  type ResultadoOk,
+  soldados,
+} from "../src/acoes.ts";
 import { aplicarDesgaste } from "../src/desgaste.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
-import { config, quase } from "./ajuda.ts";
+import { configSimulador, quase } from "./ajuda.ts";
 import { conferirEstado, REF } from "./referencia.ts";
 
-const c = config();
+// regras da muralha fora do simulador desligadas (ver muralha.test.ts)
+const c = configSimulador();
 
 function ok(r: Resultado): ResultadoOk {
   if (!r.ok) throw new Error(`recusado: ${r.motivo} (${r.mensagem})`);
@@ -49,13 +58,19 @@ Deno.test(`treinar, muralha, exercício e desgaste iguais ao simulador (${REF.mi
 const BASE: EstadoImperio = REF.militar.find((m) => m.estado.civilizacao === "roma")!.estado;
 const CTX: Contexto = { horasDesdeEntrada: 10, medianaProvincias: 20, diaDoRound: 0 };
 
-Deno.test("treinar: custo com fator da civilização; quartel dá desconto uma vez só", () => {
+Deno.test("treinar: custo com fator da civilização; quartéis dão desconto decrescente", () => {
   const cartago = { ...BASE, civilizacao: "cartago" };
   quase(custoTreino(c, cartago, "infantaria").ouro, 30 * 1.1, "cartago sem quartel");
-  quase(custoTreino(c, { ...cartago, construcoes: { quartel: 1 } }, "infantaria").ouro, 30 * 1.1 * 0.9, "1 quartel");
-  quase(custoTreino(c, { ...cartago, construcoes: { quartel: 4 } }, "infantaria").ouro, 30 * 1.1 * 0.9, "4 quartéis");
+  const com = (n: number) => ({ ...cartago, construcoes: { quartel: n } });
+  // 12% × n / (n + 14)
+  quase(descontoTropas(c, com(1)), 0.12 / 15, "1 quartel");
+  quase(descontoTropas(c, com(10)), 0.05, "10 quartéis");
+  quase(descontoTropas(c, com(14)), 0.06, "metade do máximo");
+  quase(descontoTropas(c, com(50)), 0.12 * 50 / 64, "50 quartéis");
+  quase(descontoTropas(c, com(10), 1), 0.12 * 11 / 25, "com o próximo quartel");
+  quase(custoTreino(c, com(10), "infantaria").ouro, 30 * 1.1 * 0.95, "10 quartéis no custo");
   // espiões: preço do config, sem fator nem quartel
-  assertEquals(custoTreino(c, { ...cartago, construcoes: { quartel: 1 } }, "espioes").ouro, 60);
+  assertEquals(custoTreino(c, com(10), "espioes").ouro, 60);
   // cerco também custa pedra
   assertEquals(custoTreino(c, BASE, "cerco").pedra, 20);
 });
