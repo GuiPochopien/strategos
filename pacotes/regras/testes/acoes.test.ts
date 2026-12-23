@@ -1,11 +1,12 @@
 import { assert, assertEquals } from "@std/assert";
-import { executarLote, type Pedido, type Resultado, type ResultadoOk } from "../src/acoes.ts";
+import { custoConstruir, executarLote, type Pedido, type Resultado, type ResultadoOk } from "../src/acoes.ts";
 import { custoExplorar, provinciasLivres } from "../src/economia.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
-import { config, quase } from "./ajuda.ts";
+import { config, configSimulador, quase } from "./ajuda.ts";
 import { conferirEstado, REF } from "./referencia.ts";
 
-const c = config();
+// construções com custo fixo, como no simulador (o custo crescente tem teste próprio abaixo)
+const c = configSimulador();
 
 function ok(r: Resultado): ResultadoOk {
   if (!r.ok) throw new Error(`recusado: ${r.motivo} (${r.mensagem})`);
@@ -120,4 +121,15 @@ Deno.test("ouro negativo não trava ações sem custo (governar)", () => {
   assert(r.ok, r.ok ? "" : r.mensagem);
   const construir = executarLote(c, e, CTX, { acao: "construir", tipo: "mercado", n: 1 });
   assertEquals(construir.ok ? null : construir.motivo, "ouro_insuficiente");
+});
+
+Deno.test("construções encarecem com as que o império já tem (ouro +1% e pedra +10% por construção)", () => {
+  const cn = config();
+  const e = { ...BASE, civilizacao: "roma", construcoes: { mercado: 30, fazenda: 20 } }; // 50 construções
+  const custo = custoConstruir(cn, e);
+  quase(custo.ouro, 80 * 0.9 * 1.5, "ouro"); // Roma constrói 10% mais barato
+  quase(custo.pedra, 10 * 6, "pedra");
+  // dentro do lote, cada passo paga o preço do momento
+  const r = ok(executarLote(cn, { ...BASE, construcoes: {} }, CTX, { acao: "construir", tipo: "mina", n: 3 }));
+  quase(r.custo.pedra, 10 * (1 + 1.1 + 1.2), "pedra do lote");
 });

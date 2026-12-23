@@ -169,7 +169,7 @@ class ImperioPainel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Cada construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).ceil())} ouro, '
+            'Próxima construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).ceil())} ouro, '
             '${inteiro((e.custoConstruir['pedra'] ?? 0).ceil())} pedra, '
             '${inteiro(e.custoConstruir['turnos'] ?? 0)} turno(s).',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),

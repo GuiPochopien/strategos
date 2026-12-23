@@ -150,7 +150,16 @@ export interface Config {
   };
   eficiencia: { divisor: number };
   construcoes: {
-    custo: { ouro: number; pedra: number; turnos: number };
+    /**
+     * Custo de uma construção; o ouro e a pedra crescem com as construções que o império já tem:
+     * × (1 + n × `crescimento.ouroPorConstrucao`) e × (1 + n × `crescimento.pedraPorConstrucao`).
+     */
+    custo: {
+      ouro: number;
+      pedra: number;
+      turnos: number;
+      crescimento: { ouroPorConstrucao: number; pedraPorConstrucao: number };
+    };
     tipos: Record<string, ConfigConstrucao>;
     provinciaLivre: Partial<Recursos>;
   };
@@ -503,6 +512,10 @@ export function carregarConfig(json: unknown): Config {
         ouro: num(json, "construcoes.custo.ouro"),
         pedra: num(json, "construcoes.custo.pedra"),
         turnos: num(json, "construcoes.custo.turnos"),
+        crescimento: {
+          ouroPorConstrucao: num(json, "construcoes.custo.crescimento.ouro_por_construcao"),
+          pedraPorConstrucao: num(json, "construcoes.custo.crescimento.pedra_por_construcao"),
+        },
       },
       tipos: tiposConstrucao,
       provinciaLivre: recursosParciais(json, "construcoes.provincia_livre"),

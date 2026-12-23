@@ -31,7 +31,9 @@
   "moral": { "minimo": 0, "maximo": 100 },
   "eficiencia": { "_formula": "1 / (1 + provincias / divisor)", "divisor": 1500 },
   "construcoes": {
-    "custo": { "ouro": 80, "pedra": 10, "turnos": 1 },
+    "custo": { "ouro": 80, "pedra": 10, "turnos": 1,
+      "crescimento": { "ouro_por_construcao": 0.01, "pedra_por_construcao": 0.3,
+        "_formula": "custo × (1 + construções que o império já tem × fator): cada construção nova sai mais cara" } },
     "mercado": { "ouro": 8 },
     "fazenda": { "comida": 15 },
     "mina": { "pedra": 5, "ferro": 5, "bonus_terreno": { "colina": 1.5, "montanha": 1.5 } },

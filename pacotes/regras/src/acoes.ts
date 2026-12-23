@@ -119,8 +119,8 @@ function custoPasso(
     case "governar":
       return { custo, turnos: config.acoesTurnos.governar };
     case "construir": {
-      const c = config.construcoes.custo;
-      custo.ouro = c.ouro * fatorCiv(config, e.civilizacao, "custo_construcoes");
+      const c = custoConstruir(config, e);
+      custo.ouro = c.ouro;
       custo.pedra = c.pedra;
       return { custo, turnos: c.turnos };
     }
@@ -134,6 +134,21 @@ function custoPasso(
       custo.ouro = custoExercicio(config, e);
       return { custo, turnos: config.acoesTurnos.exercicio };
   }
+}
+
+/**
+ * Custo da próxima construção: o do config (ouro com o fator da civilização), crescendo com as
+ * construções que o império já tem, para o crescimento ficar mais difícil com o tempo.
+ */
+export function custoConstruir(config: Config, e: EstadoImperio): { ouro: number; pedra: number; turnos: number } {
+  const c = config.construcoes.custo;
+  let n = 0;
+  for (const q of Object.values(e.construcoes)) n += q;
+  return {
+    ouro: c.ouro * fatorCiv(config, e.civilizacao, "custo_construcoes") * (1 + n * c.crescimento.ouroPorConstrucao),
+    pedra: c.pedra * (1 + n * c.crescimento.pedraPorConstrucao),
+    turnos: c.turnos,
+  };
 }
 
 /**

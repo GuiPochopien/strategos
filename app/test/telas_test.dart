@@ -165,7 +165,8 @@ void main() {
     expect(api.previas, [
       {'acao': 'construir', 'tipo': 'mercado', 'n': 5},
     ]);
-    expect(find.text('ouro 400, pedra 50'), findsOneWidget);
+    // o custo vem do servidor (cresce com as construções do império do demo)
+    expect(find.textContaining(RegExp(r'^ouro \d+, pedra \d+$')), findsOneWidget);
 
     // mudar a quantidade invalida a prévia
     await tester.enterText(find.byKey(const Key('quantidade')), '6');

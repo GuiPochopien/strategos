@@ -4,7 +4,7 @@
   "nome": "Reino do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "planicie"
  },
  "round": {
   "id": "1",
@@ -205,18 +205,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "planicie",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 3093.9733759859396,
-   "comida": 6646.68426857103,
-   "pedra": 2613.6502367057183,
-   "ferro": 1327.0447853365124
+   "ouro": 2832.0507429725435,
+   "comida": 6512.947018220423,
+   "pedra": 1863.4057019610034,
+   "ferro": 763.5022978358907
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 41.45096034325995,
+  "prestigio": 39.81271415142882,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -226,9 +226,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 12
+   "espioes": 15
   },
-  "turnos": 75,
+  "turnos": 77,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -239,10 +239,10 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 42.38188976377954,
-   "comida": 30.379527559055123,
-   "pedra": 26.205354330708662,
-   "ferro": 17.716535433070867
+   "ouro": 40.88188976377954,
+   "comida": 30.07952755905512,
+   "pedra": 20.29984251968504,
+   "ferro": 11.811023622047244
   },
   "producaoDetalhada": {
    "fator": 0.7874015748031497,
@@ -262,7 +262,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -26.5
+      "valor": -28
      }
     ],
     "comida": [
@@ -276,7 +276,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -17.2
+      "valor": -17.5
      },
      {
       "fonte": "populacao",
@@ -286,7 +286,7 @@
     "pedra": [
      {
       "fonte": "mina",
-      "valor": 17.716535433070867
+      "valor": 11.811023622047244
      },
      {
       "fonte": "provincias_livres",
@@ -300,7 +300,7 @@
     "ferro": [
      {
       "fonte": "mina",
-      "valor": 17.716535433070867
+      "valor": 11.811023622047244
      }
     ]
    }
@@ -320,8 +320,8 @@
    "fator": 0.12
   },
   "custoConstruir": {
-   "ouro": 80,
-   "pedra": 10,
+   "ouro": 89.60000000000001,
+   "pedra": 46,
    "turnos": 1
   },
   "custoExplorar": {
@@ -337,11 +337,11 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 196.1125984251969,
+  "riquezaPorTurno": 173.9669291338583,
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2435288102977964,
+   "prestigio": -1.1943814245428683,
    "muralha": -1,
    "moral": 0
   },
@@ -504,10 +504,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 3093,
-   "comida": 6646,
-   "pedra": 2613,
-   "ferro": 1327
+   "ouro": 2832,
+   "comida": 6512,
+   "pedra": 1863,
+   "ferro": 763
   },
   "populacao": 540
  }

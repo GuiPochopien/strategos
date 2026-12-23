@@ -153,7 +153,9 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const [s, b] = await chamar("previa", ana, { acao: "construir", tipo: "mercado", n: 5 });
       assertEquals(s, 200);
       assertEquals([b.ok, b.confirmada, b.turnosGastos], [true, false, 5]);
-      assertEquals(b.custo, { ouro: 400, comida: 0, pedra: 50, ferro: 0 });
+      // cada construção encarece: ouro × (1 + 1% por construção) e pedra × (1 + 30%), de 0 a 4 já feitas
+      assertEquals(b.custo.ouro, 80 * (5 + 0.01 * 10));
+      assertAlmostEquals(b.custo.pedra, 10 * (5 + 0.3 * 10), 1e-9);
       assertEquals((await linhaImperio(ana)).ouro, 2000);
       assertEquals((await acoesDe(ana)).length, 1);
     });
@@ -188,7 +190,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const a = (await acoesDe(ana))[1];
       assertEquals([a.tipo, a.aceita, a.turnos_gastos], ["construir", true, 5]);
       assertEquals(a.pedido, pedido); // o pedido fica registrado como chegou
-      assertEquals(a.resultado.custo.ouro, 400); // mas o custo é o das regras
+      assertEquals(a.resultado.custo.ouro, 408); // mas o custo é o das regras
       assertEquals(a.estado_depois.estado.construcoes, { mercado: 5 });
     });
 

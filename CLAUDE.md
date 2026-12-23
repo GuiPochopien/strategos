@@ -156,6 +156,9 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     A prévia das ações traz `ouroPorTurnoDepois` para avisar antes.
 21. Imposto ajustável de 5% a 40%, de 5 em 5 ({acao: "imposto", n: 25}, sem turnos): com d = taxa − 15%, cada turno
     gasto tira d × 1 de moral e multiplica o crescimento da população por (1 − 2d). Coluna `imperios.taxa` (null = padrão).
+22. Construções encarecem com as que o império já tem: ouro × (1 + 1% × n) e pedra × (1 + 30% × n)
+    (`construcoes.custo.crescimento`), para o crescimento ficar mais difícil com o tempo. Números provisórios: nos
+    jogadores automáticos a pedra ainda sobra (30 mil no dia 14) porque as minas rendem mais do que se gasta.
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.

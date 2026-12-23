@@ -12,6 +12,7 @@ import {
   type Config,
   type Contexto,
   criarImperio,
+  custoConstruir as custoConstruirProxima,
   custoExercicio,
   custoExplorar,
   custoMuralha,
@@ -138,11 +139,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
   if (!imp) throw semImperio();
   const config = await configPorId(sql, imp.configId);
   const { relogio, estado, ctx } = await prepararImperio(sql, config, imp, agora);
-  const custoConstruir = {
-    ouro: config.construcoes.custo.ouro * fatorCiv(config, estado.civilizacao, "custo_construcoes"),
-    pedra: config.construcoes.custo.pedra,
-    turnos: config.construcoes.custo.turnos,
-  };
+  const custoConstruir = custoConstruirProxima(config, estado);
   return {
     imperio: {
       id: imp.id,

@@ -2,7 +2,7 @@
  "imperio": null,
  "noticias": [
   {
-   "id": "tregua-34",
+   "id": "tregua-32",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -13,11 +13,35 @@
    }
   },
   {
-   "id": "sabotagem-3",
+   "id": "sabotagem-4",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
+  },
+  {
+   "id": "sabotagem-3",
+   "em": "2026-12-04T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-2",
+   "em": "2026-12-04T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
   },
   {
    "id": "batalha-3",
@@ -42,7 +66,7 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-5",
+   "id": "espionagem-2",
    "em": "2026-12-04T22:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -94,7 +118,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 13.020960343259953
+   "prestigio": 11.382714151428823
   },
   {
    "id": "entrada-8",
