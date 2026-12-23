@@ -232,7 +232,7 @@ class _CartaoAlvo extends StatelessWidget {
                       ),
                       Text(
                         [
-                          a.civilizacao,
+                          civilizacaoExibida(a.civilizacao),
                           '${inteiro(a.provincias)} províncias',
                           'prestígio ${inteiro(a.prestigio)}',
                           if (a.treino) 'treino' else ?a.dono,

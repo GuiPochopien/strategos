@@ -63,3 +63,6 @@ String dataHora(DateTime d) {
   String dois(int n) => n.toString().padLeft(2, '0');
   return '${dois(l.day)}/${dois(l.month)} às ${dois(l.hour)}:${dois(l.minute)}';
 }
+
+/// Nome de civilização como aparece nas telas: em maiúsculas (ROMA, CHINA HAN).
+String civilizacaoExibida(String nome) => nome.toUpperCase();

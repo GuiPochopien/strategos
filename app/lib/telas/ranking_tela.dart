@@ -148,7 +148,7 @@ class _Linha extends StatelessWidget {
                   overflow: .ellipsis,
                 ),
                 Text(
-                  '${l.civilizacaoNome} · ${l.treino ? 'treino' : l.dono ?? ''}',
+                  '${civilizacaoExibida(l.civilizacaoNome)} · ${l.treino ? 'treino' : l.dono ?? ''}',
                   style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
                   overflow: .ellipsis,
                 ),

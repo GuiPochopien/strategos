@@ -34,7 +34,7 @@ void main() {
 
   testWidgets('entrada no round: nomes e civilização vão para o servidor', (tester) async {
     final api = await abrirLogado(tester, temImperio: false);
-    expect(find.text('China Han'), findsOneWidget);
+    expect(find.text('CHINA HAN'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Seu nome no jogo'), 'Ana');
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Cartago Nova');
@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Escolha uma civilização'), findsOneWidget);
     expect(api.entradas, isEmpty);
 
-    await tester.tap(find.text('Cartago'));
+    await tester.tap(find.text('CARTAGO'));
     await tester.tap(find.text('Fundar império'));
     await esperar(tester);
     expect(api.entradas, [
@@ -61,7 +61,7 @@ void main() {
     expect(inteiro(e.recursos['ouro']!), contains('.'));
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
     expect(find.text(inteiro(e.riquezaPorTurno)), findsOneWidget);
-    expect(find.textContaining('${e.civilizacao} · Dia '), findsOneWidget);
+    expect(find.textContaining('${e.civilizacao.toUpperCase()} · Dia '), findsOneWidget);
   });
 
   testWidgets('ranking: Domínio e Estratego, com o próprio império em destaque', (tester) async {

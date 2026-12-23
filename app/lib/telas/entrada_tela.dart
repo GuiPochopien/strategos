@@ -106,7 +106,7 @@ class _EntradaTelaState extends State<EntradaTela> {
                           value: c.id,
                           controlAffinity: .trailing,
                           secondary: Brasao(casca: Casca.de(c.id), largura: 32),
-                          title: Text(c.nome, style: const TextStyle(fontWeight: .w600)),
+                          title: Text(civilizacaoExibida(c.nome), style: const TextStyle(fontWeight: .w600)),
                           subtitle: Text(_descricao(c), style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
                           isThreeLine: true,
                         ),
@@ -115,14 +115,25 @@ class _EntradaTelaState extends State<EntradaTela> {
                 ],
               ),
             ),
-            if (_erro case final e?)
-              Padding(
-                padding: const .symmetric(vertical: 8),
-                child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: _enviando ? null : _fundar, child: const Text('Fundar império')),
           ],
+        ),
+      ),
+      // Fixo embaixo e dentro da área segura: não fica escondido atrás dos botões do Android.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const .fromLTRB(20, 8, 20, 12),
+          child: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .stretch,
+            children: [
+              if (_erro case final e?)
+                Padding(
+                  padding: const .only(bottom: 8),
+                  child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
+              FilledButton(onPressed: _enviando ? null : _fundar, child: const Text('Fundar império')),
+            ],
+          ),
         ),
       ),
     );

@@ -27,7 +27,10 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
     'Sabotadores${sabotador == null ? '' : ' de ${sabotador.nome}'} foram pegos no seu território.',
     .neutro,
   ),
-  NoticiaEntrada(:final imperio) => ('${imperio.nome} (${imperio.civilizacaoNome}) entrou no round.', .neutro),
+  NoticiaEntrada(:final imperio) => (
+    '${imperio.nome} (${civilizacaoExibida(imperio.civilizacaoNome)}) entrou no round.',
+    .neutro,
+  ),
   NoticiaTregua(:final imperio) => ('${imperio.nome} pediu trégua.', .neutro),
 };
 

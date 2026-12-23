@@ -132,7 +132,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      [a.civilizacao, if (a.treino) 'império de treino' else ?a.dono].join(' · '),
+                      [civilizacaoExibida(a.civilizacao), if (a.treino) 'império de treino' else ?a.dono].join(' · '),
                       style: const TextStyle(fontSize: 12, color: Cores.textoClaro),
                     ),
                   ],

@@ -264,7 +264,7 @@ class _Cabecalho extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),
                 ),
                 Text(
-                  '${e.civilizacao} · Dia ${dia.clamp(1, dias)} de $dias · ${inteiro(e.provincias)} províncias',
+                  '${civilizacaoExibida(e.civilizacao)} · Dia ${dia.clamp(1, dias)} de $dias · ${inteiro(e.provincias)} províncias',
                   style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
                 ),
               ],

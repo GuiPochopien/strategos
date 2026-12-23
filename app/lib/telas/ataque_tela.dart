@@ -159,7 +159,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                 const SizedBox(height: 4),
                 Text(
                   relatorio == null
-                      ? '${a.civilizacao} · ${inteiro(a.provincias)} províncias. Espione antes para saber o que enfrenta.'
+                      ? '${civilizacaoExibida(a.civilizacao)} · ${inteiro(a.provincias)} províncias. Espione antes para saber o que enfrenta.'
                       : descreverEspionagem(relatorio.$2),
                   style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
                 ),
