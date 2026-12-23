@@ -2,7 +2,7 @@
  "imperio": null,
  "noticias": [
   {
-   "id": "tregua-32",
+   "id": "tregua-34",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -42,7 +42,7 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-3",
+   "id": "espionagem-5",
    "em": "2026-12-04T22:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -94,7 +94,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.98547776054843
+   "prestigio": 13.020960343259953
   },
   {
    "id": "entrada-8",

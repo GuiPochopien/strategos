@@ -142,6 +142,9 @@ class EstadoImperio {
     required this.combate,
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
     this.estratagemas = const Estratagemas(),
+    this.turnosPorHora = 3,
+    this.imposto,
+    this.producaoDetalhada = const ProducaoDetalhada(fator: 1, linhas: {}),
   });
 
   final String nome;
@@ -205,6 +208,15 @@ class EstadoImperio {
   /// Estratagemas guardados e em efeito.
   final Estratagemas estratagemas;
 
+  /// Turnos que chegam por hora pelo relógio.
+  final int turnosPorHora;
+
+  /// Taxa de imposto e seus limites (null se o servidor não mandou).
+  final Imposto? imposto;
+
+  /// A conta da produção de um turno, linha por linha.
+  final ProducaoDetalhada producaoDetalhada;
+
   /// Soldados do exército (sem espiões), já somados pelo servidor.
   int get soldados => militar.soldados;
 
@@ -257,12 +269,91 @@ class EstadoImperio {
       combate: InfoCombate.fromJson(derivados['combate'] as Map<String, dynamic>),
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
       estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
+      turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
+      imposto: switch (derivados['imposto']) {
+        final Map<String, dynamic> i => Imposto.fromJson(i),
+        _ => null,
+      },
+      producaoDetalhada: ProducaoDetalhada.fromJson(derivados['producaoDetalhada'] as Map<String, dynamic>?),
     );
   }
 
   /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
   (int, int) diaDoRound(DateTime agora) =>
       (agora.difference(roundInicio).inDays + 1, (roundFim.difference(roundInicio).inHours / 24).ceil());
+}
+
+/// Taxa de imposto (frações: 0.25 = 25%) e o efeito de fugir da padrão, como no config do round.
+class Imposto {
+  const Imposto({
+    required this.taxa,
+    required this.padrao,
+    required this.minima,
+    required this.maxima,
+    required this.passo,
+    required this.ajustavel,
+    required this.moralPorPonto,
+    required this.crescimentoPorPonto,
+    required this.fator,
+  });
+
+  final double taxa;
+  final double padrao;
+  final double minima;
+  final double maxima;
+  final double passo;
+  final bool ajustavel;
+
+  /// Com d = taxa − padrão: moral −d × [moralPorPonto] por turno; crescimento × (1 − d × [crescimentoPorPonto]).
+  final double moralPorPonto;
+  final double crescimentoPorPonto;
+
+  /// Ouro por habitante por ponto de taxa (imposto = população × taxa × fator).
+  final double fator;
+
+  /// Moral por turno gasto com a taxa [t] (negativa acima da padrão).
+  double moralPorTurno(double t) => -(t - padrao) * moralPorPonto;
+
+  /// Multiplicador do crescimento da população com a taxa [t].
+  double fatorCrescimento(double t) => (1 - (t - padrao) * crescimentoPorPonto).clamp(0, double.infinity);
+
+  factory Imposto.fromJson(Map<String, dynamic> j) {
+    final efeito = j['efeito'] as Map<String, dynamic>;
+    return Imposto(
+      taxa: _d(j['taxa']),
+      padrao: _d(j['padrao']),
+      minima: _d(j['minima']),
+      maxima: _d(j['maxima']),
+      passo: _d(j['passo']),
+      ajustavel: j['ajustavel'] as bool,
+      moralPorPonto: _d(efeito['moralPorTurnoPorPonto']),
+      crescimentoPorPonto: _d(efeito['crescimentoPorPonto']),
+      fator: _d(j['fator']),
+    );
+  }
+}
+
+/// Uma linha da conta de um recurso por turno: a fonte (tipo de construção, "provincias_livres", "imposto",
+/// "tropas", "populacao" ou "muralha") e quanto ela soma (negativo: gasto).
+typedef LinhaProducao = ({String fonte, double valor});
+
+/// A conta da produção de um turno, por recurso; a soma de cada lista é a produção líquida.
+class ProducaoDetalhada {
+  const ProducaoDetalhada({required this.fator, required this.linhas});
+
+  /// Multiplicador do turno sobre as fontes (eficiência, sabotagem, bônus de entrada tardia).
+  final double fator;
+  final Map<String, List<LinhaProducao>> linhas;
+
+  factory ProducaoDetalhada.fromJson(Map<String, dynamic>? j) => j == null
+      ? const ProducaoDetalhada(fator: 1, linhas: {})
+      : ProducaoDetalhada(
+          fator: _d(j['fator']),
+          linhas: (j['linhas'] as Map<String, dynamic>).map(
+            (rec, ls) =>
+                MapEntry(rec, [for (final l in ls as List) (fonte: l['fonte'] as String, valor: _d(l['valor']))]),
+          ),
+        );
 }
 
 /// O que a próxima virada de dia do round vai tirar (variações, já calculadas pelo servidor).
@@ -303,6 +394,14 @@ class Militar {
     required this.custoExercicio,
     required this.moralExercicio,
     required this.exerciciosRestantesHoje,
+    this.descontoTropas = 0,
+    this.descontoComMaisUmQuartel = 0,
+    this.desercaoPorTurno = 0,
+    this.muralhaBonus = 0,
+    this.muralhaBonusProximo = 0,
+    this.muralhaManutencaoPedra = 0,
+    this.muralhaManutencaoPorNivel = 0,
+    this.muralhaDerrotaPerde = 0,
   });
 
   final int soldados;
@@ -323,6 +422,24 @@ class Militar {
   final double moralExercicio;
   final int exerciciosRestantesHoje;
 
+  /// Desconto do quartel no ouro das tropas, agora e com mais um quartel (frações).
+  final double descontoTropas;
+  final double descontoComMaisUmQuartel;
+
+  /// Fração de cada tropa que deserta por turno sem ouro.
+  final double desercaoPorTurno;
+
+  /// Bônus de defesa da muralha no nível atual e no próximo (frações).
+  final double muralhaBonus;
+  final double muralhaBonusProximo;
+
+  /// Pedra por turno para manter a muralha, e quanto mais um nível somaria.
+  final double muralhaManutencaoPedra;
+  final double muralhaManutencaoPorNivel;
+
+  /// Níveis que a muralha perde numa defesa perdida.
+  final int muralhaDerrotaPerde;
+
   factory Militar.fromJson(Map<String, dynamic> j) {
     final treino = j['treino'] as Map<String, dynamic>;
     final muralha = j['muralha'] as Map<String, dynamic>;
@@ -339,6 +456,14 @@ class Militar {
       custoExercicio: _mapaNumeros(exercicio['custo']),
       moralExercicio: _d(exercicio['moral']),
       exerciciosRestantesHoje: (exercicio['restantesHoje'] as num).toInt(),
+      descontoTropas: _d((j['descontoTropas'] as Map?)?['atual']),
+      descontoComMaisUmQuartel: _d((j['descontoTropas'] as Map?)?['comMaisUm']),
+      desercaoPorTurno: _d(j['desercaoPorTurno']),
+      muralhaBonus: _d(muralha['bonus']),
+      muralhaBonusProximo: _d(muralha['bonusProximo']),
+      muralhaManutencaoPedra: _d(muralha['manutencaoPedra']),
+      muralhaManutencaoPorNivel: _d(muralha['manutencaoPorNivel']),
+      muralhaDerrotaPerde: (muralha['derrotaPerdeNiveis'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -431,6 +556,17 @@ class Exercicio extends PedidoAcao {
   Exercicio comN(int n) => Exercicio(n);
 }
 
+/// Taxa de imposto em pontos percentuais (ex.: 25 = 25%); não gasta turnos.
+class DefinirImposto extends PedidoAcao {
+  const DefinirImposto(super.n);
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'imposto', 'n': n};
+
+  @override
+  DefinirImposto comN(int n) => DefinirImposto(n);
+}
+
 /// Resultado de prévia ou de ação confirmada.
 sealed class ResultadoAcao {
   const ResultadoAcao();
@@ -440,6 +576,7 @@ sealed class ResultadoAcao {
           custo: _mapaNumeros(j['custo']),
           producao: _mapaNumeros(j['producao']),
           turnosGastos: (j['turnosGastos'] as num).toInt(),
+          ouroPorTurnoDepois: (j['ouroPorTurnoDepois'] as num?)?.toDouble(),
         )
       : AcaoRecusada(
           motivo: j['motivo'] as String,
@@ -449,13 +586,16 @@ sealed class ResultadoAcao {
 }
 
 class AcaoAceita extends ResultadoAcao {
-  const AcaoAceita({required this.custo, required this.producao, required this.turnosGastos});
+  const AcaoAceita({required this.custo, required this.producao, required this.turnosGastos, this.ouroPorTurnoDepois});
 
   final Map<String, double> custo;
 
   /// Variação dos recursos causada pelos turnos gastos.
   final Map<String, double> producao;
   final int turnosGastos;
+
+  /// Ouro por turno depois da ação; negativo quer dizer que as tropas vão desertar.
+  final double? ouroPorTurnoDepois;
 }
 
 class AcaoRecusada extends ResultadoAcao {

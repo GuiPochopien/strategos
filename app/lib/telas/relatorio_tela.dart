@@ -115,6 +115,11 @@ class RelatorioTela extends StatelessWidget {
                       ],
                       if (g.fator < 1) ('Ganhos reduzidos (alvo atacado há pouco)', '×${decimal(g.fator, casas: 2)}'),
                     ],
+                    if (r.muralha case final m? when m.antes > 0) ...[
+                      if (m.derrubadaCerco > 0) ('Muralha derrubada pelo cerco', '−${m.derrubadaCerco} nível(is)'),
+                      if (m.perdidaDerrota > 0) ('Muralha danificada na derrota', '−${m.perdidaDerrota} nível(is)'),
+                      ('Muralha ${ataque ? 'do inimigo' : 'sua'}', 'nível ${m.antes} → ${m.depois}'),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 16),

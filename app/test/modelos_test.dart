@@ -27,8 +27,24 @@ void main() {
     expect(e.muralha, 2);
     expect(e.desgaste.algumEfeito, isTrue);
 
+    // regras de dezembro: imposto, conta da produção, quartel e muralha
+    expect(e.turnosPorHora, 3);
+    expect(e.imposto!.taxa, 0.15);
+    expect([e.imposto!.minima, e.imposto!.maxima, e.imposto!.passo], [0.05, 0.4, 0.05]);
+    expect(e.imposto!.moralPorTurno(0.4), lessThan(0));
+    expect(e.imposto!.fatorCrescimento(0.05), greaterThan(1));
+    for (final r in recursos) {
+      final soma = e.producaoDetalhada.linhas[r]!.fold(0.0, (s, l) => s + l.valor);
+      expect(soma, closeTo(e.producaoPorTurno[r]!, 1e-6), reason: r);
+    }
+    expect(e.producaoDetalhada.linhas['ouro']!.map((l) => l.fonte), contains('imposto'));
+    expect(e.militar.muralhaBonus, closeTo(0.04, 1e-9)); // nível 2
+    expect(e.militar.muralhaManutencaoPedra, greaterThan(0));
+    expect(e.militar.descontoComMaisUmQuartel, greaterThan(e.militar.descontoTropas));
+
     final p = previaDemo('construir');
     expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 5));
+    expect((p as AcaoAceita).ouroPorTurnoDepois, isNotNull);
   });
 
   test('lê alvos, relatórios e o combate do estado', () {
@@ -248,6 +264,7 @@ void main() {
     expect(const Treinar('cavalaria', 3).toJson(), {'acao': 'treinar', 'tipo': 'cavalaria', 'n': 3});
     expect(const ReforcarMuralha(2).toJson(), {'acao': 'reforcar_muralha', 'n': 2});
     expect(const Exercicio(1).comN(1).toJson(), {'acao': 'exercicio', 'n': 1});
+    expect(const DefinirImposto(25).toJson(), {'acao': 'imposto', 'n': 25});
     expect(
       ResultadoAcao.fromJson({
         'ok': false,

@@ -146,6 +146,7 @@ class _PainelAcaoState extends State<PainelAcao> {
       Treinar(:final tipo, :final n) => 'Treinou $n ${rotulo(tipo)}',
       ReforcarMuralha(:final n) => 'Reforçou a muralha em $n nível(is)',
       Exercicio() => 'Fez exercício militar',
+      DefinirImposto(:final n) => 'Imposto agora em $n%',
     };
     final custo = listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}');
     final producao = listaRecursos(r.producao, variacao);
@@ -230,9 +231,13 @@ class _CartaoPrevia extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (resultado) {
-      AcaoAceita(:final custo, :final producao, :final turnosGastos) => Column(
+      AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
         crossAxisAlignment: .stretch,
         children: [
+          if (ouroPorTurnoDepois case final o? when o < 0) ...[
+            AvisoOuroNegativo(ouroPorTurno: o),
+            const SizedBox(height: 12),
+          ],
           CaixaLinhas(
             linhas: [
               ('Custo', listaRecursos(custo, (v) => inteiro(v.ceil()))),
@@ -256,6 +261,21 @@ class _CartaoPrevia extends StatelessWidget {
       ),
     };
   }
+}
+
+/// Aviso de que, depois da ação, o exército custa mais ouro do que o império rende.
+class AvisoOuroNegativo extends StatelessWidget {
+  const AvisoOuroNegativo({super.key, required this.ouroPorTurno});
+
+  final double ouroPorTurno;
+
+  @override
+  Widget build(BuildContext context) => Aviso(
+    titulo: 'O ouro não vai fechar a conta',
+    texto:
+        'Depois disto, o ouro cai ${decimal(-ouroPorTurno)} por turno. Quando acabar, parte das tropas deserta '
+        'a cada turno. Construa mercados, suba o imposto ou treine menos.',
+  );
 }
 
 /// "ouro 400, pedra 50" (omite recursos zerados).

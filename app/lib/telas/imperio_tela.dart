@@ -89,6 +89,16 @@ class ImperioPainel extends StatelessWidget {
                   'encolhe e a moral cai. Construa fazendas.',
             ),
           ],
+          if ((e.producaoPorTurno['ouro'] ?? 0) < 0) ...[
+            const SizedBox(height: 16),
+            Aviso(
+              titulo: 'Ouro em queda',
+              texto:
+                  'O exército custa ${decimal(-(e.producaoPorTurno['ouro'] ?? 0))} de ouro a mais do que você rende '
+                  'por turno. Quando o ouro acabar, ${percentual(e.militar.desercaoPorTurno)} de cada tropa deserta a '
+                  'cada turno. Construa mercados ou suba o imposto.',
+            ),
+          ],
           if (e.desgaste.algumEfeito) ...[
             const SizedBox(height: 16),
             Aviso(titulo: 'Desgaste', texto: _textoDesgaste(e)),

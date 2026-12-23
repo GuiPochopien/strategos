@@ -242,6 +242,7 @@ class RelatorioBatalha {
     required this.moral,
     required this.prestigio,
     required this.elo,
+    this.muralha,
   });
 
   final String tipo;
@@ -263,6 +264,9 @@ class RelatorioBatalha {
   /// Variação do Estratego (Elo).
   final ParDeVariacoes elo;
 
+  /// Muralha do defensor na batalha (null nos relatórios antigos, de antes do cerco derrubar muralha).
+  final MuralhaBatalha? muralha;
+
   factory RelatorioBatalha.fromJson(Map<String, dynamic> j) {
     final perdas = j['perdas'] as Map<String, dynamic>;
     return RelatorioBatalha(
@@ -280,9 +284,21 @@ class RelatorioBatalha {
       moral: _par(j['moral']),
       prestigio: _par(j['prestigio']),
       elo: _par(j['elo']),
+      muralha: switch (j['muralha']) {
+        final Map<String, dynamic> m => (
+          antes: _i(m['antes']),
+          derrubadaCerco: _i(m['derrubadaCerco']),
+          perdidaDerrota: _i(m['perdidaDerrota']),
+          depois: _i(m['depois']),
+        ),
+        _ => null,
+      },
     );
   }
 }
+
+/// Níveis da muralha do defensor: antes, derrubados pelo cerco antes da batalha, perdidos na derrota e depois.
+typedef MuralhaBatalha = ({int antes, int derrubadaCerco, int perdidaDerrota, int depois});
 
 class Ganhos {
   const Ganhos({
