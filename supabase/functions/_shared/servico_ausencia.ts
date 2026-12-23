@@ -3,8 +3,8 @@
  *
  * "Ausência" conta a partir da última ação aceita do próprio império (ler o estado não grava
  * nada, então abrir o app não zera o relatório). Traz os turnos ganhos e os perdidos por estar no
- * máximo, o desgaste dos dias que viraram, os ataques e as espionagens fracassadas sofridos e o
- * fim da proteção ou da trégua. Tudo calculado pelas regras com o config do round.
+ * máximo, o desgaste dos dias que viraram, os ataques, as espionagens fracassadas e as
+ * sabotagens sofridos e o fim da proteção ou da trégua. Tudo calculado pelas regras com o config do round.
  */
 import {
   acumularTurnos,
@@ -16,6 +16,7 @@ import {
   turnosPerdidos,
 } from "./deps.ts";
 import { semImperio } from "./erros.ts";
+import { sabotagemSofrida } from "./servico_combate.ts";
 import { configPorId, imperioDoJogador } from "./repositorio.ts";
 
 const MS_POR_HORA = 3_600_000;
@@ -69,6 +70,12 @@ export async function relatorioAusencia(sql: Sql, jogadorId: string, agora: Date
     where e.alvo_id = ${imp.id} and not e.sucesso and e.criado_em > ${desde} and e.criado_em <= ${agora}
     order by e.criado_em desc, e.id desc`;
 
+  const sabotagens = await sql`
+    select s.id::text as id, s.criado_em, s.sucesso, s.relatorio, i.id::text as sabotador_id, i.nome as sabotador_nome
+    from sabotagens s join imperios i on i.id = s.sabotador_id
+    where s.alvo_id = ${imp.id} and s.criado_em > ${desde} and s.criado_em <= ${agora}
+    order by s.criado_em desc, s.id desc`;
+
   const acabouEntre = (t: Date | null) => t !== null && t > desde && t <= agora;
   return {
     desde: desde.toISOString(),
@@ -95,6 +102,7 @@ export async function relatorioAusencia(sql: Sql, jogadorId: string, agora: Date
       em: e.criado_em.toISOString(),
       espiao: { id: e.espiao_id, nome: e.espiao_nome },
     })),
+    sabotagensSofridas: sabotagens.map(sabotagemSofrida),
     protecaoAcabou: acabouEntre(imp.protegidoAte),
     treguaAcabou: acabouEntre(imp.treguaAte),
   };

@@ -59,6 +59,7 @@ export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, ag
     horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) / MS_POR_HORA,
     medianaProvincias: await medianaProvincias(sql, imp.roundId, agora),
     diaDoRound: diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA),
+    sabotado: imp.sabotadaAte !== null && agora < imp.sabotadaAte,
   };
   // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
   const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
@@ -145,6 +146,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     },
     protegidoAte: imp.protegidoAte.toISOString(),
     treguaAte: imp.treguaAte && imp.treguaAte > agora ? imp.treguaAte.toISOString() : null,
+    sabotadaAte: imp.sabotadaAte && imp.sabotadaAte > agora ? imp.sabotadaAte.toISOString() : null,
     formacaoDefesa: imp.formacaoDefesa,
     elo: imp.elo,
     tutorial: await estadoTutorial(sql, config, imp.id),

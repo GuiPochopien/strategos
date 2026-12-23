@@ -98,6 +98,11 @@ try {
     tropas: { infantaria: 40, arqueiros: 10, cavalaria: 15 },
     formacao: "cunha",
   });
+  // Sabotagem sorteada: tenta até dar certo, para o relatório mostrar uma de cada.
+  for (let i = 0; i < 10; i++) {
+    const r = await exigir(u.id, { acao: "sabotar", alvo: alvo("Treino 20") });
+    if (r.relatorio.sucesso) break;
+  }
   await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
   // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
@@ -121,6 +126,11 @@ try {
   await exigir(rival.id, { acao: "atacar", alvo: alvo("Treino 12"), tipo: "saque", tropas: { infantaria: 25 } });
   agora = new Date(agora.getTime() + 30 * 60_000);
   await exigir(rival.id, { acao: "governar", n: 30 });
+  // o rival sabota o demo (até dar certo): a produção aparece cortada e a ausência avisa
+  for (let i = 0; i < 20; i++) {
+    const r = await exigir(rival.id, { acao: "sabotar", alvo: imperioDemo.id });
+    if (r.relatorio.sucesso) break;
+  }
   await exigir(rival.id, { acao: "tregua" });
 
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
@@ -145,6 +155,7 @@ try {
     { acao: "exercicio", n: 1 },
     { acao: "atacar", alvo: alvo("Treino 20"), tipo: "invasao", tropas: { infantaria: 10 }, formacao: null },
     { acao: "espionar", alvo: alvo("Treino 30") },
+    { acao: "sabotar", alvo: alvo("Treino 30") },
     { acao: "tregua" },
     { acao: "tutorial", passo: "treinar_tropas" },
     { acao: "pular_tutorial" },

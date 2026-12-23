@@ -4,7 +4,7 @@
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "planicie"
+  "terreno": "floresta"
  },
  "round": {
   "id": "1",
@@ -14,6 +14,7 @@
  },
  "protegidoAte": "2026-12-04T21:20:00.000Z",
  "treguaAte": null,
+ "sabotadaAte": "2026-12-05T11:50:00.000Z",
  "formacaoDefesa": "muralha_de_escudos",
  "elo": 1231.263693206478,
  "tutorial": {
@@ -183,18 +184,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "planicie",
+  "terreno": "floresta",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2821.154516383389,
-   "comida": 6466.829572688006,
-   "pedra": 2041.9760956617931,
-   "ferro": 733.9747387807724
+   "ouro": 3057.1582540105023,
+   "comida": 6619.072927089452,
+   "pedra": 2148.2753082602185,
+   "ferro": 793.0298568910089
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 42.34223489394108,
+  "prestigio": 39.916996927616744,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -204,9 +205,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 15
+   "espioes": 12
   },
-  "turnos": 79,
+  "turnos": 75,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -217,10 +218,10 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 58.102362204724415,
-   "comida": 46.0244094488189,
-   "pedra": 26.5748031496063,
-   "ferro": 14.763779527559056
+   "ouro": 42.38188976377954,
+   "comida": 30.379527559055123,
+   "pedra": 21.25984251968504,
+   "ferro": 11.811023622047244
   },
   "custoConstruir": {
    "ouro": 80,
@@ -244,7 +245,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2702670468182333,
+   "prestigio": -1.197509907828504,
    "muralha": -1,
    "moral": 0
   },
@@ -392,10 +393,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2821,
-   "comida": 6466,
-   "pedra": 2041,
-   "ferro": 733
+   "ouro": 3057,
+   "comida": 6619,
+   "pedra": 2148,
+   "ferro": 793
   },
   "populacao": 540
  }

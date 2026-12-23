@@ -35,6 +35,8 @@ export type Noticia =
       prestigio: number | null;
     }
     | { tipo: "espionagem_sofrida"; espiao: Participante }
+    /** Só para o alvo. Quem sabotou só aparece quando falhou. */
+    | { tipo: "sabotagem_sofrida"; sucesso: boolean; sabotador: Participante | null }
     | { tipo: "entrada"; imperio: Participante }
     | { tipo: "tregua"; imperio: Participante }
   );
@@ -101,6 +103,22 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
         em: e.criado_em.toISOString(),
         tipo: "espionagem_sofrida",
         espiao: p(e.espiao_id),
+      });
+    }
+  }
+
+  if (filtro === null) {
+    const sabotagens = await sql`
+      select id::text as id, criado_em, sucesso, sabotador_id::text as sabotador_id from sabotagens
+      where alvo_id = ${proprio.id} and criado_em <= ${agora}
+      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+    for (const s of sabotagens) {
+      noticias.push({
+        id: `sabotagem-${s.id}`,
+        em: s.criado_em.toISOString(),
+        tipo: "sabotagem_sofrida",
+        sucesso: s.sucesso,
+        sabotador: s.sucesso ? null : p(s.sabotador_id),
       });
     }
   }

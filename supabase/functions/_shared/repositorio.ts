@@ -19,6 +19,8 @@ export interface Imperio {
   protegidoAte: Date;
   /** Fim da trégua atual ou da última (null se nunca teve). */
   treguaAte: Date | null;
+  /** Fim da sabotagem atual ou da última (null se nunca foi sabotado). */
+  sabotadaAte: Date | null;
   formacaoDefesa: string | null;
   elo: number;
   nBatalhas: number;
@@ -104,6 +106,7 @@ async function carregarImperio(
     entradaEm: l.entrada_em,
     protegidoAte: l.protegido_ate,
     treguaAte: l.tregua_ate,
+    sabotadaAte: l.sabotada_ate,
     formacaoDefesa: l.formacao_defesa,
     elo: l.elo,
     nBatalhas: l.n_batalhas,
@@ -173,6 +176,7 @@ export interface DadosCombate {
   nBatalhas?: number;
   protegidoAte?: Date;
   treguaAte?: Date;
+  sabotadaAte?: Date;
   formacaoDefesa?: string | null;
 }
 
@@ -182,6 +186,7 @@ export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCo
   if (d.nBatalhas !== undefined) colunas.n_batalhas = d.nBatalhas;
   if (d.protegidoAte !== undefined) colunas.protegido_ate = d.protegidoAte;
   if (d.treguaAte !== undefined) colunas.tregua_ate = d.treguaAte;
+  if (d.sabotadaAte !== undefined) colunas.sabotada_ate = d.sabotadaAte;
   if (d.formacaoDefesa !== undefined) colunas.formacao_defesa = d.formacaoDefesa;
   if (Object.keys(colunas).length === 0) return;
   await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;

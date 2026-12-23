@@ -71,11 +71,12 @@ export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
 }
 
 /** Ações de combate: têm rotas próprias no serviço (travas e históricos diferentes do lote). */
-export const ACOES_COMBATE = ["atacar", "espionar", "tregua", "formacao_defesa"] as const;
+export const ACOES_COMBATE = ["atacar", "espionar", "sabotar", "tregua", "formacao_defesa"] as const;
 
 export type PedidoCombate =
   | { acao: "atacar"; alvo: string; tipo: TipoAtaque; tropas: Record<string, number>; formacao: string | null }
   | { acao: "espionar"; alvo: string }
+  | { acao: "sabotar"; alvo: string }
   | { acao: "tregua" }
   | { acao: "formacao_defesa"; formacao: string | null };
 
@@ -128,6 +129,8 @@ export function lerPedidoCombate(corpo: unknown): PedidoCombate {
     }
     case "espionar":
       return { acao: "espionar", alvo: idImperio(o, "alvo") };
+    case "sabotar":
+      return { acao: "sabotar", alvo: idImperio(o, "alvo") };
     case "tregua":
       return { acao: "tregua" };
     case "formacao_defesa":

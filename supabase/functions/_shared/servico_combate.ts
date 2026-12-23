@@ -17,6 +17,7 @@ import {
   novaSemente,
   prepararAtaque,
   resolverBatalha,
+  sabotar,
   type SituacaoAtaque,
   type Sql,
 } from "./deps.ts";
@@ -149,6 +150,8 @@ export async function acaoCombate(
         return { ...base, ...await atacar(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
       case "espionar":
         return { ...base, ...await espionarAlvo(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
+      case "sabotar":
+        return { ...base, ...await sabotarAlvo(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
       case "tregua":
         return { ...base, ...await tregua(tx, jogadorId, proprio, corpo, agora, confirmar) };
       case "formacao_defesa":
@@ -315,6 +318,78 @@ async function espionarAlvo(
   return resposta;
 }
 
+/**
+ * Sabotagem: como a espionagem, mas quem está protegido ou em trégua não pode ser sabotado
+ * (é um dano, como o ataque). Confirmada, trava sabotador e alvo em ordem de id, porque o
+ * sucesso grava o fim da sabotagem na linha do alvo.
+ */
+async function sabotarAlvo(
+  tx: Sql,
+  jogadorId: string,
+  proprio: Imperio,
+  pedido: Extract<PedidoCombate, { acao: "sabotar" }>,
+  corpo: unknown,
+  agora: Date,
+  confirmar: boolean,
+) {
+  const config = await configPorId(tx, proprio.configId);
+  const alvoValido = await carregarAlvo(tx, proprio, pedido.alvo, false);
+  if (!alvoValido) {
+    const r = recusa("alvo_invalido", "esse império não está no seu round");
+    if (confirmar) await registrar(tx, proprio, jogadorId, "sabotar", corpo, r, 0, {}, null, agora);
+    return r;
+  }
+  if (confirmar) await travarImperios(tx, [proprio.id, alvoValido.id]);
+  const sab = (await imperioPorId(tx, proprio.id, false))!;
+  const alvo = (await imperioPorId(tx, alvoValido.id, false))!;
+  const bloqueio = protegido(alvo, agora)
+    ? recusa("alvo_protegido", "esse império ainda está sob proteção de iniciante")
+    : emTregua(alvo, agora)
+    ? recusa("alvo_em_tregua", "esse império está em trégua")
+    : null;
+  if (bloqueio) {
+    if (confirmar) await registrar(tx, sab, jogadorId, "sabotar", corpo, bloqueio, 0, {}, null, agora);
+    return bloqueio;
+  }
+  const s = await prepararImperio(tx, config, sab, agora);
+  const d = await prepararImperio(tx, config, alvo, agora);
+  const semente = novaSemente();
+  const r = sabotar(config, s.estado, s.ctx, d.estado, criarSorteio(semente));
+  const antes = { estado: s.estado, relogio: s.relogio };
+  if (!r.ok) {
+    const resposta = recusa(r.motivo, r.mensagem);
+    if (confirmar) await registrar(tx, sab, jogadorId, "sabotar", corpo, resposta, 0, antes, null, agora);
+    return resposta;
+  }
+  // A prévia diz só o custo: o resultado depende do sorteio e do alvo.
+  if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos };
+
+  await salvarEstado(tx, sab.id, r.sabotador, s.relogio.calculadosEm);
+  let sabotadaAte: string | null = null;
+  if (r.relatorio.sucesso) {
+    const fim = new Date(agora.getTime() + r.relatorio.duracaoHoras! * MS_POR_HORA);
+    // não somam: a nova só renova (e nunca encurta uma que dure mais)
+    const novoFim = alvo.sabotadaAte && alvo.sabotadaAte > fim ? alvo.sabotadaAte : fim;
+    await salvarDadosCombate(tx, alvo.id, { sabotadaAte: novoFim });
+    sabotadaAte = novoFim.toISOString();
+  }
+  const resposta = {
+    ok: true as const,
+    turnosGastos: r.turnosGastos,
+    producao: r.producao,
+    relatorio: { ...r.relatorio, sabotadaAte },
+  };
+  const acaoId = await registrar(tx, sab, jogadorId, "sabotar", corpo, resposta, r.turnosGastos, antes, {
+    estado: r.sabotador,
+    relogio: { ...s.relogio, turnos: r.sabotador.turnos },
+  }, agora);
+  await tx`
+    insert into sabotagens (round_id, acao_id, sabotador_id, alvo_id, sucesso, relatorio, semente, criado_em)
+    values (${sab.roundId}, ${acaoId}, ${sab.id}, ${alvo.id}, ${r.relatorio.sucesso},
+            ${tx.json(resposta.relatorio as never)}, ${semente}, ${agora})`;
+  return resposta;
+}
+
 async function tregua(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unknown, agora: Date, confirmar: boolean) {
   const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
   const config = await configPorId(tx, imp.configId);
@@ -434,9 +509,22 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
   };
 }
 
+/** Sabotagem do ponto de vista do alvo (uma linha de `sabotagens` com o sabotador): o nome só aparece na falha. */
+// deno-lint-ignore no-explicit-any
+export function sabotagemSofrida(s: any) {
+  return {
+    id: s.id,
+    em: s.criado_em.toISOString(),
+    sucesso: s.sucesso,
+    sabotadaAte: s.sucesso ? s.relatorio?.sabotadaAte ?? null : null,
+    sabotador: s.sucesso ? null : { id: s.sabotador_id, nome: s.sabotador_nome },
+  };
+}
+
 /**
  * Relatórios recentes: batalhas em que o jogador atacou ou defendeu, as espionagens que
- * fez e as tentativas de espionagem contra ele que falharam (as bem-sucedidas o alvo não vê).
+ * fez e as tentativas de espionagem contra ele que falharam (as bem-sucedidas o alvo não vê),
+ * as sabotagens que fez e as que sofreu (o nome de quem sabotou só aparece quando falhou).
  */
 export async function listarRelatorios(sql: Sql, jogadorId: string, agora: Date) {
   const imp = await imperioDoJogador(sql, jogadorId, false);
@@ -457,6 +545,12 @@ export async function listarRelatorios(sql: Sql, jogadorId: string, agora: Date)
     from espionagens e join imperios i on i.id = e.espiao_id
     where e.alvo_id = ${imp.id} and not e.sucesso and e.criado_em <= ${agora}
     order by e.criado_em desc, e.id desc limit 20`;
+  const sabotagens = await sql`
+    select s.id::text as id, s.criado_em, s.sucesso, s.relatorio, s.sabotador_id = ${imp.id} as feita,
+           a.id::text as alvo_id, a.nome as alvo_nome, b.id::text as sabotador_id, b.nome as sabotador_nome
+    from sabotagens s join imperios a on a.id = s.alvo_id join imperios b on b.id = s.sabotador_id
+    where (s.sabotador_id = ${imp.id} or s.alvo_id = ${imp.id}) and s.criado_em <= ${agora}
+    order by s.criado_em desc, s.id desc limit 20`;
   return {
     batalhas: batalhas.map((b) => {
       const ataque = b.atacante_id === imp.id;
@@ -482,5 +576,13 @@ export async function listarRelatorios(sql: Sql, jogadorId: string, agora: Date)
       em: e.criado_em.toISOString(),
       espiao: { id: e.espiao_id, nome: e.espiao_nome },
     })),
+    sabotagens: sabotagens.filter((s) => s.feita).map((s) => ({
+      id: s.id,
+      em: s.criado_em.toISOString(),
+      alvo: { id: s.alvo_id, nome: s.alvo_nome },
+      sucesso: s.sucesso,
+      relatorio: s.relatorio,
+    })),
+    sabotagensSofridas: sabotagens.filter((s) => !s.feita).map(sabotagemSofrida),
   };
 }
