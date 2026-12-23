@@ -141,6 +141,9 @@ Fase 3 (combate), decididas pelo dono do projeto:
     no config, e não no simulador: cavalaria atacando em planície (×1,2), muralha de escudos no ataque
     (×0,85), fogo grego (destrói 15% do cerco antes da batalha) e ganhos ×0,25 contra quem tem bônus tardio.
 
+18. Mongóis: `efeito_muralha` (0,7) passou de penalidade para bônus no config. No simulador e no combate ele
+    sempre foi vantagem (as muralhas inimigas valem 70% contra eles); só a etiqueta estava errada.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 

@@ -130,6 +130,6 @@
     "macedonia": { "nome": "Macedônia", "bonus": { "ataque_infantaria_lanceiros": 1.20 }, "penalidade": { "custo_construcoes": 1.10 }, "formacao": { "falange": { "infantaria_lanceiros": 1.3, "se_inimigo_cavalaria_acima": 0.30, "senao": 0.85 } } },
     "esparta": { "nome": "Esparta", "bonus": { "moral": 15, "ataque": 1.05, "defesa": 1.05 }, "penalidade": { "capacidade_populacao": 0.90 }, "formacao": { "muralha_hoplita": { "so_defesa": true, "defesa": 1.35, "se_infantaria_lanceiros_ao_menos": 0.70 } } },
     "persia": { "nome": "Pérsia", "bonus": { "espionagem": 1.40, "duracao_sabotagem": 1.50 }, "penalidade": { "defesa": 0.90 }, "formacao": { "imortais": { "perdas_no_ataque": 0.70 } } },
-    "mongois": { "nome": "Mongóis", "bonus": { "cavalaria": 1.20, "turnos_ataque": 2 }, "penalidade": { "efeito_muralha": 0.70, "cerco": 0.80 }, "formacao": { "retirada_fingida": { "cavalaria_se_defensor_nao_espionou_24h": 1.4, "senao": 0.9 } } }
+    "mongois": { "nome": "Mongóis", "bonus": { "cavalaria": 1.20, "turnos_ataque": 2, "efeito_muralha": 0.70 }, "penalidade": { "cerco": 0.80 }, "formacao": { "retirada_fingida": { "cavalaria_se_defensor_nao_espionou_24h": 1.4, "senao": 0.9 } } }
   }
 }

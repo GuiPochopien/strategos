@@ -57,7 +57,8 @@ String descreverEfeitoCivilizacao(String chave, Object? valor, Padroes padroes) 
     'cerco' => '${_pct(v)} de cerco',
     'capacidade_populacao' => '${_pct(v)} de população máxima',
     'duracao_sabotagem' => 'sabotagem dura ${_pctAbs(v)} ${v >= 1 ? 'mais' : 'menos'}',
-    'efeito_muralha' => 'efeito da muralha ${_pct(v)}',
+    // vale contra quem tem esta civilização: as muralhas do inimigo contam menos (ou mais)
+    'efeito_muralha' => 'muralhas inimigas valem ${_pctAbs(v)} ${v < 1 ? 'menos' : 'mais'}',
     'moral' => '${v >= 0 ? '+' : '−'}${numeroCurto(v.abs())} de moral',
     'muralha_nivel_maximo' =>
       'muralha até o nível ${numeroCurto(v)}'

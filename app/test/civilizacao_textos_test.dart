@@ -15,6 +15,7 @@ void main() {
     expect(t('muralha_nivel_maximo', 25), 'muralha até o nível 25 (normal: 20)');
     expect(t('turnos_ataque', 2), 'ataque gasta 2 turnos (normal: 3)');
     expect(t('duracao_sabotagem', 1.5), 'sabotagem dura 50% mais');
+    expect(t('efeito_muralha', 0.7), 'muralhas inimigas valem 30% menos');
     expect(t('producao_inicial', {'fator': 0.9, 'horas': 72}), '−10% de produção nas primeiras 72 h');
   });
 

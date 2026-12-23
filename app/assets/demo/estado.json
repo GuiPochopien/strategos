@@ -4,7 +4,7 @@
   "nome": "Cartago Nova",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "planicie"
+  "terreno": "floresta"
  },
  "round": {
   "id": "1",
@@ -205,18 +205,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "planicie",
+  "terreno": "floresta",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 3632.5984447295727,
-   "comida": 6966.7138969004,
-   "pedra": 2307.724127157857,
-   "ferro": 881.6125340563635
+   "ouro": 3039.940196831791,
+   "comida": 6606.159384205418,
+   "pedra": 2148.2753082602185,
+   "ferro": 793.0298568910089
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 42.10558098973023,
+  "prestigio": 39.19957787850377,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -226,9 +226,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 5
+   "espioes": 12
   },
-  "turnos": 69,
+  "turnos": 75,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -239,8 +239,8 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 45.88188976377954,
-   "comida": 31.07952755905512,
+   "ouro": 42.38188976377954,
+   "comida": 30.379527559055123,
    "pedra": 21.25984251968504,
    "ferro": 11.811023622047244
   },
@@ -266,7 +266,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2631674296919044,
+   "prestigio": -1.1759873363551137,
    "muralha": -1,
    "moral": 0
   },
@@ -419,10 +419,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 3632,
-   "comida": 6966,
-   "pedra": 2307,
-   "ferro": 881
+   "ouro": 3039,
+   "comida": 6606,
+   "pedra": 2148,
+   "ferro": 793
   },
   "populacao": 540
  }

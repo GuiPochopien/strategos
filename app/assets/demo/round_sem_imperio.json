@@ -118,11 +118,11 @@
    "nome": "Mongóis",
    "bonus": {
     "cavalaria": 1.2,
-    "turnos_ataque": 2
+    "turnos_ataque": 2,
+    "efeito_muralha": 0.7
    },
    "penalidade": {
-    "cerco": 0.8,
-    "efeito_muralha": 0.7
+    "cerco": 0.8
    },
    "formacoes": [
     {
