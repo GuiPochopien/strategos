@@ -10,6 +10,7 @@ Jogo de estratégia por turnos, em texto e números, inspirado no antigo Eixo do
   **fonte do visual do app**. Telas Império, Exército, Atacar, Relatório, Ranking, Oponente; pergaminho
   (#F3EEE4), carmim (#8C2F23), ouro velho (#C9A24B), títulos em Cinzel, números em Inter. Tokens em `app/lib/tema.dart`.
 - `LEIA-ME.md`: visão geral do kit, ordem das fases e pontos para observar no alfa.
+- `PUBLICAR.md`: passo a passo da publicação no Supabase (plano gratuito) e do round de teste acelerado.
 
 ## Decisões fixas
 
@@ -29,14 +30,15 @@ game_config.json        fonte única dos números
 simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
                         criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração);
-                        simular_jogadores.ts (jogadores automáticos num round local)
+                        simular_jogadores.ts (jogadores automáticos num round local);
+                        copiar_regras.ts (cópia das regras para o deploy)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
                         combate, espionagem, sabotagem, estratagemas, trégua, ranking,
                         tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
                         /noticias, /ausencia
-  functions/_shared/    deps.ts (único ponto de imports externos), http, servico, servico_combate,
+  functions/_shared/    deps.ts (único ponto de imports externos), regras/ (cópia gerada de pacotes/regras), http, servico, servico_combate,
                         servico_ranking, servico_noticias, servico_tutorial,
                         servico_ausencia, servico_estratagemas, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
@@ -80,6 +82,10 @@ flutter run -d chrome   # sem --dart-define = modo demonstração (assets/demo/,
 # Criar round (admin), a partir da raiz, com a conexão direta do projeto:
 DATABASE_URL=... deno run --allow-net --allow-env --allow-read=game_config.json \
   ferramentas/criar_round.ts --nome "Alfa 1" --alfa --ativar --treino
+# Round de teste acelerado (muda só a cópia do config deste round; versão "0.3-teste"):
+#   ... criar_round.ts --nome "Teste 1" --ativar --treino --turnos-por-hora 30 --dias 3 --protecao-horas 2
+# Depois de mudar pacotes/regras: atualizar a cópia do deploy (o teste copia_regras confere):
+deno run --allow-read --allow-write ferramentas/copiar_regras.ts
 # Impérios de treino (alvos para jogar sozinho) num round que já existe:
 DATABASE_URL=... deno run --allow-net --allow-env ferramentas/criar_treino.ts --round 1
 ```
@@ -221,5 +227,6 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem (feito);
   6. Estratagemas (feito); 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
-- Depois do roteiro: publicar no Supabase (confirmar o import de
-  `pacotes/regras` em `_shared/deps.ts`; senão, copiar para `supabase/functions/_shared/`).
+- Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
+  (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável
+  vem de SUPABASE_ANON_KEY, SUPABASE_PUBLISHABLE_KEYS ou CHAVE_PUBLICAVEL. Ainda não publicado pelo dono.
