@@ -345,6 +345,31 @@ class _RelatoriosTelaState extends State<RelatoriosTela> {
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 8),
+              const TituloSecao('Sabotagens'),
+              if (r.sabotagens.isEmpty) const _Vazio('Você ainda não sabotou ninguém.'),
+              for (final s in r.sabotagens) ...[
+                _ItemRelatorio(
+                  titulo: '${s.relatorio.sucesso ? 'Sucesso' : 'Falha'} · ${s.alvo} · ${haQuanto(s.em, agora)}',
+                  detalhe: descreverSabotagem(s.relatorio),
+                  cor: s.relatorio.sucesso ? Cores.verde : Cores.carmim,
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
+              const TituloSecao('Sabotagens contra você'),
+              if (r.sabotagensSofridas.isEmpty) const _Vazio('Nenhuma.'),
+              for (final s in r.sabotagensSofridas) ...[
+                _ItemRelatorio(
+                  titulo: s.sucesso ? 'Produção sabotada' : 'Sabotadores de ${s.sabotador ?? '?'}',
+                  detalhe: s.sucesso
+                      ? '${s.sabotadaAte == null ? '' : 'até ${dataHora(s.sabotadaAte!)}, '}quem foi não se sabe · '
+                            '${haQuanto(s.em, agora)}'
+                      : 'foram pegos e falharam · ${haQuanto(s.em, agora)}',
+                  cor: s.sucesso ? Cores.carmim : Cores.ouroVelho,
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
               const TituloSecao('Espiões pegos no seu território'),
               if (r.espionagensSofridas.isEmpty) const _Vazio('Nenhum.'),
               for (final e in r.espionagensSofridas) ...[

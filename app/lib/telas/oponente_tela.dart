@@ -11,7 +11,7 @@ import 'folhas_combate.dart';
 import 'noticias_tela.dart';
 
 /// Página do oponente (protótipo "Oponente"): faixa nas cores da civilização dele,
-/// dados públicos, o que seus espiões sabem e os botões Espionar e Atacar.
+/// dados públicos, o que seus espiões sabem e os botões Espionar, Sabotar e Atacar.
 class OponenteTela extends StatefulWidget {
   const OponenteTela({super.key, required this.api, required this.estado, required this.alvo, required this.aoMudar});
 
@@ -53,6 +53,24 @@ class _OponenteTelaState extends State<OponenteTela> {
           ? 'Espionagem bem-sucedida (${r.turnosGastos} turno, a chance era ${percentual(rel.chance)}).'
           : descreverEspionagem(rel);
     });
+  }
+
+  Future<void> _sabotar() async {
+    final c = widget.estado.combate;
+    final r = await confirmarCombate(
+      context,
+      api: widget.api,
+      pedido: Sabotar(widget.alvo.id),
+      titulo: 'Sabotar ${widget.alvo.nome}',
+      explicacao:
+          'Seus espiões tentam cortar ${percentual(c.corteSabotagem)} da produção dele por '
+          '${inteiro(c.duracaoSabotagemHoras.round())} horas. Se falharem, alguns podem ser pegos e ele fica '
+          'sabendo quem tentou. O resultado só aparece depois de confirmar.',
+    );
+    if (r == null || !mounted) return;
+    widget.aoMudar();
+    final rel = r.sabotagem;
+    setState(() => _status = rel == null ? 'Sabotagem feita.' : descreverSabotagem(rel));
   }
 
   Future<void> _atacar() async {
@@ -190,6 +208,18 @@ class _OponenteTelaState extends State<OponenteTela> {
                           child: OutlinedButton(onPressed: _espionar, child: const Text('Espionar')),
                         ),
                         const SizedBox(width: 8),
+                        Expanded(
+                          // sabotar é um dano, como atacar: não vale contra quem está protegido ou em trégua
+                          child: OutlinedButton(
+                            onPressed: a.protegido || a.emTregua ? null : _sabotar,
+                            child: const Text('Sabotar'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
                         Expanded(
                           child: FilledButton(
                             onPressed: impedimento == null ? _atacar : null,

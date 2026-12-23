@@ -67,12 +67,17 @@ class DemoJogoApi implements JogoApi {
     return noticiasDoJson(todos[imperio] as Map<String, dynamic>? ?? const {'noticias': []});
   }
 
-  /// Resposta gravada para o mesmo pedido (a ordem das chaves não importa).
+  /// Resposta gravada para o mesmo pedido (a ordem das chaves não importa). Espionar e sabotar
+  /// valem para qualquer alvo: a prévia delas só mostra o custo, que não depende do alvo.
   Future<Map<String, dynamic>> _previaGravada(Map<String, Object?> pedido) async {
     final gravadas = ((await _ler('previas'))['previas'] as List).cast<Map<String, dynamic>>();
-    final quero = _canonico(pedido);
+    Map<String, Object?> chave(Map p) => {
+      for (final MapEntry(:key, :value) in p.entries)
+        if (!(key == 'alvo' && (p['acao'] == 'espionar' || p['acao'] == 'sabotar'))) '$key': value,
+    };
+    final quero = _canonico(chave(pedido));
     for (final p in gravadas) {
-      if (_canonico(p['pedido']) == quero) return p['resposta'] as Map<String, dynamic>;
+      if (_canonico(chave(p['pedido'] as Map)) == quero) return p['resposta'] as Map<String, dynamic>;
     }
     final exemplos = [for (final p in gravadas) _descrever(p['pedido'] as Map)];
     throw ErroJogo('demo', 'Modo demonstração: só há prévias de exemplo para ${exemplos.join('; ')}.');

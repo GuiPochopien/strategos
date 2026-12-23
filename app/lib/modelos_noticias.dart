@@ -44,6 +44,12 @@ sealed class Noticia {
         prestigio: (j['prestigio'] as num?)?.toDouble(),
       ),
       'espionagem_sofrida' => NoticiaEspionagemSofrida(id: id, em: em, espiao: c('espiao')),
+      'sabotagem_sofrida' => NoticiaSabotagemSofrida(
+        id: id,
+        em: em,
+        sucesso: j['sucesso'] as bool,
+        sabotador: j['sabotador'] == null ? null : c('sabotador'),
+      ),
       'entrada' => NoticiaEntrada(id: id, em: em, imperio: c('imperio')),
       'tregua' => NoticiaTregua(id: id, em: em, imperio: c('imperio')),
       _ => null,
@@ -88,6 +94,14 @@ class NoticiaEspionagemSofrida extends Noticia {
   const NoticiaEspionagemSofrida({required super.id, required super.em, required this.espiao});
 
   final Citado espiao;
+}
+
+/// Só o próprio império vê. Quem sabotou só aparece quando falhou.
+class NoticiaSabotagemSofrida extends Noticia {
+  const NoticiaSabotagemSofrida({required super.id, required super.em, required this.sucesso, this.sabotador});
+
+  final bool sucesso;
+  final Citado? sabotador;
 }
 
 class NoticiaEntrada extends Noticia {

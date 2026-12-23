@@ -30,7 +30,7 @@ simulador/              Python, só referência (não muda)
 ferramentas/            gerar_referencia.py (valores do simulador para os testes); criar_round.ts e
                         criar_treino.ts (admin); gerar_demo.ts (dados do modo demonstração)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
-                        combate, espionagem, trégua, ranking, tutorial
+                        combate, espionagem, sabotagem, trégua, ranking, tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
                         /noticias, /ausencia
@@ -42,7 +42,7 @@ app/                    Flutter (web + Android): lib/api (interfaces, Supabase, 
 ```
 
 Modelo de dados aprovado: `config_regras`, `rounds`, `jogadores`, `imperios`, `imperio_construcoes`,
-`imperio_tropas`, `acoes` (histórico com estado antes/depois), `imperio_tutorial` (recompensas recebidas), `batalhas` (com a semente do sorteio e os
+`imperio_tropas`, `acoes` (histórico com estado antes/depois), `imperio_tutorial` (recompensas recebidas), `sabotagens` (com o relatório e a semente), `batalhas` (com a semente do sorteio e os
 estados do defensor), `espionagens` (com o relatório e a semente). Impérios de treino: `treino = true`, sem dono.
 Ações mutantes rodam numa transação Postgres com `SELECT … FOR UPDATE` na linha do império; ataques
 travam atacante e defensor em ordem de id. Turnos inteiros; recursos e população fracionários
@@ -86,7 +86,7 @@ outro campo é ignorado (mas o pedido fica no histórico como chegou). Ler o est
 turnos pelo relógio só são gravados quando uma ação é confirmada.
 
 Combate (servico_combate.ts): o app manda {acao: "atacar", alvo, tipo, tropas, formacao}, {acao: "espionar",
-alvo}, {acao: "tregua"} ou {acao: "formacao_defesa", formacao} pelas mesmas rotas /previa e /acao. O ataque
+alvo}, {acao: "sabotar", alvo}, {acao: "tregua"} ou {acao: "formacao_defesa", formacao} pelas mesmas rotas /previa e /acao. O ataque
 trava atacante e defensor em ordem de id; a semente é sorteada no servidor. A prévia nunca mostra nada novo
 do alvo (a força estimada do próprio ataque usa só o relatório que o atacante já tem). /alvos mostra só o público (nome, civilização, províncias, prestígio) mais a espionagem válida.
 
@@ -192,8 +192,16 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   última ação deixou), ataques e espionagens fracassadas sofridos, fim da proteção ou da trégua. App: folha
   "Enquanto você esteve fora" ao abrir o jogo, só se houver novidade (turnos ganhos sozinhos não contam), com
   atalho para os relatórios; aparece uma vez por abertura do app.
+- Feito: Sabotagem (não existe no simulador; escolhas do dono): chance como a da espionagem com
+  `espionagem.sabotagem.peso_defensor`; a falha perde espiões como na espionagem e o alvo vê o nome de quem tentou; o
+  sucesso corta `corte_producao` da produção do alvo por `duracao_horas` (× `duracao_sabotagem` da Pérsia) e o alvo
+  não sabe quem foi; sabotagens não somam (uma nova só renova, nunca encurta). Regras: sabotagem.ts e
+  `Contexto.sabotado` em `fatorProducao`. Servidor: `imperios.sabotada_ate`, tabela `sabotagens`; quem está protegido
+  ou em trégua não pode ser sabotado (escolha do código, como no ataque); trava sabotador e alvo em ordem de id.
+  App: botão Sabotar na página do oponente, aviso "Produção sabotada" no Império, seções nos relatórios, notícias
+  (só para o alvo) e ausência. No modo demonstração, as prévias de espionar e sabotar valem para qualquer alvo.
 - Roteiro até o teste definitivo (sem publicação e sem outros jogadores): 1. Ranking (feito); 2. Notícias e
-  histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem;
+  histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem (feito);
   6. Estratagemas; 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
 - Depois do roteiro: publicar no Supabase (confirmar o import de

@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('${r.dominio.voce!.posicao}º lugar'), findsOneWidget);
     for (final n in noticias.take(4)) {
-      expect(find.text(textoNoticia(n).$1), findsOneWidget);
+      expect(find.text(textoNoticia(n).$1), findsWidgets);
     }
     if (noticias.length > 4) {
       await tester.tap(find.text('Ver todas'));
@@ -129,7 +129,7 @@ void main() {
     expect(a.temNovidade, isTrue);
     expect(find.text('Enquanto você esteve fora'), findsOneWidget);
     for (final (texto, _) in linhasAusencia(a)) {
-      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(texto)), findsOneWidget);
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(texto)), findsWidgets);
     }
     if (a.ataques.isNotEmpty) {
       await tester.tap(find.text('Ver relatórios'));

@@ -43,6 +43,9 @@ class InfoCombate {
   const InfoCombate({
     required this.turnosAtaque,
     required this.turnosEspionar,
+    this.turnosSabotar = 0,
+    this.corteSabotagem = 0,
+    this.duracaoSabotagemHoras = 0,
     required this.comidaMarchaPorSoldado,
     required this.formacoesAtaque,
     required this.formacoesDefesa,
@@ -52,6 +55,13 @@ class InfoCombate {
 
   final int turnosAtaque;
   final int turnosEspionar;
+  final int turnosSabotar;
+
+  /// Fração da produção que a sabotagem corta no alvo (0,2 = −20%).
+  final double corteSabotagem;
+
+  /// Horas que uma sabotagem deste império dura (a Pérsia sabota por mais tempo).
+  final double duracaoSabotagemHoras;
   final double comidaMarchaPorSoldado;
   final List<Formacao> formacoesAtaque;
   final List<Formacao> formacoesDefesa;
@@ -61,10 +71,14 @@ class InfoCombate {
   factory InfoCombate.fromJson(Map<String, dynamic> j) {
     final formacoes = j['formacoes'] as Map<String, dynamic>;
     final tregua = j['tregua'] as Map<String, dynamic>;
+    final sabotagem = j['sabotagem'] as Map<String, dynamic>? ?? const {};
     List<Formacao> lista(Object? v) => [for (final f in v as List) Formacao.fromJson(f as Map<String, dynamic>)];
     return InfoCombate(
       turnosAtaque: _i(j['turnosAtaque']),
       turnosEspionar: _i(j['turnosEspionar']),
+      turnosSabotar: _i(sabotagem['turnos']),
+      corteSabotagem: _d(sabotagem['corteProducao']),
+      duracaoSabotagemHoras: _d(sabotagem['duracaoHoras']),
       comidaMarchaPorSoldado: _d(j['comidaMarchaPorSoldado']),
       formacoesAtaque: lista(formacoes['ataque']),
       formacoesDefesa: lista(formacoes['defesa']),
@@ -362,18 +376,98 @@ class EspionagemSofrida {
   );
 }
 
+class RelatorioSabotagem {
+  const RelatorioSabotagem({
+    required this.sucesso,
+    required this.chance,
+    required this.corteProducao,
+    required this.sabotadaAte,
+    required this.espioesPerdidos,
+  });
+
+  final bool sucesso;
+  final double chance;
+
+  /// Só no sucesso.
+  final double? corteProducao;
+
+  /// Só no sucesso: até quando a produção do alvo fica cortada.
+  final DateTime? sabotadaAte;
+
+  /// Só na falha.
+  final int espioesPerdidos;
+
+  factory RelatorioSabotagem.fromJson(Map<String, dynamic> j) => RelatorioSabotagem(
+    sucesso: j['sucesso'] as bool,
+    chance: _d(j['chance']),
+    corteProducao: (j['corteProducao'] as num?)?.toDouble(),
+    sabotadaAte: _data(j['sabotadaAte']),
+    espioesPerdidos: _i(j['espioesPerdidos']),
+  );
+}
+
+class SabotagemFeita {
+  const SabotagemFeita({required this.id, required this.em, required this.alvo, required this.relatorio});
+
+  final String id;
+  final DateTime em;
+  final String alvo;
+  final RelatorioSabotagem relatorio;
+
+  factory SabotagemFeita.fromJson(Map<String, dynamic> j) => SabotagemFeita(
+    id: j['id'] as String,
+    em: DateTime.parse(j['em'] as String),
+    alvo: (j['alvo'] as Map<String, dynamic>)['nome'] as String,
+    relatorio: RelatorioSabotagem.fromJson(j['relatorio'] as Map<String, dynamic>),
+  );
+}
+
+/// Sabotagem contra o jogador: quem sabotou só aparece quando falhou.
+class SabotagemSofrida {
+  const SabotagemSofrida({required this.id, required this.em, required this.sucesso, this.sabotadaAte, this.sabotador});
+
+  final String id;
+  final DateTime em;
+  final bool sucesso;
+  final DateTime? sabotadaAte;
+  final String? sabotador;
+
+  factory SabotagemSofrida.fromJson(Map<String, dynamic> j) => SabotagemSofrida(
+    id: j['id'] as String,
+    em: DateTime.parse(j['em'] as String),
+    sucesso: j['sucesso'] as bool,
+    sabotadaAte: _data(j['sabotadaAte']),
+    sabotador: (j['sabotador'] as Map<String, dynamic>?)?['nome'] as String?,
+  );
+}
+
 class Relatorios {
-  const Relatorios({required this.batalhas, required this.espionagens, required this.espionagensSofridas});
+  const Relatorios({
+    required this.batalhas,
+    required this.espionagens,
+    required this.espionagensSofridas,
+    this.sabotagens = const [],
+    this.sabotagensSofridas = const [],
+  });
 
   final List<Batalha> batalhas;
   final List<EspionagemFeita> espionagens;
   final List<EspionagemSofrida> espionagensSofridas;
+  final List<SabotagemFeita> sabotagens;
+  final List<SabotagemSofrida> sabotagensSofridas;
 
   factory Relatorios.fromJson(Map<String, dynamic> j) => Relatorios(
     batalhas: [for (final b in j['batalhas'] as List) Batalha.fromJson(b as Map<String, dynamic>)],
     espionagens: [for (final e in j['espionagens'] as List) EspionagemFeita.fromJson(e as Map<String, dynamic>)],
     espionagensSofridas: [
       for (final e in j['espionagensSofridas'] as List) EspionagemSofrida.fromJson(e as Map<String, dynamic>),
+    ],
+    sabotagens: [
+      for (final s in j['sabotagens'] as List? ?? const []) SabotagemFeita.fromJson(s as Map<String, dynamic>),
+    ],
+    sabotagensSofridas: [
+      for (final s in j['sabotagensSofridas'] as List? ?? const [])
+        SabotagemSofrida.fromJson(s as Map<String, dynamic>),
     ],
   );
 }
@@ -417,6 +511,15 @@ class Espionar extends PedidoCombate {
   Map<String, Object?> toJson() => {'acao': 'espionar', 'alvo': alvo};
 }
 
+class Sabotar extends PedidoCombate {
+  const Sabotar(this.alvo);
+
+  final String alvo;
+
+  @override
+  Map<String, Object?> toJson() => {'acao': 'sabotar', 'alvo': alvo};
+}
+
 class IniciarTregua extends PedidoCombate {
   const IniciarTregua();
 
@@ -449,7 +552,11 @@ sealed class ResultadoCombate {
             _ => null,
           },
           espionagem: switch (j['relatorio']) {
-            final Map<String, dynamic> r when r.containsKey('chance') => RelatorioEspionagem.fromJson(r),
+            final Map<String, dynamic> r when r.containsKey('composicao') => RelatorioEspionagem.fromJson(r),
+            _ => null,
+          },
+          sabotagem: switch (j['relatorio']) {
+            final Map<String, dynamic> r when r.containsKey('corteProducao') => RelatorioSabotagem.fromJson(r),
             _ => null,
           },
           treguaAte: _data(j['treguaAte']),
@@ -467,6 +574,7 @@ class CombateAceito extends ResultadoCombate {
     this.forcaAtaqueEstimada,
     this.batalha,
     this.espionagem,
+    this.sabotagem,
     this.treguaAte,
     this.duracaoTreguaHoras,
   });
@@ -489,6 +597,9 @@ class CombateAceito extends ResultadoCombate {
 
   /// Só na espionagem confirmada.
   final RelatorioEspionagem? espionagem;
+
+  /// Só na sabotagem confirmada.
+  final RelatorioSabotagem? sabotagem;
 
   /// Só na trégua.
   final DateTime? treguaAte;

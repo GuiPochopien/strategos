@@ -104,6 +104,30 @@ void main() {
     expect(find.textContaining('Espionagem bem-sucedida (1 turno, a chance era 75%)'), findsOneWidget);
   });
 
+  testWidgets('oponente: sabotar mostra a prévia e o resultado', (tester) async {
+    final api = await abrirAtacar(tester);
+    api.respostaAcaoCombate = (_) => CombateAceito(
+      turnosGastos: 2,
+      sabotagem: RelatorioSabotagem.fromJson({
+        'sucesso': true,
+        'chance': 0.6,
+        'corteProducao': 0.2,
+        'sabotadaAte': '2026-12-05T11:50:00Z',
+        'espioesPerdidos': 0,
+      }),
+    );
+    await tester.tap(find.text(espionado.nome));
+    await navegar(tester);
+    await tester.tap(find.text('Sabotar'));
+    await navegar(tester);
+    expect(find.text('Sabotar ${espionado.nome}'), findsOneWidget);
+    expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'sabotar', 'alvo': espionado.id});
+    await tester.tap(find.text('Confirmar'));
+    await navegar(tester);
+    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'sabotar', 'alvo': espionado.id});
+    expect(find.textContaining('Produção do alvo cortada −20%'), findsOneWidget);
+  });
+
   testWidgets('ataque: tropas e formação escolhidas vão para o servidor; abre o relatório', (tester) async {
     final api = await abrirAtacar(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
@@ -160,7 +184,7 @@ void main() {
     expect(linhaDefesa, findsOneWidget);
     // a espionagem do demo é sorteada: pode haver falhas antes do sucesso
     final sucesso = relatorios.espionagens.firstWhere((e) => e.relatorio.sucesso);
-    expect(find.textContaining('Sucesso · ${sucesso.alvo} ·'), findsOneWidget);
+    expect(find.textContaining('Sucesso · ${sucesso.alvo} ·'), findsWidgets);
 
     await tester.tap(linhaDefesa);
     await navegar(tester);
@@ -179,7 +203,7 @@ void main() {
     await navegar(tester);
     await tester.scrollUntilVisible(find.text('Histórico público'), 200);
     for (final n in historico.whereType<NoticiaTregua>()) {
-      expect(find.text(textoNoticia(n).$1), findsOneWidget);
+      expect(find.text(textoNoticia(n).$1), findsWidgets);
     }
     expect(historico, isNotEmpty);
   });

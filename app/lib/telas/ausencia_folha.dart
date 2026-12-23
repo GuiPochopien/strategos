@@ -42,10 +42,22 @@ List<(String, Tom)> linhasAusencia(Ausencia a) {
   for (final e in a.espioes) {
     espioes[e] = (espioes[e] ?? 0) + 1;
   }
+  final sabotadores = <String, int>{};
+  for (final s in a.sabotagens) {
+    if (s.sabotador case final nome?) sabotadores[nome] = (sabotadores[nome] ?? 0) + 1;
+  }
   return [
     for (final at in a.ataques) (_ataque(at), at.venceu ? Tom.bom : Tom.ruim),
     for (final MapEntry(:key, :value) in espioes.entries)
       ('Espiões de $key falharam ao espionar você${value > 1 ? ' ($value vezes)' : ''}.', Tom.neutro),
+    for (final s in a.sabotagens.where((s) => s.sucesso))
+      (
+        'Sua produção foi sabotada${s.sabotadaAte == null ? '' : ' até ${dataHora(s.sabotadaAte!)}'}, '
+            'e não se sabe por quem.',
+        Tom.ruim,
+      ),
+    for (final MapEntry(:key, :value) in sabotadores.entries)
+      ('Sabotadores de $key foram pegos no seu território${value > 1 ? ' ($value vezes)' : ''}.', Tom.neutro),
     if (a.protecaoAcabou) ('Sua proteção de iniciante acabou: agora podem atacar você.', Tom.ruim),
     if (a.treguaAcabou) ('Sua trégua acabou.', Tom.neutro),
     if (a.turnosPerdidos > 0)

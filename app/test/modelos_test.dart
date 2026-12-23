@@ -132,6 +132,33 @@ void main() {
     expect(const PularTutorial().toJson(), {'acao': 'pular_tutorial'});
   });
 
+  test('sabotagem: resposta, relatórios, notícias e estado', () {
+    final r = ResultadoCombate.fromJson({
+      'ok': true,
+      'turnosGastos': 2,
+      'relatorio': {'sucesso': false, 'chance': 0.3, 'duracaoHoras': null, 'corteProducao': null, 'espioesPerdidos': 4},
+    });
+    // a sabotagem que falhou não traz corteProducao; a espionagem traz composicao
+    expect((r as CombateAceito).espionagem, isNull);
+    final aceito = ResultadoCombate.fromJson({
+      'ok': true,
+      'relatorio': {'sucesso': true, 'chance': 0.6, 'corteProducao': 0.2, 'sabotadaAte': '2026-12-05T11:50:00Z'},
+    }) as CombateAceito;
+    expect(aceito.sabotagem!.corteProducao, 0.2);
+    expect(aceito.espionagem, isNull);
+
+    final rel = Relatorios.fromJson(respostaDemo('relatorios'));
+    expect(rel.sabotagens, isNotEmpty);
+    expect(rel.sabotagensSofridas.where((s) => s.sucesso).every((s) => s.sabotador == null), isTrue);
+    expect(rel.sabotagensSofridas.where((s) => !s.sucesso).every((s) => s.sabotador != null), isTrue);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    expect(e.combate.turnosSabotar, greaterThan(0));
+    expect(
+      textoNoticia(NoticiaSabotagemSofrida(id: '1', em: DateTime(2026), sucesso: true)).$1,
+      'Sua produção foi sabotada, e não se sabe por quem.',
+    );
+  });
+
   test('ausência: novidades e textos', () {
     final a = Ausencia.fromJson(respostaDemo('ausencia'));
     expect(a.horas, greaterThan(0));
@@ -191,6 +218,7 @@ void main() {
       },
     );
     expect(const Espionar('3').toJson(), {'acao': 'espionar', 'alvo': '3'});
+    expect(const Sabotar('3').toJson(), {'acao': 'sabotar', 'alvo': '3'});
     expect(const IniciarTregua().toJson(), {'acao': 'tregua'});
     expect(const MudarFormacaoDefesa('emboscada').toJson(), {'acao': 'formacao_defesa', 'formacao': 'emboscada'});
     expect(

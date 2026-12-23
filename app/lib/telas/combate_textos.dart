@@ -53,6 +53,16 @@ String descreverEspionagem(RelatorioEspionagem r) {
       'Formação: ${nomeFormacao(r.formacaoDefesa)}.';
 }
 
+String descreverSabotagem(RelatorioSabotagem r) {
+  if (!r.sucesso) {
+    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${inteiro(r.espioesPerdidos)}.' : '';
+    return 'A sabotagem falhou e o alvo ficou sabendo (a chance era ${percentual(r.chance)}).$perdidos';
+  }
+  final corte = r.corteProducao == null ? '' : ' −${percentual(r.corteProducao!)}';
+  final ate = r.sabotadaAte == null ? '' : ' até ${dataHora(r.sabotadaAte!)}';
+  return 'Produção do alvo cortada$corte$ate (a chance era ${percentual(r.chance)}).';
+}
+
 /// "agora", "há 25 min", "há 3 h", ou a data.
 String haQuanto(DateTime em, DateTime agora) {
   final d = agora.difference(em);

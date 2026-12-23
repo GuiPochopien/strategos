@@ -1,6 +1,8 @@
 /// Relatório de ausência (rota `/ausencia`): o que aconteceu desde a última ação do jogador.
 library;
 
+import 'modelos_combate.dart';
+
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -60,6 +62,7 @@ class Ausencia {
     required this.desgaste,
     required this.ataques,
     required this.espioes,
+    this.sabotagens = const [],
     required this.protecaoAcabou,
     required this.treguaAcabou,
   });
@@ -90,6 +93,9 @@ class Ausencia {
 
   /// Nome de quem espionou sem sucesso, um por tentativa.
   final List<String> espioes;
+
+  /// Sabotagens sofridas (o nome de quem sabotou só nas que falharam).
+  final List<SabotagemSofrida> sabotagens;
   final bool protecaoAcabou;
   final bool treguaAcabou;
 
@@ -97,6 +103,7 @@ class Ausencia {
   bool get temNovidade =>
       ataques.isNotEmpty ||
       espioes.isNotEmpty ||
+      sabotagens.isNotEmpty ||
       turnosPerdidos > 0 ||
       diasDesgaste > 0 ||
       protecaoAcabou ||
@@ -117,6 +124,10 @@ class Ausencia {
       espioes: [
         for (final e in j['espionagensSofridas'] as List? ?? const [])
           ((e as Map<String, dynamic>)['espiao'] as Map<String, dynamic>)['nome'] as String,
+      ],
+      sabotagens: [
+        for (final s in j['sabotagensSofridas'] as List? ?? const [])
+          SabotagemSofrida.fromJson(s as Map<String, dynamic>),
       ],
       protecaoAcabou: j['protecaoAcabou'] as bool? ?? false,
       treguaAcabou: j['treguaAcabou'] as bool? ?? false,

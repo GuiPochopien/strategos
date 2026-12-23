@@ -108,6 +108,7 @@ class EstadoImperio {
     required this.desgaste,
     required this.militar,
     required this.treguaAte,
+    this.sabotadaAte,
     required this.formacaoDefesa,
     required this.elo,
     required this.combate,
@@ -159,6 +160,9 @@ class EstadoImperio {
   /// Fim da trégua, se há uma ativa.
   final DateTime? treguaAte;
 
+  /// Até quando a produção está cortada por sabotagem (null se não está).
+  final DateTime? sabotadaAte;
+
   /// Formação com que o império se defende; null = nenhuma.
   final String? formacaoDefesa;
 
@@ -209,6 +213,10 @@ class EstadoImperio {
       desgaste: ProximoDesgaste.fromJson(derivados['desgaste'] as Map<String, dynamic>),
       militar: Militar.fromJson(derivados['militar'] as Map<String, dynamic>),
       treguaAte: switch (j['treguaAte']) {
+        final String t => DateTime.parse(t),
+        _ => null,
+      },
+      sabotadaAte: switch (j['sabotadaAte']) {
         final String t => DateTime.parse(t),
         _ => null,
       },

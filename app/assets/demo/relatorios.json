@@ -20,7 +20,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.23550329735898096,
+    "razao": 0.2822433528636149,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -31,7 +31,7 @@
     },
     "perdas": {
      "atacante": {
-      "infantaria": 6
+      "infantaria": 5
      },
      "defensor": {
       "arqueiros": 0,
@@ -46,8 +46,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 98.8454340083742,
-    "forcaDefesa": 419.71995771126177,
+    "forcaAtaque": 107.60590365013208,
+    "forcaDefesa": 381.25221571517113,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": "muralha_de_escudos"
@@ -73,11 +73,11 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.1486996927616744,
+    "razao": 1.2221309299582128,
     "ganhos": {
-     "ouro": 275.68792626280185,
+     "ouro": 293.31142318997104,
      "fator": 1,
-     "comida": 206.7659446971014,
+     "comida": 219.98356739247828,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -101,11 +101,11 @@
      "infantaria": 40
     },
     "prestigio": {
-     "atacante": 11.486996927616744,
+     "atacante": 12.221309299582128,
      "defensor": 0
     },
-    "forcaAtaque": 282.7536489424603,
-    "forcaDefesa": 246.1510616953951,
+    "forcaAtaque": 283.66201016231514,
+    "forcaDefesa": 232.10443595598562,
     "atacanteVenceu": true,
     "formacaoAtaque": "cunha",
     "formacaoDefesa": "muralha_de_escudos"
@@ -134,13 +134,13 @@
     "margemErro": 0.17636480411046881,
     "formacaoDefesa": "muralha_de_escudos",
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 392.3076903201952
+    "forcaDefesaEstimada": 397.25018536415575
    }
   }
  ],
  "espionagensSofridas": [
   {
-   "id": "4",
+   "id": "2",
    "em": "2026-12-04T22:30:00.000Z",
    "espiao": {
     "id": "8",
@@ -150,60 +150,33 @@
  ],
  "sabotagens": [
   {
-   "id": "2",
-   "em": "2026-12-04T21:20:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": true,
-   "relatorio": {
-    "chance": 0.625,
-    "sucesso": true,
-    "sabotadaAte": "2026-12-05T09:20:00.000Z",
-    "duracaoHoras": 12,
-    "corteProducao": 0.2,
-    "espioesPerdidos": 0
-   }
-  },
-  {
    "id": "1",
    "em": "2026-12-04T21:20:00.000Z",
    "alvo": {
     "id": "2",
     "nome": "Treino 20"
    },
-   "sucesso": false,
+   "sucesso": true,
    "relatorio": {
     "chance": 0.6756756756756757,
-    "sucesso": false,
-    "sabotadaAte": null,
-    "duracaoHoras": null,
-    "corteProducao": null,
-    "espioesPerdidos": 3
+    "sucesso": true,
+    "sabotadaAte": "2026-12-05T09:20:00.000Z",
+    "duracaoHoras": 12,
+    "corteProducao": 0.2,
+    "espioesPerdidos": 0
    }
   }
  ],
  "sabotagensSofridas": [
   {
-   "id": "5",
+   "id": "3",
    "em": "2026-12-04T23:50:00.000Z",
    "sucesso": true,
    "sabotadaAte": "2026-12-05T11:50:00.000Z",
    "sabotador": null
   },
   {
-   "id": "4",
-   "em": "2026-12-04T23:50:00.000Z",
-   "sucesso": false,
-   "sabotadaAte": null,
-   "sabotador": {
-    "id": "8",
-    "nome": "Roma Aureliana"
-   }
-  },
-  {
-   "id": "3",
+   "id": "2",
    "em": "2026-12-04T23:50:00.000Z",
    "sucesso": false,
    "sabotadaAte": null,

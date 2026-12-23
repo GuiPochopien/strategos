@@ -188,14 +188,14 @@
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 3057.1582540105023,
-   "comida": 6619.072927089452,
-   "pedra": 2148.2753082602185,
-   "ferro": 793.0298568910089
+   "ouro": 2896.177026528223,
+   "comida": 6528.041730887183,
+   "pedra": 2095.1257019610057,
+   "ferro": 763.5022978358907
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 39.916996927616744,
+  "prestigio": 40.651309299582124,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -205,9 +205,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 12
+   "espioes": 15
   },
-  "turnos": 75,
+  "turnos": 77,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -218,8 +218,8 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 42.38188976377954,
-   "comida": 30.379527559055123,
+   "ouro": 40.88188976377954,
+   "comida": 30.07952755905512,
    "pedra": 21.25984251968504,
    "ferro": 11.811023622047244
   },
@@ -245,7 +245,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.197509907828504,
+   "prestigio": -1.2195392789874617,
    "muralha": -1,
    "moral": 0
   },
@@ -321,6 +321,11 @@
   "combate": {
    "turnosAtaque": 3,
    "turnosEspionar": 1,
+   "sabotagem": {
+    "turnos": 2,
+    "corteProducao": 0.2,
+    "duracaoHoras": 12
+   },
    "comidaMarchaPorSoldado": 0.2,
    "formacoes": {
     "ataque": [
@@ -393,10 +398,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 3057,
-   "comida": 6619,
-   "pedra": 2148,
-   "ferro": 793
+   "ouro": 2896,
+   "comida": 6528,
+   "pedra": 2095,
+   "ferro": 763
   },
   "populacao": 540
  }

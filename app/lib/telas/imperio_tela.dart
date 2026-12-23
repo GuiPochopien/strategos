@@ -4,6 +4,7 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'combate_textos.dart';
 import 'componentes.dart';
 import 'jogo_tela.dart';
 import 'noticias_tela.dart';
@@ -91,6 +92,15 @@ class ImperioPainel extends StatelessWidget {
           if (e.desgaste.algumEfeito) ...[
             const SizedBox(height: 16),
             Aviso(titulo: 'Desgaste', texto: _textoDesgaste(e)),
+          ],
+          if (e.sabotadaAte case final ate?) ...[
+            const SizedBox(height: 16),
+            Aviso(
+              titulo: 'Produção sabotada',
+              texto:
+                  'Sabotadores inimigos cortaram ${percentual(e.combate.corteSabotagem)} da sua produção '
+                  'até ${dataHora(ate)}. Mais espiões dificultam novas sabotagens.',
+            ),
           ],
           if (protegido) ...[
             const SizedBox(height: 16),

@@ -17,6 +17,7 @@ import {
   custoTregua,
   custoTreino,
   diaDoRound,
+  duracaoSabotagem,
   type EstadoImperio,
   executarLote,
   exerciciosRestantes,
@@ -186,6 +187,11 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       combate: {
         turnosAtaque: turnosAtaque(config, estado.civilizacao),
         turnosEspionar: config.acoesTurnos.espionar,
+        sabotagem: {
+          turnos: config.acoesTurnos.sabotar,
+          corteProducao: config.espionagem.sabotagem.corteProducao,
+          duracaoHoras: duracaoSabotagem(config, estado),
+        },
         comidaMarchaPorSoldado: config.combate.comidaMarchaPorSoldado,
         /** Formações que a civilização pode usar, com os efeitos do config para exibir. */
         formacoes: {

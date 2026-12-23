@@ -22,6 +22,11 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
 (String, Tom) textoNoticia(Noticia n) => switch (n) {
   NoticiaBatalha() => _textoBatalha(n),
   NoticiaEspionagemSofrida(:final espiao) => ('Espiões de ${espiao.nome} falharam ao espionar você.', .neutro),
+  NoticiaSabotagemSofrida(sucesso: true) => ('Sua produção foi sabotada, e não se sabe por quem.', .ruim),
+  NoticiaSabotagemSofrida(:final sabotador) => (
+    'Sabotadores${sabotador == null ? '' : ' de ${sabotador.nome}'} foram pegos no seu território.',
+    .neutro,
+  ),
   NoticiaEntrada(:final imperio) => ('${imperio.nome} (${imperio.civilizacaoNome}) entrou no round.', .neutro),
   NoticiaTregua(:final imperio) => ('${imperio.nome} pediu trégua.', .neutro),
 };
