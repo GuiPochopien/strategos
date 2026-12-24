@@ -7,6 +7,7 @@ import {
   type Config,
   type EstadoImperio,
   type EstratagemasAtivos,
+  type Recursos,
   type RelogioTurnos,
   type Sql,
 } from "./deps.ts";
@@ -38,6 +39,46 @@ export interface Imperio {
   estado: EstadoImperio;
   /** Turnos como estão gravados (antes de somar o tempo desde o último cálculo). */
   relogio: RelogioTurnos;
+  /** Marchas de volta ainda não entregues (as que já chegaram são somadas pelo relógio em `aplicarMarchas`). */
+  marchas: Marcha[];
+}
+
+/** Tropas e saque voltando de um ataque. */
+export interface Marcha {
+  id: string;
+  batalhaId: string;
+  tropas: Record<string, number>;
+  saque: Recursos;
+  voltaEm: Date;
+}
+
+/**
+ * Soma ao estado as marchas que já chegaram em `agora` e põe as outras em `tropasFora`. Não grava nada:
+ * `salvarEstado` marca as `entregues` junto com o estado que já as contém.
+ */
+export function aplicarMarchas(
+  estado: EstadoImperio,
+  marchas: Marcha[],
+  agora: Date,
+): { estado: EstadoImperio; entregues: string[]; aCaminho: Marcha[] } {
+  const e = { ...estado, recursos: { ...estado.recursos }, tropas: { ...estado.tropas } };
+  const fora: Record<string, number> = {};
+  const entregues: string[] = [];
+  const aCaminho: Marcha[] = [];
+  for (const m of marchas) {
+    const chegou = m.voltaEm <= agora;
+    if (chegou) {
+      entregues.push(m.id);
+      for (const rec of Object.keys(e.recursos) as (keyof Recursos)[]) e.recursos[rec] += m.saque[rec] ?? 0;
+    } else {
+      aCaminho.push(m);
+    }
+    for (const [tipo, n] of Object.entries(m.tropas)) {
+      if (chegou) e.tropas[tipo] = (e.tropas[tipo] ?? 0) + n;
+      else fora[tipo] = (fora[tipo] ?? 0) + n;
+    }
+  }
+  return { estado: { ...e, tropasFora: fora }, entregues, aCaminho };
 }
 
 const cacheConfig = new Map<string, Config>();
@@ -103,6 +144,15 @@ async function carregarImperio(
   for (const t of await sql`select tipo, quantidade from imperio_tropas where imperio_id = ${l.id}`) {
     tropas[t.tipo] = t.quantidade;
   }
+  const marchas: Marcha[] = (await sql`
+    select id::text as id, batalha_id::text as batalha_id, tropas, saque, volta_em from marchas
+    where imperio_id = ${l.id} and not entregue order by volta_em, id`).map((m) => ({
+    id: m.id,
+    batalhaId: m.batalha_id,
+    tropas: m.tropas,
+    saque: m.saque,
+    voltaEm: m.volta_em,
+  }));
 
   return {
     id: l.id,
@@ -129,6 +179,7 @@ async function carregarImperio(
     elo: l.elo,
     nBatalhas: l.n_batalhas,
     relogio: { turnos: l.turnos, calculadosEm: l.turnos_calculados_em.getTime() },
+    marchas,
     estado: {
       civilizacao: l.civilizacao,
       terreno: l.terreno,
@@ -163,6 +214,8 @@ export async function salvarEstado(
   imperioId: string,
   e: EstadoImperio,
   turnosCalculadosEm: number,
+  /** Marchas que chegaram e já estão somadas em `e` (de `aplicarMarchas`). */
+  marchasEntregues: string[],
 ): Promise<void> {
   exigirInteiros("construcoes", e.construcoes);
   exigirInteiros("tropas", e.tropas);
@@ -187,6 +240,23 @@ export async function salvarEstado(
     where id = ${imperioId}`;
   await gravarQuantidades(sql, "imperio_construcoes", imperioId, e.construcoes);
   await gravarQuantidades(sql, "imperio_tropas", imperioId, e.tropas);
+  if (marchasEntregues.length > 0) {
+    await sql`update marchas set entregue = true where imperio_id = ${imperioId} and id in ${sql(marchasEntregues)}`;
+  }
+}
+
+/** Grava uma marcha de volta (as tropas e o saque já saíram do estado do atacante). */
+export async function gravarMarcha(
+  sql: Sql,
+  m: { roundId: string; imperioId: string; batalhaId: string; tropas: Record<string, number>; saque: Recursos },
+  voltaEm: Date,
+): Promise<void> {
+  exigirInteiros("marcha", m.tropas);
+  await sql`
+    insert into marchas (round_id, imperio_id, batalha_id, tropas, saque, volta_em)
+    values (${m.roundId}, ${m.imperioId}, ${m.batalhaId}, ${sql.json(m.tropas as never)}, ${
+    sql.json(m.saque as never)
+  }, ${voltaEm})`;
 }
 
 /** Campos do império que não fazem parte do estado das regras (combate, proteção, trégua). */

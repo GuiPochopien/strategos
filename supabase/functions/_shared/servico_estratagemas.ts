@@ -61,7 +61,7 @@ export async function acaoEstratagema(sql: Sql, jogadorId: string, corpo: unknow
     if (!imp) throw semImperio();
     if (agora >= imp.roundFim) throw roundEncerrado();
     const config = await configPorId(tx, imp.configId);
-    const { relogio, estado } = await prepararImperio(tx, config, imp, agora);
+    const { relogio, estado, entregues } = await prepararImperio(tx, config, imp, agora);
     const base = { confirmada: confirmar, pedido };
     const registrar = (resposta: { ok: boolean }, depois: unknown) =>
       registrarAcao(tx, {
@@ -86,7 +86,7 @@ export async function acaoEstratagema(sql: Sql, jogadorId: string, corpo: unknow
         : { ok: false as const, motivo: r.motivo, mensagem: r.mensagem };
       if (!confirmar) return { ...base, ...resposta };
       if (r.ok) {
-        await salvarEstado(tx, imp.id, r.estado, relogio.calculadosEm);
+        await salvarEstado(tx, imp.id, r.estado, relogio.calculadosEm, entregues);
         await tx`update imperios set estratagemas = estratagemas + ${r.n} where id = ${imp.id}`;
       }
       await registrar(resposta, r.ok ? { estado: r.estado, relogio, estratagemas: imp.estratagemas + r.n } : null);

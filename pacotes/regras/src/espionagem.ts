@@ -24,6 +24,8 @@ export interface RelatorioEspionagem {
   composicao: Record<string, number> | null;
   /** Só no sucesso: formação de defesa vista (a emboscada pode passar por "nenhuma"). */
   formacaoDefesa: string | null;
+  /** Só no sucesso: fração dos soldados do alvo que está fora, em marcha de volta de um ataque (não defende). */
+  emMarcha: number | null;
   /** Só na falha: espiões perdidos. */
   espioesPerdidos: number;
 }
@@ -103,6 +105,7 @@ export function espionar(
     margemErro: null,
     composicao: null,
     formacaoDefesa: null,
+    emMarcha: null,
     espioesPerdidos: 0,
   };
   if (relatorio.sucesso) {
@@ -125,6 +128,8 @@ export function espionar(
     relatorio.margemErro = margem;
     relatorio.composicao = Object.fromEntries(tipos.map((t) => [t, total > 0 ? deles[t] / total : 0]));
     relatorio.formacaoDefesa = vista;
+    const fora = tipos.reduce((s, t) => s + (alvo.tropasFora?.[t] ?? 0), 0);
+    relatorio.emMarcha = total + fora > 0 ? fora / (total + fora) : 0;
     e.prestigio += config.prestigio.espionagemBemSucedida;
   } else {
     relatorio.espioesPerdidos = Math.round(e.tropas[TIPO_ESPIAO] * config.espionagem.falhaPerdeEspioes);

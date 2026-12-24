@@ -5,7 +5,7 @@
  */
 import { aplicarDesgaste, diaDoRound, dominio, type Sql } from "./deps.ts";
 import { semImperio } from "./erros.ts";
-import { configPorId, imperioDoJogador, imperioPorId } from "./repositorio.ts";
+import { aplicarMarchas, configPorId, imperioDoJogador, imperioPorId } from "./repositorio.ts";
 
 const MS_POR_HORA = 3_600_000;
 
@@ -37,7 +37,8 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
   const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number })[] = [];
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
-    const estado = aplicarDesgaste(config, imp.estado, dia);
+    // as tropas em marcha continuam contando na força do exército
+    const estado = aplicarDesgaste(config, aplicarMarchas(imp.estado, imp.marchas, agora).estado, dia);
     base.push({
       id: imp.id,
       nome: imp.nome,

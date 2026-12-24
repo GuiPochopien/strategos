@@ -108,6 +108,9 @@ export interface ConfigCombate {
   ganhosContraBonusTardio:
     number; /** Atacar encerra a própria proteção de início (o app avisa antes); se false, quem está protegido não ataca. */
   atacarEncerraProtecao: boolean;
+  /** Volta das tropas depois do ataque: minutos por tipo (vale o mais lento enviado), menos com a marcha forçada,
+   * e um fator contra impérios de treino. */
+  retorno: { minutos: Record<string, number>; marchaForcadaReducao: number; fatorTreino: number };
 }
 
 export interface ConfigCivilizacao {
@@ -702,6 +705,13 @@ export function carregarConfig(json: unknown): Config {
       limiteAtaquesSofridosPorDia: num(json, "combate.limite_ataques_sofridos_por_dia"),
       ganhosContraBonusTardio: num(json, "entrada_tardia.ganhos_contra_quem_tem_bonus"),
       atacarEncerraProtecao: bool(json, "combate.atacar_encerra_protecao_com_aviso"),
+      retorno: {
+        minutos: Object.fromEntries(
+          Object.keys(obj(json, "combate.retorno.minutos")).map((t) => [t, num(json, `combate.retorno.minutos.${t}`)]),
+        ),
+        marchaForcadaReducao: num(json, "combate.retorno.marcha_forcada_reducao"),
+        fatorTreino: num(json, "combate.retorno.fator_treino"),
+      },
     },
     formacoes,
     elo: {
@@ -808,6 +818,19 @@ export function carregarConfig(json: unknown): Config {
     "difere de muralha.perde_1_nivel_a_cada_horas",
   );
 
+  for (const tipo of Object.keys(config.tropas)) {
+    if (tipo === TIPO_ESPIAO) continue;
+    exigir(
+      (config.combate.retorno.minutos[tipo] ?? 0) > 0,
+      `combate.retorno.minutos.${tipo}`,
+      "falta o tempo de volta",
+    );
+  }
+  exigir(
+    0 <= config.combate.retorno.marchaForcadaReducao && config.combate.retorno.marchaForcadaReducao < 1,
+    "combate.retorno.marcha_forcada_reducao",
+    "deveria ficar entre 0 e 1",
+  );
   exigir((acoesTurnos["espionar"] ?? 0) > 0, "acoes_turnos.espionar", "deveria ser maior que zero");
   exigir(
     0 < config.espionagem.chanceMin && config.espionagem.chanceMin <= config.espionagem.chanceMax &&

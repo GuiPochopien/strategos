@@ -76,6 +76,13 @@ export async function relatorioAusencia(sql: Sql, jogadorId: string, agora: Date
     where s.alvo_id = ${imp.id} and s.criado_em > ${desde} and s.criado_em <= ${agora}
     order by s.criado_em desc, s.id desc`;
 
+  // exércitos que voltaram de um ataque enquanto o jogador estava fora (com o saque que trouxeram)
+  const voltas = await sql`
+    select m.id::text as id, m.volta_em, m.tropas, m.saque, d.id::text as alvo_id, d.nome as alvo_nome
+    from marchas m join batalhas b on b.id = m.batalha_id join imperios d on d.id = b.defensor_id
+    where m.imperio_id = ${imp.id} and m.volta_em > ${desde} and m.volta_em <= ${agora}
+    order by m.volta_em desc, m.id desc`;
+
   const acabouEntre = (t: Date | null) => t !== null && t > desde && t <= agora;
   return {
     desde: desde.toISOString(),
@@ -105,6 +112,13 @@ export async function relatorioAusencia(sql: Sql, jogadorId: string, agora: Date
       espiao: { id: e.espiao_id, nome: e.espiao_nome },
     })),
     sabotagensSofridas: sabotagens.map(sabotagemSofrida),
+    exercitosVoltaram: voltas.map((m) => ({
+      id: m.id,
+      em: m.volta_em.toISOString(),
+      alvo: { id: m.alvo_id, nome: m.alvo_nome },
+      tropas: m.tropas,
+      saque: m.saque,
+    })),
     protecaoAcabou: acabouEntre(imp.protegidoAte),
     treguaAcabou: acabouEntre(imp.treguaAte),
   };

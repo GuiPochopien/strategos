@@ -138,9 +138,12 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals((await sql`select count(*)::int as n from batalhas`)[0].n, 0);
     });
 
+    let tropasAnaAntes: Record<string, number> = {};
+    let voltaAna = "";
     await t.step("ataque confirmado: batalha gravada com semente, estados e ELO", async () => {
       const antesAna = await imperio(anaId), antesT = await imperio(t12);
       const tropasT = await tropas(t12);
+      tropasAnaAntes = await tropas(anaId);
       const r = await acao(ana, {
         acao: "atacar",
         alvo: t12,
@@ -173,6 +176,51 @@ Deno.test("combate no servidor", async (t) => {
       const rel = await chamar("relatorios", ana);
       assertEquals(rel.batalhas.length, 1);
       assertEquals([rel.batalhas[0].papel, rel.batalhas[0].oponente.id], ["ataque", t12]);
+
+      // os sobreviventes saem de casa e voltam em marcha: infantaria 20 min, contra treino pela metade
+      assertEquals(
+        r.minutosRetorno,
+        CONFIG_JSON.combate.retorno.minutos.infantaria * CONFIG_JSON.combate.retorno.fator_treino,
+      );
+      assertEquals(new Date(r.voltaEm).getTime(), agora.getTime() + r.minutosRetorno * 60_000);
+      voltaAna = r.voltaEm;
+      const emCasa = await tropas(anaId);
+      assertEquals(emCasa.infantaria, tropasAnaAntes.infantaria - 150);
+      assertEquals(emCasa.arqueiros, tropasAnaAntes.arqueiros - 50);
+      const [m] = await sql`select * from marchas where batalha_id = ${r.batalhaId}`;
+      assertEquals(m.entregue, false);
+      assertEquals(m.volta_em.getTime(), new Date(r.voltaEm).getTime());
+      for (const tipo of ["infantaria", "arqueiros"]) {
+        assertEquals(m.tropas[tipo] ?? 0, r.relatorio.enviadas[tipo] - (r.relatorio.perdas.atacante[tipo] ?? 0));
+      }
+    });
+
+    await t.step("volta das tropas: fora de casa não atacam; chegam com o saque pelo relógio", async () => {
+      const e = await chamar("estado", ana);
+      assertEquals(e.marchas.length, 1);
+      assertEquals([e.marchas[0].alvo.id, e.marchas[0].tipo, e.marchas[0].voltaEm], [t12, "invasao", voltaAna]);
+      const [m] = await sql`select * from marchas where imperio_id = ${anaId}`;
+      assertEquals(e.estado.tropasFora.infantaria, m.tropas.infantaria);
+      // quem está em marcha não pode ser mandado de novo
+      const emCasa = (await tropas(anaId)).infantaria;
+      const p = await previa(ana, { acao: "atacar", alvo: t20, tipo: "saque", tropas: { infantaria: emCasa + 1 } });
+      assertEquals(p.motivo, "tropas_insuficientes");
+
+      // chegou: a leitura já mostra as tropas em casa, sem gravar nada
+      agora = new Date(new Date(voltaAna).getTime() + 1000);
+      const depois = await chamar("estado", ana);
+      assertEquals(depois.marchas, []);
+      assertEquals(depois.estado.tropas.infantaria, emCasa + m.tropas.infantaria);
+      assertEquals((await tropas(anaId)).infantaria, emCasa);
+      const aus = await chamar("ausencia", ana);
+      assertEquals(aus.exercitosVoltaram.length, 1);
+      assertEquals([aus.exercitosVoltaram[0].alvo.id, aus.exercitosVoltaram[0].tropas], [t12, m.tropas]);
+      // a próxima ação grava a chegada uma vez só
+      assert((await acao(ana, { acao: "governar", n: 1 })).ok);
+      assertEquals((await tropas(anaId)).infantaria, emCasa + m.tropas.infantaria);
+      assertEquals((await sql`select entregue from marchas where id = ${m.id}`)[0].entregue, true);
+      assert((await acao(ana, { acao: "governar", n: 1 })).ok);
+      assertEquals((await tropas(anaId)).infantaria, emCasa + m.tropas.infantaria);
     });
 
     await t.step("espionagem: a prévia só mostra o custo; sucesso aparece nos alvos", async () => {

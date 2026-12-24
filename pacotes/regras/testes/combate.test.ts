@@ -3,14 +3,18 @@ import {
   type AtaquePreparado,
   forcaAtaqueEstimada,
   formacoesDisponiveis,
+  minutosDeRetorno,
   type PedidoAtaque,
   prepararAtaque,
   type RecusaAtaque,
   resolverBatalha,
+  separarMarcha,
   type SituacaoAtaque,
 } from "../src/combate.ts";
-import { provinciasLivres } from "../src/economia.ts";
+import { manutencao, provinciasLivres } from "../src/economia.ts";
 import { encerraAoEspionar } from "../src/espionagem.ts";
+import { soldados } from "../src/acoes.ts";
+import { forcaExercito } from "../src/ranking.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
 import { criarSorteio, SORTEIO_NEUTRO } from "../src/sorteio.ts";
 import { configSimulador, quase } from "./ajuda.ts";
@@ -379,4 +383,44 @@ Deno.test("espionar ou sabotar encerra a proteção e a trégua de quem age, men
   assertEquals(encerraAoEspionar(c, { protegido: false, emTregua: true }, false), { protecao: false, tregua: true });
   const desligado = { ...c, espionagem: { ...c.espionagem, encerraProtecaoETregua: false } };
   assertEquals(encerraAoEspionar(desligado, ambos, false), { protecao: false, tregua: false });
+});
+
+Deno.test("volta das tropas: o mais lento manda; marcha forçada e treino encurtam", () => {
+  const sem = { marchaForcada: false, alvoTreino: false };
+  assertEquals(minutosDeRetorno(c, { cavalaria: 50 }, sem), 10);
+  assertEquals(minutosDeRetorno(c, { cavalaria: 50, infantaria: 1 }, sem), 20);
+  assertEquals(minutosDeRetorno(c, { cavalaria: 50, cerco: 2, arqueiros: 0 }, sem), 40);
+  assertEquals(minutosDeRetorno(c, { cavalaria: 50, cerco: 0 }, sem), 10); // zero não conta
+  assertEquals(minutosDeRetorno(c, { infantaria: 10 }, { marchaForcada: true, alvoTreino: false }), 15);
+  assertEquals(minutosDeRetorno(c, { infantaria: 10 }, { marchaForcada: false, alvoTreino: true }), 10);
+  assertEquals(minutosDeRetorno(c, { infantaria: 10 }, { marchaForcada: true, alvoTreino: true }), 7.5);
+});
+
+Deno.test("volta das tropas: sobreviventes e saque saem do império e voltam em marcha", () => {
+  const a = imperio("roma"), d = imperio("egito", { tropas: { infantaria: 20 } });
+  const cs = caso(a, d, { tipo: "saque" });
+  const b = atacar(cs);
+  assert(b.relatorio.atacanteVenceu, "o caso deveria vencer");
+  const { atacante, marcha } = separarMarcha(c, b, { marchaForcada: false, alvoTreino: false });
+  for (const [tipo, n] of Object.entries(b.relatorio.enviadas)) {
+    const vivos = n - (b.relatorio.perdas.atacante[tipo] ?? 0);
+    assertEquals(marcha.tropas[tipo] ?? 0, vivos);
+    assertEquals(atacante.tropas[tipo], b.atacante.tropas[tipo] - vivos); // em casa, só o que não foi
+    assertEquals(atacante.tropas[tipo], a.tropas[tipo] - n);
+  }
+  assert(marcha.saque.ouro > 0);
+  for (const rec of ["ouro", "comida", "pedra", "ferro"] as const) {
+    quase(marcha.saque[rec], b.relatorio.ganhos[rec]);
+    quase(atacante.recursos[rec], b.atacante.recursos[rec] - b.relatorio.ganhos[rec]); // o saque chega depois
+  }
+  assertEquals(marcha.minutos, 20);
+  assertEquals(atacante.provincias, b.atacante.provincias);
+});
+
+Deno.test("tropas em marcha pagam manutenção, contam no limite do exército e no ranking", () => {
+  const a = imperio("roma");
+  const fora = { ...a, tropas: { ...a.tropas, infantaria: 0 }, tropasFora: { infantaria: a.tropas.infantaria } };
+  assertEquals(manutencao(c, fora).tropas, manutencao(c, a).tropas);
+  assertEquals(soldados(fora), soldados(a));
+  assertEquals(forcaExercito(c, fora), forcaExercito(c, a));
 });

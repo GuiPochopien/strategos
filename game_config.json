@@ -100,7 +100,13 @@
     "mesmo_alvo_invasao_intervalo_horas": 24,
     "ganhos_pela_metade_se_atacado_nas_ultimas_horas": 6,
     "limite_ataques_sofridos_por_dia": 3,
-    "atacar_encerra_protecao_com_aviso": true
+    "atacar_encerra_protecao_com_aviso": true,
+    "_retorno": "depois do ataque, os sobreviventes voltam em marcha (não defendem nem atacam) e trazem o saque; o exército anda no passo do tipo mais lento enviado",
+    "retorno": {
+      "minutos": { "cavalaria": 10, "infantaria": 20, "lanceiros": 20, "arqueiros": 20, "cerco": 40 },
+      "marcha_forcada_reducao": 0.25,
+      "fator_treino": 0.5
+    }
   },
   "espionagem": {
     "forca": "espioes / provincias * bonus_civ",

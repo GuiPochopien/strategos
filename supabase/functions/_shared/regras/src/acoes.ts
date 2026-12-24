@@ -71,9 +71,12 @@ export interface ResultadoRecusado {
 export type Resultado = ResultadoOk | ResultadoRecusado;
 
 /** Soldados do exército (todas as tropas menos os espiões). */
+/** Soldados do império (sem espiões), os em marcha incluídos: o limite do exército conta todos. */
 export function soldados(estado: EstadoImperio): number {
   let total = 0;
-  for (const [tipo, q] of Object.entries(estado.tropas)) if (tipo !== TIPO_ESPIAO) total += q;
+  for (const [tipo, q] of [...Object.entries(estado.tropas), ...Object.entries(estado.tropasFora ?? {})]) {
+    if (tipo !== TIPO_ESPIAO) total += q;
+  }
   return total;
 }
 

@@ -10,7 +10,9 @@ import type { EstadoImperio } from "./estado.ts";
 /** Força bruta do exército: soldados × média de ataque e defesa (Imperio.forca_bruta do simulador). */
 export function forcaExercito(config: Config, e: EstadoImperio): number {
   return tiposSoldado(config).reduce(
-    (s, t) => s + (e.tropas[t] ?? 0) * (config.tropas[t].ataque + config.tropas[t].defesa) / 2,
+    // as tropas em marcha continuam sendo do império
+    (s, t) =>
+      s + ((e.tropas[t] ?? 0) + (e.tropasFora?.[t] ?? 0)) * (config.tropas[t].ataque + config.tropas[t].defesa) / 2,
     0,
   );
 }

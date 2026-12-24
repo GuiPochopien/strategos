@@ -112,7 +112,8 @@ export function manutencao(
   estado: EstadoImperio,
 ): { tropas: Recursos; populacao: Recursos; muralha: Recursos } {
   const tropas = zeroRecursos();
-  for (const [tipo, q] of Object.entries(estado.tropas)) {
+  // as tropas em marcha também comem e recebem soldo
+  for (const [tipo, q] of [...Object.entries(estado.tropas), ...Object.entries(estado.tropasFora ?? {})]) {
     const t = config.tropas[tipo];
     if (!t) throw new Error(`tropa desconhecida: ${tipo}`);
     tropas.ouro += q * t.manutOuro;

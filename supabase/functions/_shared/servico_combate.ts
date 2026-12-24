@@ -15,10 +15,12 @@ import {
   forcaAtaqueEstimada,
   formacoesDisponiveis,
   iniciarTregua,
+  minutosDeRetorno,
   novaSemente,
   prepararAtaque,
   resolverBatalha,
   sabotar,
+  separarMarcha,
   type SituacaoAtaque,
   type Sql,
 } from "./deps.ts";
@@ -26,6 +28,7 @@ import { ErroServico, roundEncerrado, semImperio } from "./erros.ts";
 import { lerPedidoCombate, type PedidoCombate } from "./pedidos.ts";
 import {
   configPorId,
+  gravarMarcha,
   type Imperio,
   imperioDoJogador,
   imperioPorId,
@@ -248,6 +251,7 @@ async function atacar(
   const d = await prepararImperio(tx, config, def, agora);
   const situacao = await situacaoDoAtaque(tx, config, atk, def, agora);
   const regras = { tipo: pedido.tipo, tropas: pedido.tropas, formacao: pedido.formacao };
+  const opcoesRetorno = { marchaForcada: atk.ativos.marchaForcada, alvoTreino: def.treino };
 
   const preparado = prepararAtaque(config, a.estado, a.ctx, d.estado, situacao, regras);
   const antes = { estado: a.estado, relogio: a.relogio };
@@ -262,6 +266,8 @@ async function atacar(
     producao: preparado.producao,
     turnosGastos: preparado.turnosGastos,
     encerraProtecao: preparado.encerraProtecao,
+    // As tropas que sobreviverem voltam em marcha (e trazem o saque); até lá não defendem.
+    minutosRetorno: minutosDeRetorno(config, preparado.enviadas, opcoesRetorno),
     // Só com o que o atacante já sabe (as próprias tropas e o relatório do espião dele).
     forcaAtaqueEstimada: forcaAtaqueEstimada(
       config,
@@ -276,8 +282,10 @@ async function atacar(
 
   const semente = novaSemente();
   const b = resolverBatalha(config, preparado, a.ctx, d.estado, situacao, regras, criarSorteio(semente));
-  await salvarEstado(tx, atk.id, b.atacante, a.relogio.calculadosEm);
-  await salvarEstado(tx, def.id, b.defensor, d.relogio.calculadosEm);
+  // os sobreviventes e o saque saem do atacante e voltam em marcha
+  const { atacante, marcha } = separarMarcha(config, b, opcoesRetorno);
+  await salvarEstado(tx, atk.id, atacante, a.relogio.calculadosEm, a.entregues);
+  await salvarEstado(tx, def.id, b.defensor, d.relogio.calculadosEm, d.entregues);
   await salvarDadosCombate(tx, atk.id, {
     elo: b.elo.atacante.elo,
     nBatalhas: b.elo.atacante.batalhas,
@@ -286,10 +294,11 @@ async function atacar(
   });
   await salvarDadosCombate(tx, def.id, { elo: b.elo.defensor.elo, nBatalhas: b.elo.defensor.batalhas });
 
-  const resposta = { ...previa, relatorio: b.relatorio };
+  const voltaEm = new Date(agora.getTime() + marcha.minutos * 60_000);
+  const resposta = { ...previa, relatorio: b.relatorio, voltaEm: voltaEm.toISOString() };
   const acaoId = await registrar(tx, atk, jogadorId, "atacar", corpo, resposta, preparado.turnosGastos, antes, {
-    estado: b.atacante,
-    relogio: { ...a.relogio, turnos: b.atacante.turnos },
+    estado: atacante,
+    relogio: { ...a.relogio, turnos: atacante.turnos },
   }, agora);
   const [batalha] = await tx`
     insert into batalhas (round_id, acao_id, atacante_id, defensor_id, tipo, formacao_ataque, formacao_defesa, razao,
@@ -300,6 +309,9 @@ async function atacar(
             ${tx.json(b.relatorio as never)}, ${tx.json({ estado: d.estado, relogio: d.relogio } as never)},
             ${tx.json({ estado: b.defensor, relogio: d.relogio } as never)}, ${agora})
     returning id::text`;
+  if (Object.keys(marcha.tropas).length > 0 || Object.values(marcha.saque).some((v) => v > 0)) {
+    await gravarMarcha(tx, { roundId: atk.roundId, imperioId: atk.id, batalhaId: batalha.id, ...marcha }, voltaEm);
+  }
   return { ...resposta, batalhaId: batalha.id };
 }
 
@@ -338,7 +350,7 @@ async function espionarAlvo(
   // A prévia diz só o custo (e o que encerra): o resultado depende do sorteio e do alvo.
   if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos, ...avisosEncerra(encerra) };
 
-  await salvarEstado(tx, espiao.id, r.espiao, e.relogio.calculadosEm);
+  await salvarEstado(tx, espiao.id, r.espiao, e.relogio.calculadosEm, e.entregues);
   if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
   await salvarEncerramentos(tx, espiao.id, encerra, agora);
   const resposta = {
@@ -407,7 +419,7 @@ async function sabotarAlvo(
   // A prévia diz só o custo (e o que encerra): o resultado depende do sorteio e do alvo.
   if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos, ...avisosEncerra(encerra) };
 
-  await salvarEstado(tx, sab.id, r.sabotador, s.relogio.calculadosEm);
+  await salvarEstado(tx, sab.id, r.sabotador, s.relogio.calculadosEm, s.entregues);
   if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
   await salvarEncerramentos(tx, sab.id, encerra, agora);
   let sabotadaAte: string | null = null;
@@ -464,7 +476,7 @@ async function tregua(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unkno
     treguaAte: treguaAte.toISOString(),
   };
   if (!confirmar) return resposta;
-  await salvarEstado(tx, imp.id, r.estado, p.relogio.calculadosEm);
+  await salvarEstado(tx, imp.id, r.estado, p.relogio.calculadosEm, p.entregues);
   await salvarDadosCombate(tx, imp.id, { treguaAte });
   await registrar(tx, imp, jogadorId, "tregua", corpo, resposta, 0, antes, {
     estado: r.estado,

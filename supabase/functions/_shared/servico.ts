@@ -46,10 +46,12 @@ import {
 import { ErroServico, pedidoInvalido, roundEncerrado, semImperio, semRoundAtivo } from "./erros.ts";
 import { lerPedidoAcao, lerPedidoEntrar } from "./pedidos.ts";
 import {
+  aplicarMarchas,
   configPorId,
   gravarQuantidades,
   type Imperio,
   imperioDoJogador,
+  type Marcha,
   medianaProvincias,
   registrarAcao,
   roundAtivo,
@@ -74,8 +76,10 @@ export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, ag
   // o clima do dia é o mesmo para todos: conta com a semente do round (o id) e o dia
   ctx.clima = climaDoDia(config, Number(imp.roundId), ctx.diaDoRound);
   // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
-  const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
-  return { relogio, estado, ctx };
+  // As tropas que voltaram de um ataque chegam com o saque; as outras seguem em marcha (fora de casa).
+  const marchas = aplicarMarchas(imp.estado, imp.marchas, agora);
+  const estado = aplicarDesgaste(config, { ...marchas.estado, turnos: relogio.turnos }, ctx.diaDoRound);
+  return { relogio, estado, ctx, entregues: marchas.entregues, aCaminho: marchas.aCaminho };
 }
 
 /**
@@ -136,12 +140,34 @@ export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
   };
 }
 
+/** Marchas de volta ainda a caminho, com o alvo e o tipo do ataque, da que chega antes à que chega depois. */
+async function marchasACaminho(sql: Sql, marchas: Marcha[]) {
+  if (marchas.length === 0) return [];
+  const batalhas = await sql`
+    select b.id::text as id, b.tipo, d.id::text as alvo_id, d.nome as alvo_nome
+    from batalhas b join imperios d on d.id = b.defensor_id
+    where b.id in ${sql(marchas.map((m) => m.batalhaId))}`;
+  const porId = new Map(batalhas.map((b) => [b.id as string, b]));
+  return marchas.map((m) => {
+    const b = porId.get(m.batalhaId);
+    return {
+      id: m.id,
+      batalhaId: m.batalhaId,
+      tipo: b?.tipo ?? null,
+      alvo: b ? { id: b.alvo_id, nome: b.alvo_nome } : null,
+      voltaEm: m.voltaEm.toISOString(),
+      tropas: m.tropas,
+      saque: m.saque,
+    };
+  });
+}
+
 /** Estado do império para a tela, com os números derivados já calculados pelo servidor. */
 export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
   const imp = await imperioDoJogador(sql, jogadorId, false);
   if (!imp) throw semImperio();
   const config = await configPorId(sql, imp.configId);
-  const { relogio, estado, ctx } = await prepararImperio(sql, config, imp, agora);
+  const { relogio, estado, ctx, aCaminho } = await prepararImperio(sql, config, imp, agora);
   const custoConstruir = custoConstruirProxima(config, estado);
   return {
     imperio: {
@@ -164,6 +190,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     elo: imp.elo,
     tutorial: await estadoTutorial(sql, config, imp.id),
     estratagemas: estadoEstratagemas(config, imp, agora),
+    marchas: await marchasACaminho(sql, aCaminho),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),
@@ -270,7 +297,7 @@ export async function acaoEmLote(
     if (!imp) throw semImperio();
     if (agora >= imp.roundFim) throw roundEncerrado();
     const config = await configPorId(tx, imp.configId);
-    const { relogio, estado, ctx } = await prepararImperio(tx, config, imp, agora);
+    const { relogio, estado, ctx, entregues } = await prepararImperio(tx, config, imp, agora);
 
     let pedido: Pedido | null = null;
     let resultado: RespostaAcao;
@@ -291,7 +318,7 @@ export async function acaoEmLote(
     if (!confirmar) return resultado;
 
     const antes = { estado, relogio };
-    if (resultado.ok) await salvarEstado(tx, imp.id, resultado.estado, relogio.calculadosEm);
+    if (resultado.ok) await salvarEstado(tx, imp.id, resultado.estado, relogio.calculadosEm, entregues);
     await registrarAcao(tx, {
       roundId: imp.roundId,
       imperioId: imp.id,

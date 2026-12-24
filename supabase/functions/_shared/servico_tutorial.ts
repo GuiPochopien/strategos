@@ -138,7 +138,7 @@ export async function acaoTutorial(sql: Sql, jogadorId: string, corpo: unknown, 
     if (!imp) throw semImperio();
     if (agora >= imp.roundFim) throw roundEncerrado();
     const config = await configPorId(tx, imp.configId);
-    const { relogio, estado } = await prepararImperio(tx, config, imp, agora);
+    const { relogio, estado, entregues } = await prepararImperio(tx, config, imp, agora);
 
     const escolha = await escolherPassos(tx, config, imp, pedido);
     const base = { confirmada: confirmar, pedido };
@@ -151,7 +151,7 @@ export async function acaoTutorial(sql: Sql, jogadorId: string, corpo: unknown, 
     }
     if (!confirmar) return { ...base, ...resposta };
 
-    if (resposta.ok) await salvarEstado(tx, imp.id, novoEstado, relogio.calculadosEm);
+    if (resposta.ok) await salvarEstado(tx, imp.id, novoEstado, relogio.calculadosEm, entregues);
     const acaoId = await registrarAcao(tx, {
       roundId: imp.roundId,
       imperioId: imp.id,

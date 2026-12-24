@@ -638,3 +638,60 @@ function novoElo(config: Config, a: Elo, d: Elo, atacanteVenceu: boolean): { ata
     defensor: { elo: d.elo + k(d) * ((1 - s) - (1 - esperado)), batalhas: d.batalhas + 1 },
   };
 }
+
+/**
+ * Minutos até as tropas enviadas voltarem: o exército anda no passo do tipo mais lento que foi junto
+ * (`combate.retorno.minutos`); a marcha forçada corta `marcha_forcada_reducao`; contra império de treino, vezes
+ * `fator_treino` (decisões do dono).
+ */
+export function minutosDeRetorno(
+  config: Config,
+  enviadas: Record<string, number>,
+  opcoes: { marchaForcada: boolean; alvoTreino: boolean },
+): number {
+  const r = config.combate.retorno;
+  let minutos = 0;
+  for (const [tipo, n] of Object.entries(enviadas)) {
+    if (n > 0) minutos = Math.max(minutos, r.minutos[tipo] ?? 0);
+  }
+  if (opcoes.marchaForcada) minutos *= 1 - r.marchaForcadaReducao;
+  if (opcoes.alvoTreino) minutos *= r.fatorTreino;
+  return minutos;
+}
+
+/** Tropas e saque que voltam em marcha depois de um ataque. */
+export interface MarchaDeVolta {
+  tropas: Record<string, number>;
+  saque: Recursos;
+  minutos: number;
+}
+
+/**
+ * Depois da batalha: os sobreviventes do que foi enviado e o saque saem do império e voltam em marcha.
+ * Devolve o atacante só com o que ficou em casa e a marcha. As províncias tomadas na invasão ficam na hora.
+ */
+export function separarMarcha(
+  config: Config,
+  batalha: BatalhaResolvida,
+  opcoes: { marchaForcada: boolean; alvoTreino: boolean },
+): { atacante: EstadoImperio; marcha: MarchaDeVolta } {
+  const atacante = clonar(batalha.atacante);
+  atacante.tropas = { ...atacante.tropas };
+  const tropas: Record<string, number> = {};
+  for (const [tipo, n] of Object.entries(batalha.relatorio.enviadas)) {
+    const vivos = Math.max(0, n - (batalha.relatorio.perdas.atacante[tipo] ?? 0));
+    if (vivos <= 0) continue;
+    tropas[tipo] = vivos;
+    atacante.tropas[tipo] = (atacante.tropas[tipo] ?? 0) - vivos;
+    if (atacante.tropas[tipo] < 0) throw new Error(`marcha maior que as tropas de ${tipo}`);
+  }
+  const saque = zeroRecursos();
+  for (const rec of RECURSOS) {
+    saque[rec] = batalha.relatorio.ganhos[rec];
+    atacante.recursos[rec] -= saque[rec];
+  }
+  return {
+    atacante,
+    marcha: { tropas, saque, minutos: minutosDeRetorno(config, batalha.relatorio.enviadas, opcoes) },
+  };
+}

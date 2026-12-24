@@ -15,6 +15,9 @@ export interface EstadoImperio {
   construcoes: Record<string, number>;
   /** Quantidade por tipo de tropa, espiões incluídos. */
   tropas: Record<string, number>;
+  /** Tropas em marcha de volta de um ataque: fora de casa (não defendem nem atacam), mas pagam manutenção e
+   * contam no limite do exército e na força do ranking. Não são gravadas com o estado (vêm da tabela `marchas`). */
+  tropasFora?: Record<string, number>;
   turnos: number;
   /** Bônus de produção de quem entrou tarde no round; desliga de vez ao alcançar a mediana. */
   bonusTardio: boolean;
