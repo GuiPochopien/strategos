@@ -17,18 +17,7 @@ import 'painel_acao.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
-
-/// Abas da barra inferior, na ordem do protótipo.
-enum Aba {
-  imperio('Império'),
-  exercito('Exército'),
-  atacar('Atacar'),
-  ranking('Ranking');
-
-  const Aba(this.rotulo);
-
-  final String rotulo;
-}
+import 'guia.dart';
 
 /// Casca do jogo depois de entrar no round: carrega o estado do servidor e mostra
 /// cabeçalho (brasão, nome, turnos) + aba escolhida + barra de navegação.
@@ -86,6 +75,14 @@ class _JogoTelaState extends State<JogoTela> {
   Future<void> _abrirAcao(TipoAcao tipo, {String? opcao}) async {
     final e = _ultimo!;
     final m = e.militar;
+    // no tutorial, a folha já abre com o que o passo pede
+    final guia = GuiaControlador.of(context);
+    final guiado = guia != null && guia.guiaAcao(tipo);
+    final requisito = guiado ? guia.requisito : null;
+    if (requisito case RequisitoConstruir(:final construcoes) when opcao == null) {
+      // a construção pedida que o império tem menos (num passo de duas, uma de cada vez)
+      opcao = (construcoes.toList()..sort((a, b) => (e.construcoes[a] ?? 0).compareTo(e.construcoes[b] ?? 0))).first;
+    }
     final resumo = await mostrarPainelAcao(
       context,
       api: widget.api,
@@ -96,6 +93,10 @@ class _JogoTelaState extends State<JogoTela> {
         _ => const [],
       },
       opcaoInicial: opcao,
+      quantidadeInicial: switch (requisito) {
+        RequisitoGovernarLote(:final n) => n,
+        _ => 1,
+      },
       detalhe: switch (tipo) {
         .treinar =>
           (t) =>
@@ -169,7 +170,13 @@ class _JogoTelaState extends State<JogoTela> {
     return FutureBuilder<EstadoImperio>(
       future: _estado,
       builder: (context, snap) {
-        if (snap.data case final e?) _ultimo = e;
+        if (snap.data case final e?) {
+          if (!identical(e, _ultimo)) {
+            final guia = GuiaControlador.of(context);
+            WidgetsBinding.instance.addPostFrameCallback((_) => guia?.atualizar(e.tutorial));
+          }
+          _ultimo = e;
+        }
         final e = _ultimo;
         if (e == null) {
           return Scaffold(
@@ -224,7 +231,11 @@ class _JogoTelaState extends State<JogoTela> {
               ],
             ),
           ),
-          bottomNavigationBar: _BarraAbas(atual: _aba, escolher: (a) => setState(() => _aba = a)),
+          bottomNavigationBar: _BarraAbas(
+            atual: _aba,
+            guiada: GuiaControlador.of(context)?.abaGuiada,
+            escolher: (a) => setState(() => _aba = a),
+          ),
         );
       },
     );
@@ -384,9 +395,12 @@ class _TurnosState extends State<_Turnos> {
 }
 
 class _BarraAbas extends StatelessWidget {
-  const _BarraAbas({required this.atual, required this.escolher});
+  const _BarraAbas({required this.atual, required this.guiada, required this.escolher});
 
   final Aba atual;
+
+  /// Aba para onde o guia do tutorial leva (destacada se não for a atual).
+  final Aba? guiada;
   final ValueChanged<Aba> escolher;
 
   @override
@@ -402,25 +416,30 @@ class _BarraAbas extends StatelessWidget {
           children: [
             for (final a in Aba.values)
               Expanded(
-                child: Semantics(
-                  selected: a == atual,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => escolher(a),
-                    child: Container(
-                      padding: const .symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: a == atual ? Cores.carmim : Colors.transparent, width: 2),
+                child: AlvoGuia(
+                  ativo: a == guiada && a != atual,
+                  texto: a == Aba.imperio ? 'Toque em Império para receber a recompensa.' : 'Toque em ${a.rotulo}.',
+                  raio: 0,
+                  child: Semantics(
+                    selected: a == atual,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => escolher(a),
+                      child: Container(
+                        padding: const .symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: a == atual ? Cores.carmim : Colors.transparent, width: 2),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        a.rotulo,
-                        textAlign: .center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: a == atual ? .w700 : .w500,
-                          color: a == atual ? Cores.carmim : Cores.textoMedio,
+                        child: Text(
+                          a.rotulo,
+                          textAlign: .center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: a == atual ? .w700 : .w500,
+                            color: a == atual ? Cores.carmim : Cores.textoMedio,
+                          ),
                         ),
                       ),
                     ),

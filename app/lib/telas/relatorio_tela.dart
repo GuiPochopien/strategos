@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'guia.dart';
 
 /// Relatório de uma batalha (protótipo "Relatório"), do ponto de vista do jogador:
 /// resultado, o que ganhou ou perdeu, forças, perdas e formações.
@@ -152,7 +153,11 @@ class RelatorioTela extends StatelessWidget {
               top: false,
               child: Padding(
                 padding: const .fromLTRB(20, 12, 20, 12),
-                child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Voltar')),
+                child: AlvoGuia(
+                  ativo: GuiaControlador.of(context)?.aReceber ?? false,
+                  texto: 'Passo cumprido! Volte para receber a recompensa.',
+                  child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Voltar')),
+                ),
               ),
             ),
           ),

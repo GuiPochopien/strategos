@@ -8,6 +8,7 @@ import 'combate_textos.dart';
 import 'componentes.dart';
 import 'oponente_tela.dart';
 import 'relatorio_tela.dart';
+import 'guia.dart';
 
 /// Aba Atacar: a própria defesa (formação, proteção, trégua) e a lista de alvos com
 /// o que é público. Tocar num alvo abre a página do oponente.
@@ -62,6 +63,12 @@ class _AtacarPainelState extends State<AtacarPainel> {
       future: _alvos,
       builder: (context, snap) {
         final lista = snap.data;
+        // no tutorial, o guia aponta o primeiro império de treino que dá para atacar
+        final guia = GuiaControlador.of(context);
+        final guiaAlvo = guia != null && (guia.guiaEspionar || guia.guiaAtacar);
+        final primeiroTreino = guiaAlvo
+            ? lista?.alvos.where((a) => a.treino && (guia.guiaEspionar || a.impedimento == null)).firstOrNull
+            : null;
         return RefreshIndicator(
           onRefresh: () async {
             setState(() => _alvos = widget.api.alvos());
@@ -107,7 +114,13 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 const Text('Nenhum outro império neste round ainda.')
               else
                 for (final a in lista.alvos) ...[
-                  _CartaoAlvo(alvo: a, aoTocar: () => _abrirOponente(a)),
+                  AlvoGuia(
+                    ativo: a == primeiroTreino,
+                    texto: guia!.guiaEspionar
+                        ? 'Toque num império de treino para espionar.'
+                        : 'Toque num império de treino para atacar.',
+                    child: _CartaoAlvo(alvo: a, aoTocar: () => _abrirOponente(a)),
+                  ),
                   const SizedBox(height: 8),
                 ],
             ],

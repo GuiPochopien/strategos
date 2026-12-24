@@ -8,10 +8,10 @@ import 'clima_faixa.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'explicacoes.dart';
-import 'jogo_tela.dart';
 import 'noticias_tela.dart';
 import 'painel_acao.dart';
 import 'tutorial_cartao.dart';
+import 'guia.dart';
 
 /// Aba Império do protótipo: recursos, indicadores, ações e construções.
 /// Todos os números vêm do servidor; o app só os exibe.
@@ -44,13 +44,22 @@ class ImperioPainel extends StatelessWidget {
     final e = estado;
     final comidaPorTurno = e.producaoPorTurno['comida'] ?? 0;
     final protegido = e.protegidoAte.isAfter(DateTime.now());
+    final guia = GuiaControlador.of(context);
+    bool guiaAcao(TipoAcao t) => guia?.guiaAcao(t) ?? false;
     return RefreshIndicator(
       onRefresh: () async => recarregar(),
       child: ListView(
         padding: const .fromLTRB(20, 16, 20, 24),
         children: [
           if (e.tutorial.passos.isNotEmpty && !e.tutorial.concluido) ...[
-            TutorialCartao(tutorial: e.tutorial, receber: receberTutorial, pular: pularTutorial),
+            TutorialCartao(
+              tutorial: e.tutorial,
+              receber: receberTutorial,
+              pular: pularTutorial,
+              guiaReceber: guia?.aReceber ?? false,
+              guiaOculto: guia?.oculto ?? false,
+              mostrarGuia: guia == null ? null : () => guia.oculto = false,
+            ),
             const SizedBox(height: 12),
           ],
           if (e.clima case final clima?) ...[FaixaClima(clima: clima), const SizedBox(height: 12)],
@@ -150,23 +159,35 @@ class ImperioPainel extends StatelessWidget {
           Grade(
             colunas: 2,
             filhos: [
-              BotaoAcao(
-                titulo: 'Governar',
-                detalhe: _textoGovernar(e),
-                destaque: true,
-                aoTocar: () => abrirAcao(.governar),
+              AlvoGuia(
+                ativo: guiaAcao(.governar),
+                texto: 'Toque em Governar: cada turno gasto recolhe a produção do império.',
+                child: BotaoAcao(
+                  titulo: 'Governar',
+                  detalhe: _textoGovernar(e),
+                  destaque: true,
+                  aoTocar: () => abrirAcao(.governar),
+                ),
               ),
-              BotaoAcao(
-                titulo: 'Explorar',
-                detalhe:
-                    '${inteiro(e.custoExplorar['turnos'] ?? 0)} turnos · '
-                    '${inteiro((e.custoExplorar['ouro'] ?? 0).ceil())} ouro',
-                aoTocar: () => abrirAcao(.explorar),
+              AlvoGuia(
+                ativo: guiaAcao(.explorar),
+                texto: 'Toque em Explorar para ganhar uma província nova.',
+                child: BotaoAcao(
+                  titulo: 'Explorar',
+                  detalhe:
+                      '${inteiro(e.custoExplorar['turnos'] ?? 0)} turnos · '
+                      '${inteiro((e.custoExplorar['ouro'] ?? 0).ceil())} ouro',
+                  aoTocar: () => abrirAcao(.explorar),
+                ),
               ),
-              BotaoAcao(
-                titulo: 'Construir',
-                detalhe: '${inteiro(e.provinciasLivres)} províncias livres',
-                aoTocar: () => abrirAcao(.construir),
+              AlvoGuia(
+                ativo: guiaAcao(.construir),
+                texto: 'Toque em Construir.',
+                child: BotaoAcao(
+                  titulo: 'Construir',
+                  detalhe: '${inteiro(e.provinciasLivres)} províncias livres',
+                  aoTocar: () => abrirAcao(.construir),
+                ),
               ),
               BotaoAcao(
                 titulo: 'Exército',

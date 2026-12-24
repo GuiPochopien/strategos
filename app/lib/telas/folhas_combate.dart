@@ -11,6 +11,7 @@ import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'painel_acao.dart';
+import 'guia.dart';
 
 Future<T?> _abrirFolha<T>(BuildContext context, Widget conteudo) => showModalBottomSheet<T>(
   context: context,
@@ -90,7 +91,11 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
                 children: [
                   CaixaLinhas(linhas: linhasPrevia(r)),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                  AlvoGuia(
+                    ativo: GuiaControlador.of(context)?.guiaPedido(widget.pedido) ?? false,
+                    texto: 'Toque em Confirmar.',
+                    child: FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                  ),
                 ],
               ),
               _ => const Center(child: CircularProgressIndicator()),
@@ -186,11 +191,15 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
             (null, 'sem efeito'),
             for (final f in widget.formacoes) (f.id, detalheFormacao(f)),
           ]) ...[
-            OpcaoEscolha(
-              titulo: nomeFormacao(id),
-              detalhe: detalhe,
-              selecionada: id == widget.atual,
-              aoTocar: _ocupado ? null : () => _escolher(id),
+            AlvoGuia(
+              ativo: (GuiaControlador.of(context)?.guiaFormacao ?? false) && id == widget.formacoes.firstOrNull?.id,
+              texto: 'Escolha uma formação: ela protege você de todos os ataques até mudar de novo.',
+              child: OpcaoEscolha(
+                titulo: nomeFormacao(id),
+                detalhe: detalhe,
+                selecionada: id == widget.atual,
+                aoTocar: _ocupado ? null : () => _escolher(id),
+              ),
             ),
             const SizedBox(height: 8),
           ],

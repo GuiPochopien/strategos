@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
 import 'folhas_combate.dart';
+import 'guia.dart';
 
 /// O que fazer no passo e onde no app: ("Explore uma província", "Império → Explorar").
 (String, String?) instrucaoPasso(RequisitoTutorial r) => switch (r) {
@@ -39,11 +40,26 @@ String textoRecompensa(RecompensaTutorial r) {
 /// Cartão do tutorial no topo da aba Império: recompensas a receber, o próximo passo e pular.
 /// Some quando todas as recompensas foram recebidas.
 class TutorialCartao extends StatelessWidget {
-  const TutorialCartao({super.key, required this.tutorial, required this.receber, required this.pular});
+  const TutorialCartao({
+    super.key,
+    required this.tutorial,
+    required this.receber,
+    required this.pular,
+    this.guiaReceber = false,
+    this.guiaOculto = false,
+    this.mostrarGuia,
+  });
 
   final Tutorial tutorial;
   final ValueChanged<PassoTutorial> receber;
   final VoidCallback pular;
+
+  /// O guia aponta para o primeiro "Receber".
+  final bool guiaReceber;
+
+  /// O jogador ocultou o guia: o cartão oferece mostrar de novo.
+  final bool guiaOculto;
+  final VoidCallback? mostrarGuia;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +95,7 @@ class TutorialCartao extends StatelessWidget {
             minHeight: 4,
             borderRadius: .circular(2),
           ),
-          for (final p in t.passos.where((p) => p.aReceber)) ...[
+          for (final (i, p) in t.passos.where((p) => p.aReceber).indexed) ...[
             const SizedBox(height: 10),
             Row(
               children: [
@@ -87,16 +103,20 @@ class TutorialCartao extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(child: Text(instrucaoPasso(p.requisito).$1, style: const TextStyle(fontSize: 13))),
                 const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () => receber(p),
-                  // o tema estica os botões na largura toda; aqui ele fica ao lado do texto
-                  style: FilledButton.styleFrom(
-                    visualDensity: .compact,
-                    padding: const .symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 34),
-                    textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: .w600, fontSize: 13),
+                AlvoGuia(
+                  ativo: guiaReceber && i == 0,
+                  texto: 'Passo cumprido! Toque para receber a recompensa.',
+                  child: FilledButton(
+                    onPressed: () => receber(p),
+                    // o tema estica os botões na largura toda; aqui ele fica ao lado do texto
+                    style: FilledButton.styleFrom(
+                      visualDensity: .compact,
+                      padding: const .symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 34),
+                      textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: .w600, fontSize: 13),
+                    ),
+                    child: Text(p.recompensa.vazia ? 'Concluir' : 'Receber ${textoRecompensa(p.recompensa)}'),
                   ),
-                  child: Text(p.recompensa.vazia ? 'Concluir' : 'Receber ${textoRecompensa(p.recompensa)}'),
                 ),
               ],
             ),
@@ -110,9 +130,14 @@ class TutorialCartao extends StatelessWidget {
             }, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
             Text('Recompensa: ${textoRecompensa(proximo.recompensa)}', style: suave),
           ],
-          Align(
-            alignment: .centerRight,
-            child: TextButton(onPressed: pular, child: const Text('Pular e receber tudo')),
+          // em telas estreitas, os dois botões quebram a linha em vez de transbordar
+          Wrap(
+            alignment: .end,
+            children: [
+              if (guiaOculto && mostrarGuia != null)
+                TextButton(onPressed: mostrarGuia, child: const Text('Mostrar o guia')),
+              TextButton(onPressed: pular, child: const Text('Pular e receber tudo')),
+            ],
           ),
         ],
       ),
@@ -202,7 +227,11 @@ class _ConfirmarTutorialState extends State<_ConfirmarTutorial> {
                 children: [
                   CaixaLinhas(linhas: [('Você recebe', textoRecompensa(r.recompensa))]),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                  AlvoGuia(
+                    ativo: !pular && (GuiaControlador.of(context)?.emAndamento ?? false),
+                    texto: 'Toque em Confirmar.',
+                    child: FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                  ),
                 ],
               ),
               _ => const Center(child: CircularProgressIndicator()),

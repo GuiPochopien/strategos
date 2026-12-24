@@ -220,6 +220,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   espionagens), uma vez só; {acao: "pular_tutorial"} entrega tudo o que falta (linhas com `pulado`); /estado traz
   `tutorial` (passos, cumprido, recebido, estratagemas). Estratagemas ganhos ficam em `imperios.estratagemas`.
   App: cartão no topo do Império (a receber, próximo passo, pular), com prévia antes de confirmar.
+  Guia (telas/guia.dart): contorno dourado e balão com seta no botão do próximo passo, tela a tela (aba, botão,
+  "Ver custo", "Confirmar"; na folha a construção e a quantidade do passo já vêm escolhidas); recompensa a receber
+  vem antes do próximo passo; o × oculta o guia e "Mostrar o guia" no cartão traz de volta. `GuiaEscopo` fica no
+  `builder` do MaterialApp para alcançar folhas e páginas; o destaque só aparece na tela de cima.
   Escolhas a confirmar com o dono: passos em qualquer ordem; recompensa recebida com um toque (não automática);
   "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
   começa com 2 minas e sem os 2 turnos do explorar).

@@ -5,6 +5,7 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
+import 'guia.dart';
 
 enum TipoAcao {
   governar('Governar', 'Quantos turnos'),
@@ -31,6 +32,7 @@ Future<String?> mostrarPainelAcao(
   required TipoAcao tipo,
   List<String> opcoes = const [],
   String? opcaoInicial,
+  int quantidadeInicial = 1,
   String Function(String? opcao)? detalhe,
 }) {
   return showModalBottomSheet<String>(
@@ -40,7 +42,14 @@ Future<String?> mostrarPainelAcao(
     shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
     builder: (_) => Padding(
       padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: PainelAcao(api: api, tipo: tipo, opcoes: opcoes, opcaoInicial: opcaoInicial, detalhe: detalhe),
+      child: PainelAcao(
+        api: api,
+        tipo: tipo,
+        opcoes: opcoes,
+        opcaoInicial: opcaoInicial,
+        quantidadeInicial: quantidadeInicial,
+        detalhe: detalhe,
+      ),
     ),
   );
 }
@@ -54,6 +63,7 @@ class PainelAcao extends StatefulWidget {
     required this.tipo,
     this.opcoes = const [],
     this.opcaoInicial,
+    this.quantidadeInicial = 1,
     this.detalhe,
   });
 
@@ -63,6 +73,7 @@ class PainelAcao extends StatefulWidget {
   /// Tipos de construção ou de tropa, para construir e treinar.
   final List<String> opcoes;
   final String? opcaoInicial;
+  final int quantidadeInicial;
 
   /// Linha de ajuda com números do servidor (ex.: custo de uma unidade), para a opção escolhida.
   final String Function(String? opcao)? detalhe;
@@ -73,7 +84,7 @@ class PainelAcao extends StatefulWidget {
 
 class _PainelAcaoState extends State<PainelAcao> {
   late String? _opcao = widget.opcaoInicial ?? widget.opcoes.firstOrNull;
-  final _quantidade = TextEditingController(text: '1');
+  late final _quantidade = TextEditingController(text: '${widget.quantidadeInicial}');
 
   /// Prévia do pedido atual; some quando o pedido muda.
   (PedidoAcao, ResultadoAcao)? _previa;
@@ -137,6 +148,17 @@ class _PainelAcaoState extends State<PainelAcao> {
     }
   });
 
+  /// O que o passo do tutorial pede, em uma linha, no topo da folha.
+  String _dicaGuia() => switch (GuiaControlador.of(context)?.requisito) {
+    RequisitoConstruir(:final construcoes) when construcoes.length > 1 =>
+      'Tutorial: construa ${construcoes.map(rotulo).join(' e ')}, um de cada vez.',
+    RequisitoConstruir(:final construcoes) => 'Tutorial: construa ${construcoes.map(rotulo).join(' e ')}.',
+    RequisitoGovernarLote(:final n) => 'Tutorial: governe $n turnos de uma vez.',
+    RequisitoSimples(tipo: 'explorar') => 'Tutorial: explore uma província.',
+    RequisitoSimples(tipo: 'treinar') => 'Tutorial: treine algumas tropas.',
+    _ => 'Tutorial',
+  };
+
   /// "Construiu 5 mercado: −400 ouro, −50 pedra · 5 turnos."
   static String _resumo(PedidoAcao p, AcaoAceita r) {
     final verbo = switch (p) {
@@ -156,6 +178,7 @@ class _PainelAcaoState extends State<PainelAcao> {
   @override
   Widget build(BuildContext context) {
     final pedido = _pedido;
+    final guiado = GuiaControlador.of(context)?.guiaAcao(widget.tipo) ?? false;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const .fromLTRB(20, 16, 20, 20),
@@ -164,6 +187,10 @@ class _PainelAcaoState extends State<PainelAcao> {
           mainAxisSize: .min,
           children: [
             Text(widget.tipo.titulo, style: estiloTitulo.copyWith(fontSize: 18)),
+            if (guiado) ...[
+              const SizedBox(height: 4),
+              Text(_dicaGuia(), style: const TextStyle(fontSize: 13, color: Cores.carmim)),
+            ],
             const SizedBox(height: 12),
             if (widget.tipo.temOpcoes) ...[
               Text(widget.tipo == .construir ? 'Construção' : 'Tropa', style: estiloRotulo),
@@ -197,12 +224,20 @@ class _PainelAcaoState extends State<PainelAcao> {
             if (_previa case (final pedidoPrevia, final resultado))
               _CartaoPrevia(
                 resultado: resultado,
+                guiado: guiado,
                 ocupado: _ocupado,
                 confirmar: () => _confirmar(pedidoPrevia),
                 usarMaximo: (n) => _mudou(() => _quantidade.text = '$n'),
               )
             else
-              OutlinedButton(onPressed: pedido == null || _ocupado ? null : _verCusto, child: const Text('Ver custo')),
+              AlvoGuia(
+                ativo: guiado && pedido != null,
+                texto: 'Toque em Ver custo: o servidor mostra quanto vai gastar antes de você confirmar.',
+                child: OutlinedButton(
+                  onPressed: pedido == null || _ocupado ? null : _verCusto,
+                  child: const Text('Ver custo'),
+                ),
+              ),
             if (_erro case final e?)
               Padding(
                 padding: const .only(top: 8),
@@ -218,12 +253,14 @@ class _PainelAcaoState extends State<PainelAcao> {
 class _CartaoPrevia extends StatelessWidget {
   const _CartaoPrevia({
     required this.resultado,
+    this.guiado = false,
     required this.ocupado,
     required this.confirmar,
     required this.usarMaximo,
   });
 
   final ResultadoAcao resultado;
+  final bool guiado;
   final bool ocupado;
   final VoidCallback confirmar;
   final void Function(int) usarMaximo;
@@ -246,7 +283,11 @@ class _CartaoPrevia extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: ocupado ? null : confirmar, child: const Text('Confirmar')),
+          AlvoGuia(
+            ativo: guiado,
+            texto: 'Tudo certo? Toque em Confirmar.',
+            child: FilledButton(onPressed: ocupado ? null : confirmar, child: const Text('Confirmar')),
+          ),
         ],
       ),
       AcaoRecusada(:final mensagem, :final maximoPossivel) => Column(

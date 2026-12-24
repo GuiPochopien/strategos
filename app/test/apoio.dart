@@ -65,13 +65,18 @@ class ApiFalsa implements JogoApi {
   final entradas = <Map<String, String?>>[];
   int leiturasEstado = 0;
 
+  /// Muda o JSON do estado antes de devolver (ex.: o andamento do tutorial).
+  void Function(Map<String, dynamic> estado)? ajustarEstado;
+
   @override
   Future<InfoRound> round() async => InfoRound.fromJson(respostaDemo(temImperio ? 'round' : 'round_sem_imperio'));
 
   @override
   Future<EstadoImperio> estado() async {
     leiturasEstado++;
-    return EstadoImperio.fromJson(respostaDemo('estado'));
+    final j = respostaDemo('estado');
+    ajustarEstado?.call(j);
+    return EstadoImperio.fromJson(j);
   }
 
   @override
@@ -169,11 +174,17 @@ void telaGrande(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<ApiFalsa> abrirLogado(WidgetTester tester, {bool temImperio = true, bool comAusencia = false}) async {
+Future<ApiFalsa> abrirLogado(
+  WidgetTester tester, {
+  bool temImperio = true,
+  bool comAusencia = false,
+  void Function(Map<String, dynamic> estado)? ajustarEstado,
+}) async {
   telaGrande(tester);
   final api = ApiFalsa()
     ..temImperio = temImperio
-    ..comAusencia = comAusencia;
+    ..comAusencia = comAusencia
+    ..ajustarEstado = ajustarEstado;
   final sessao = DemoSessao();
   await sessao.entrar('a@b.c', 'senha123');
   await tester.pumpWidget(StrategosApp(sessao: sessao, api: api));

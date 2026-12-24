@@ -9,6 +9,7 @@ import 'combate_textos.dart';
 import 'componentes.dart';
 import 'folhas_combate.dart';
 import 'relatorio_tela.dart';
+import 'guia.dart';
 
 /// Tipos de ataque do protótipo. O cerco ainda não existe nas regras (decisão 14).
 const _tiposAtaque = [
@@ -123,6 +124,11 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   @override
   Widget build(BuildContext context) {
+    final guia = GuiaControlador.of(context);
+    final guiado = guia != null && guia.guiaAtacar && widget.alvo.treino;
+    final tiposEnviados = _tropas.values.where((n) => n > 0).length;
+    // "montar composição" pede mais de um tipo de tropa no mesmo ataque
+    final faltaComposicao = guiado && guia.guiaComposicao && tiposEnviados < 2;
     final a = widget.alvo;
     final c = widget.estado.combate;
     final relatorio = widget.relatorio;
@@ -182,18 +188,24 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              const Expanded(child: TituloSecao('Tropas')),
-              TextButton(
-                onPressed: () => _mudou(() {
-                  for (final t in _tropasDisponiveis) {
-                    _quantidades[t]!.text = '${widget.estado.tropas[t]}';
-                  }
-                }),
-                child: const Text('Mandar todas'),
-              ),
-            ],
+          AlvoGuia(
+            ativo: faltaComposicao,
+            texto: _tropasDisponiveis.length < 2
+                ? 'Este passo pede dois tipos de tropa no mesmo ataque. Treine outro tipo na aba Exército.'
+                : 'Mande pelo menos dois tipos de tropa juntos.',
+            child: Row(
+              children: [
+                const Expanded(child: TituloSecao('Tropas')),
+                TextButton(
+                  onPressed: () => _mudou(() {
+                    for (final t in _tropasDisponiveis) {
+                      _quantidades[t]!.text = '${widget.estado.tropas[t]}';
+                    }
+                  }),
+                  child: const Text('Mandar todas'),
+                ),
+              ],
+            ),
           ),
           if (_tropasDisponiveis.isEmpty)
             const Text('Você não tem soldados. Treine tropas na aba Exército.')
@@ -250,18 +262,26 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _ocupado ? null : () => _confirmar(pedido),
-                    child: Text('Atacar com ${inteiro(pedido.tropas.values.fold(0, (a, b) => a + b))}'),
+                  AlvoGuia(
+                    ativo: guiado && !faltaComposicao,
+                    texto: 'Tudo pronto: toque para atacar.',
+                    child: FilledButton(
+                      onPressed: _ocupado ? null : () => _confirmar(pedido),
+                      child: Text('Atacar com ${inteiro(pedido.tropas.values.fold(0, (a, b) => a + b))}'),
+                    ),
                   ),
                 ],
               ),
               CombateRecusado(:final mensagem) => Text('Não dá: $mensagem'),
             }
           else
-            OutlinedButton(
-              onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
-              child: Text('${inteiro(_totalEnviado)} soldados · ${c.turnosAtaque} turnos · ver custo'),
+            AlvoGuia(
+              ativo: guiado && !faltaComposicao && _totalEnviado > 0,
+              texto: 'Toque para ver o custo do ataque antes de confirmar.',
+              child: OutlinedButton(
+                onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
+                child: Text('${inteiro(_totalEnviado)} soldados · ${c.turnosAtaque} turnos · ver custo'),
+              ),
             ),
           if (_erro case final e?)
             Padding(

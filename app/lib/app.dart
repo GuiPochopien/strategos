@@ -9,6 +9,7 @@ import 'tema.dart';
 import 'telas/entrada_tela.dart';
 import 'telas/jogo_tela.dart';
 import 'telas/login_tela.dart';
+import 'telas/guia.dart';
 
 class StrategosApp extends StatelessWidget {
   const StrategosApp({super.key, required this.sessao, required this.api, this.demo = false});
@@ -25,17 +26,19 @@ class StrategosApp extends StatelessWidget {
       title: 'Strategos',
       theme: temaStrategos(),
       // O protótipo é de celular: no navegador largo, a coluna fica no centro.
-      builder: (context, child) => ColoredBox(
-        color: Cores.borda,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: .stretch,
-              children: [
-                if (demo) const _FaixaDemo(),
-                Expanded(child: child!),
-              ],
+      builder: (context, child) => GuiaEscopo(
+        child: ColoredBox(
+          color: Cores.borda,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  if (demo) const _FaixaDemo(),
+                  Expanded(child: child!),
+                ],
+              ),
             ),
           ),
         ),

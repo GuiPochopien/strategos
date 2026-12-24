@@ -7,6 +7,7 @@ import 'combate_textos.dart';
 import 'componentes.dart';
 import 'estratagemas_secao.dart';
 import 'painel_acao.dart';
+import 'guia.dart';
 
 /// Aba Exército do protótipo: tropas atuais com a parte de cada tipo no exército,
 /// botão de treinar por tipo, o exercício militar e a formação de defesa.
@@ -33,6 +34,7 @@ class ExercitoPainel extends StatelessWidget {
     final e = estado;
     final m = e.militar;
     final espioes = e.tropas['espioes'] ?? 0;
+    final guiaTreinar = GuiaControlador.of(context)?.guiaAcao(.treinar) ?? false;
     return ListView(
       padding: const .fromLTRB(20, 16, 20, 24),
       children: [
@@ -47,6 +49,7 @@ class ExercitoPainel extends StatelessWidget {
         const SizedBox(height: 8),
         for (final tipo in m.tiposTropa) ...[
           _LinhaTropa(
+            guiado: guiaTreinar && tipo == m.tiposTropa.first,
             tipo: tipo,
             quantidade: e.tropas[tipo] ?? 0,
             // espiões ficam fora da conta do exército
@@ -79,16 +82,20 @@ class ExercitoPainel extends StatelessWidget {
         const SizedBox(height: 16),
         const Text('Formação de defesa', style: estiloTitulo),
         const SizedBox(height: 8),
-        BotaoAcao(
-          titulo: nomeFormacao(e.formacaoDefesa),
-          detalhe: e.formacaoDefesa == null
-              ? 'sem formação · toque para escolher (não custa nada)'
-              : [
-                  for (final f in e.combate.formacoesDefesa)
-                    if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
-                ].join(),
-          destaque: e.formacaoDefesa == null,
-          aoTocar: mudarFormacaoDefesa,
+        AlvoGuia(
+          ativo: GuiaControlador.of(context)?.guiaFormacao ?? false,
+          texto: 'Toque para escolher a formação de defesa. Não custa nada.',
+          child: BotaoAcao(
+            titulo: nomeFormacao(e.formacaoDefesa),
+            detalhe: e.formacaoDefesa == null
+                ? 'sem formação · toque para escolher (não custa nada)'
+                : [
+                    for (final f in e.combate.formacoesDefesa)
+                      if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
+                  ].join(),
+            destaque: e.formacaoDefesa == null,
+            aoTocar: mudarFormacaoDefesa,
+          ),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -104,6 +111,7 @@ class ExercitoPainel extends StatelessWidget {
 
 class _LinhaTropa extends StatelessWidget {
   const _LinhaTropa({
+    this.guiado = false,
     required this.tipo,
     required this.quantidade,
     required this.parte,
@@ -111,6 +119,8 @@ class _LinhaTropa extends StatelessWidget {
     required this.treinar,
   });
 
+  /// O guia do tutorial aponta para o botão de treinar desta tropa.
+  final bool guiado;
   final String tipo;
   final int quantidade;
 
@@ -166,16 +176,20 @@ class _LinhaTropa extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          IconButton.outlined(
-            tooltip: 'Treinar ${rotulo(tipo)}',
-            onPressed: treinar,
-            style: IconButton.styleFrom(
-              fixedSize: const Size.square(44),
-              backgroundColor: Cores.fundo,
-              side: const BorderSide(color: Cores.borda),
-              shape: RoundedRectangleBorder(borderRadius: .circular(8)),
+          AlvoGuia(
+            ativo: guiado,
+            texto: 'Toque no + para treinar ${rotulo(tipo)}.',
+            child: IconButton.outlined(
+              tooltip: 'Treinar ${rotulo(tipo)}',
+              onPressed: treinar,
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(44),
+                backgroundColor: Cores.fundo,
+                side: const BorderSide(color: Cores.borda),
+                shape: RoundedRectangleBorder(borderRadius: .circular(8)),
+              ),
+              icon: const Text('+', style: TextStyle(fontSize: 18, color: Cores.texto)),
             ),
-            icon: const Text('+', style: TextStyle(fontSize: 18, color: Cores.texto)),
           ),
         ],
       ),

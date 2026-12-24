@@ -9,6 +9,7 @@ import 'combate_textos.dart';
 import 'componentes.dart';
 import 'folhas_combate.dart';
 import 'noticias_tela.dart';
+import 'guia.dart';
 
 /// Página do oponente (protótipo "Oponente"): faixa nas cores da civilização dele,
 /// dados públicos, o que seus espiões sabem e os botões Espionar, Sabotar e Atacar.
@@ -93,6 +94,8 @@ class _OponenteTelaState extends State<OponenteTela> {
     final casca = Casca.de(a.civilizacaoId);
     final impedimento = a.impedimento;
     final relatorio = _relatorio;
+    final guia = GuiaControlador.of(context);
+    final guiaTreino = guia != null && a.treino;
     return Scaffold(
       body: Column(
         crossAxisAlignment: .stretch,
@@ -110,10 +113,14 @@ class _OponenteTelaState extends State<OponenteTela> {
                   children: [
                     Align(
                       alignment: .centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.chevron_left, color: Cores.textoClaro),
-                        label: const Text('Voltar', style: TextStyle(color: Cores.textoClaro)),
+                      child: AlvoGuia(
+                        ativo: guia?.aReceber ?? false,
+                        texto: 'Passo cumprido! Volte para receber a recompensa.',
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.chevron_left, color: Cores.textoClaro),
+                          label: const Text('Voltar', style: TextStyle(color: Cores.textoClaro)),
+                        ),
                       ),
                     ),
                     Brasao(civilizacao: a.civilizacaoId, largura: 56),
@@ -204,7 +211,11 @@ class _OponenteTelaState extends State<OponenteTela> {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(onPressed: _espionar, child: const Text('Espionar')),
+                          child: AlvoGuia(
+                            ativo: guiaTreino && guia.guiaEspionar,
+                            texto: 'Toque em Espionar: seus espiões tentam ver o exército dele.',
+                            child: OutlinedButton(onPressed: _espionar, child: const Text('Espionar')),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -220,9 +231,13 @@ class _OponenteTelaState extends State<OponenteTela> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton(
-                            onPressed: impedimento == null ? _atacar : null,
-                            child: const Text('Atacar'),
+                          child: AlvoGuia(
+                            ativo: guiaTreino && guia.guiaAtacar && impedimento == null,
+                            texto: 'Toque em Atacar para montar o ataque.',
+                            child: FilledButton(
+                              onPressed: impedimento == null ? _atacar : null,
+                              child: const Text('Atacar'),
+                            ),
                           ),
                         ),
                       ],
