@@ -14,6 +14,7 @@ import 'explicacoes.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
+import 'treino_folha.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
@@ -112,25 +113,24 @@ class _JogoTelaState extends State<JogoTela> {
         _ => 1,
       },
       detalhe: switch (tipo) {
-        .construir => (
-          c,
-        ) => '${rotuloRecurso(c ?? '')}: ${oQueConstrucaoFaz(c)} · Você tem ${inteiro(e.construcoes[c] ?? 0)}.',
-        .treinar =>
-          (t) =>
-              'Cada unidade: ${listaCusto(m.custoTreino[t] ?? const {})}. '
-              'Até ${inteiro(m.treinoPorLote)} por lote de ${m.turnosPorLote} ${m.turnosPorLote == 1 ? 'turno' : 'turnos'}. '
-              'Exército: ${inteiro(m.soldados)} de ${inteiro(m.limiteExercito)} soldados.',
-        .reforcarMuralha =>
-          (_) =>
-              'Nível ${e.muralha} de ${m.muralhaMaximo}. O próximo custa '
-              '${inteiro((m.custoMuralha['pedra'] ?? 0).ceil())} pedra; cada nível seguinte custa mais.',
-        .exercicio =>
-          (_) =>
-              '${variacao(m.moralExercicio, casas: 0)} moral por ${inteiro((m.custoExercicio['ouro'] ?? 0).ceil())} ouro. '
-              'Restam ${m.exerciciosRestantesHoje} hoje.',
+        .construir => (c) => '${_frase(oQueConstrucaoFaz(c))} · tem ${inteiro(e.construcoes[c] ?? 0)}',
+        .treinar => (t) => '${listaCusto(m.custoTreino[t] ?? const {})} por unidade',
+        .reforcarMuralha => (_) => 'Nível ${e.muralha} de ${m.muralhaMaximo}',
+        .exercicio => (_) => '${variacao(m.moralExercicio, casas: 0)} moral · restam ${m.exerciciosRestantesHoje} hoje',
         _ => null,
       },
     );
+    if (resumo == null || !mounted) return;
+    _depoisDaAcao(resumo);
+  }
+
+  /// Folha "Treinar tropas". No tutorial, já vem com uma unidade da tropa que o passo sugere.
+  Future<void> _treinar() async {
+    if (!GuiaControlador.permite(context, 'treinar')) return;
+    final e = _ultimo!;
+    final guiado = GuiaControlador.of(context)?.guiaAcao(.treinar) ?? false;
+    final sugerida = guiado ? tipoDoTutorial(e) : null;
+    final resumo = await mostrarFolhaTreino(context, api: widget.api, estado: e, inicial: {?sugerida: 1});
     if (resumo == null || !mounted) return;
     _depoisDaAcao(resumo);
   }
@@ -160,7 +160,8 @@ class _JogoTelaState extends State<JogoTela> {
       api: widget.api,
       pedido: const IniciarTregua(),
       titulo: 'Pedir trégua',
-      explicacao: 'Durante a trégua ninguém ataca você. Ela tem limite de usos por dia e tempo de recarga.',
+      explicacao: 'Ninguém ataca você enquanto durar. Atacar, espionar ou sabotar encerra a trégua.',
+      estado: _ultimo,
     );
     if (r == null || !mounted) return;
     _depoisDaAcao(
@@ -281,6 +282,7 @@ class _JogoTelaState extends State<JogoTela> {
                         estado: e,
                         ultimaAcao: _ultimaAcao,
                         abrirAcao: _abrirAcao,
+                        treinar: _treinar,
                         mudarFormacaoDefesa: _mudarFormacaoDefesa,
                         comprarEstratagema: () => _estratagema(e, const ComprarEstratagemas(1)),
                         usarEstratagema: (tipo) => _estratagema(e, UsarEstratagema(tipo)),
@@ -545,3 +547,5 @@ class _Erro extends StatelessWidget {
     );
   }
 }
+
+String _frase(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

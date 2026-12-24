@@ -23,6 +23,7 @@ import {
   separarMarcha,
   type SituacaoAtaque,
   type Sql,
+  validarPredefinicaoAtaque,
 } from "./deps.ts";
 import { ErroServico, roundEncerrado, semImperio } from "./erros.ts";
 import { lerPedidoCombate, type PedidoCombate } from "./pedidos.ts";
@@ -32,6 +33,7 @@ import {
   type Imperio,
   imperioDoJogador,
   imperioPorId,
+  listaPredefinicoes,
   registrarAcao,
   salvarDadosCombate,
   salvarEstado,
@@ -185,6 +187,8 @@ export async function acaoCombate(
         return { ...base, ...await tregua(tx, jogadorId, proprio, corpo, agora, confirmar) };
       case "formacao_defesa":
         return { ...base, ...await formacaoDefesa(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
+      case "predefinicao_ataque":
+        return { ...base, ...await predefinicaoAtaque(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
     }
   };
   if (!confirmar) return await executar(sql);
@@ -509,6 +513,39 @@ async function formacaoDefesa(
   await salvarDadosCombate(tx, imp.id, { formacaoDefesa: pedido.formacao });
   await registrar(tx, imp, jogadorId, "formacao_defesa", corpo, resposta, 0, antes, {
     formacaoDefesa: pedido.formacao,
+  }, agora);
+  return resposta;
+}
+
+/** Salva ou apaga uma composição de ataque (não gasta turnos). */
+async function predefinicaoAtaque(
+  tx: Sql,
+  jogadorId: string,
+  proprio: Imperio,
+  pedido: Extract<PedidoCombate, { acao: "predefinicao_ataque" }>,
+  corpo: unknown,
+  agora: Date,
+  confirmar: boolean,
+) {
+  const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
+  const config = await configPorId(tx, imp.configId);
+  const antes = { predefinicoesAtaque: imp.predefinicoesAtaque };
+  const p = pedido.predefinicao;
+  const invalida = p === null
+    ? (pedido.posicao >= 0 && pedido.posicao < config.combate.predefinicoesAtaque ? null : "posição inválida")
+    : validarPredefinicaoAtaque(config, imp.estado.civilizacao, pedido.posicao, p);
+  if (invalida) {
+    const r = recusa("pedido_invalido", invalida);
+    if (confirmar) await registrar(tx, imp, jogadorId, "predefinicao_ataque", corpo, r, 0, antes, null, agora);
+    return r;
+  }
+  const lista = listaPredefinicoes(config, imp);
+  lista[pedido.posicao] = p && { ...p, tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)) };
+  const resposta = { ok: true as const, predefinicoesAtaque: lista };
+  if (!confirmar) return resposta;
+  await salvarDadosCombate(tx, imp.id, { predefinicoesAtaque: lista });
+  await registrar(tx, imp, jogadorId, "predefinicao_ataque", corpo, resposta, 0, antes, {
+    predefinicoesAtaque: lista,
   }, agora);
   return resposta;
 }

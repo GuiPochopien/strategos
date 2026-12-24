@@ -32,6 +32,8 @@ export type Pedido =
   | { acao: "reforcar_muralha"; n: number }
   | { acao: "exercicio"; n: number }
   | { acao: "treinar"; tipo: string; n: number }
+  /** Vários tipos de tropa de uma vez (`n` é o total de unidades). */
+  | { acao: "treinar"; tropas: Record<string, number>; n: number }
   | { acao: "imposto"; n: number };
 
 const ACOES = ["governar", "construir", "explorar", "reforcar_muralha", "exercicio", "treinar", "imposto"];
@@ -198,13 +200,22 @@ function validarPedido(config: Config, pedido: Pedido): string | null {
   if (pedido.acao === "construir" && !(pedido.tipo in config.construcoes.tipos)) {
     return `construção desconhecida: ${pedido.tipo}`;
   }
-  if (pedido.acao === "treinar" && !(pedido.tipo in config.tropas)) return `tropa desconhecida: ${pedido.tipo}`;
+  if (pedido.acao === "treinar" && "tropas" in pedido) {
+    let total = 0;
+    for (const [tipo, q] of Object.entries(pedido.tropas)) {
+      if (!(tipo in config.tropas)) return `tropa desconhecida: ${tipo}`;
+      if (!Number.isInteger(q) || q < 0) return "a quantidade de cada tropa deve ser um inteiro não negativo";
+      total += q;
+    }
+    if (total !== pedido.n) return "o total não confere com as tropas pedidas";
+  } else if (pedido.acao === "treinar" && !(pedido.tipo in config.tropas)) return `tropa desconhecida: ${pedido.tipo}`;
   return null;
 }
 
 export function executarLote(config: Config, estado: EstadoImperio, ctx: Contexto, pedido: Pedido): Resultado {
   const invalido = validarPedido(config, pedido);
   if (invalido) return recusar("pedido_invalido", invalido, 0);
+  if (pedido.acao === "treinar" && "tropas" in pedido) return treinarVarios(config, estado, ctx, pedido.tropas);
   if (pedido.acao === "treinar") return treinar(config, estado, ctx, pedido);
   if (pedido.acao === "imposto") return definirImposto(config, estado, ctx, pedido.n);
 
@@ -371,6 +382,56 @@ function treinar(
   const turnosGastos = Math.ceil(n / porLote) * turnosPorLote;
   const e = gastarTurnos(config, novo, ctx, turnosGastos);
 
+  const producao = zeroRecursos();
+  for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
+  return { ok: true, estado: e, custo, producao, turnosGastos, ouroPorTurnoDepois: ouroPorTurno(config, e, ctx) };
+}
+
+/**
+ * Treinar vários tipos de tropa de uma vez (decisão do dono): paga tudo, forma as unidades e gasta um lote de
+ * turnos para cada `treinoPorLote` unidades do total, como se fosse um tipo só. Com um tipo só, é `treinar`.
+ */
+function treinarVarios(
+  config: Config,
+  estado: EstadoImperio,
+  ctx: Contexto,
+  pedido: Record<string, number>,
+): Resultado {
+  const tipos = Object.entries(pedido).filter(([, q]) => q > 0);
+  if (tipos.length === 1) return treinar(config, estado, ctx, { tipo: tipos[0][0], n: tipos[0][1] });
+  const total = tipos.reduce((s, [, q]) => s + q, 0);
+  const porLote = treinoPorLote(config, estado);
+  const turnosGastos = Math.ceil(total / porLote) * config.acoesTurnos.treinar;
+  if (estado.turnos < turnosGastos) {
+    return recusar(
+      "turnos_insuficientes",
+      `faltam turnos: este treino gasta ${turnosGastos}, restam ${estado.turnos}`,
+      0,
+    );
+  }
+  const custo = zeroRecursos();
+  for (const [tipo, q] of tipos) {
+    const unidade = custoTreino(config, estado, tipo);
+    for (const rec of RECURSOS) custo[rec] += unidade[rec] * q;
+  }
+  for (const rec of RECURSOS) {
+    if (custo[rec] > Math.max(0, estado.recursos[rec]) + 1e-9) {
+      return recusar(`${rec}_insuficiente` as MotivoRecusa, `falta ${rec}: o treino custa ${Math.ceil(custo[rec])}`, 0);
+    }
+  }
+  const novosSoldados = tipos.reduce((s, [tipo, q]) => s + (tipo === TIPO_ESPIAO ? 0 : q), 0);
+  const limite = limiteExercito(config, estado);
+  if (novosSoldados > 0 && soldados(estado) + novosSoldados > limite) {
+    return recusar(
+      "limite_exercito",
+      `o exército pode ter até ${Math.floor(limite)} soldados (fração da população)`,
+      0,
+    );
+  }
+  const novo = clonar(estado);
+  for (const rec of RECURSOS) novo.recursos[rec] -= custo[rec];
+  for (const [tipo, q] of tipos) novo.tropas[tipo] = (novo.tropas[tipo] ?? 0) + q;
+  const e = gastarTurnos(config, novo, ctx, turnosGastos);
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
   return { ok: true, estado: e, custo, producao, turnosGastos, ouroPorTurnoDepois: ouroPorTurno(config, e, ctx) };

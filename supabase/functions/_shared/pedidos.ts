@@ -3,7 +3,7 @@
  * só os campos esperados são lidos, com o tipo conferido; o resto é ignorado.
  * Custos, turnos e resultados nunca são aceitos do app.
  */
-import type { Pedido, TipoAtaque } from "./deps.ts";
+import type { Pedido, PredefinicaoAtaque, TipoAtaque } from "./deps.ts";
 import { pedidoInvalido } from "./erros.ts";
 
 type Obj = Record<string, unknown>;
@@ -38,7 +38,8 @@ function inteiro(o: Obj, campo: string): number {
 export function lerPedidoAcao(corpo: unknown): Pedido {
   const o = objeto(corpo);
   const acao = o.acao;
-  const n = inteiro(o, "n");
+  // treinar vários tipos não manda "n" (o total sai das tropas)
+  const n = acao === "treinar" ? 0 : inteiro(o, "n");
   switch (acao) {
     case "governar":
     case "explorar":
@@ -46,8 +47,17 @@ export function lerPedidoAcao(corpo: unknown): Pedido {
     case "exercicio":
     case "imposto":
       return { acao, n };
+    case "treinar": {
+      // vários tipos de uma vez: {acao: "treinar", tropas: {lanceiros: 50, cavalaria: 100}}
+      if (o.tropas !== undefined) {
+        const tropasPedidas = tropas(o);
+        const total = Object.values(tropasPedidas).reduce((s, q) => s + q, 0);
+        if (total < 1) throw pedidoInvalido("escolha ao menos uma unidade");
+        return { acao, tropas: tropasPedidas, n: total };
+      }
+      return { acao, tipo: texto(o, "tipo", 30), n: inteiro(o, "n") };
+    }
     case "construir":
-    case "treinar":
       return { acao, tipo: texto(o, "tipo", 30), n };
     default:
       throw pedidoInvalido(
@@ -72,14 +82,23 @@ export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
 }
 
 /** Ações de combate: têm rotas próprias no serviço (travas e históricos diferentes do lote). */
-export const ACOES_COMBATE = ["atacar", "espionar", "sabotar", "tregua", "formacao_defesa"] as const;
+export const ACOES_COMBATE = [
+  "atacar",
+  "espionar",
+  "sabotar",
+  "tregua",
+  "formacao_defesa",
+  "predefinicao_ataque",
+] as const;
 
 export type PedidoCombate =
   | { acao: "atacar"; alvo: string; tipo: TipoAtaque; tropas: Record<string, number>; formacao: string | null }
   | { acao: "espionar"; alvo: string }
   | { acao: "sabotar"; alvo: string }
   | { acao: "tregua" }
-  | { acao: "formacao_defesa"; formacao: string | null };
+  | { acao: "formacao_defesa"; formacao: string | null }
+  /** Salva (ou apaga, sem `predefinicao`) a composição de ataque da posição `posicao`. */
+  | { acao: "predefinicao_ataque"; posicao: number; predefinicao: PredefinicaoAtaque | null };
 
 export function ehPedidoCombate(corpo: unknown): boolean {
   return typeof corpo === "object" && corpo !== null &&
@@ -136,6 +155,14 @@ export function lerPedidoCombate(corpo: unknown): PedidoCombate {
       return { acao: "tregua" };
     case "formacao_defesa":
       return { acao: "formacao_defesa", formacao: textoOuNulo(o, "formacao") };
+    case "predefinicao_ataque":
+      return {
+        acao: "predefinicao_ataque",
+        posicao: inteiro(o, "posicao"),
+        predefinicao: o.apagar === true
+          ? null
+          : { nome: texto(o, "nome", 24), tropas: tropas(o), formacao: textoOuNulo(o, "formacao") },
+      };
     default:
       throw pedidoInvalido(`campo "acao" deve ser um de: ${ACOES_COMBATE.join(", ")}`);
   }

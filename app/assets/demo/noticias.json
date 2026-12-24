@@ -21,10 +21,10 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.525607588122913
+   "prestigio": 11.324564788629703
   },
   {
-   "id": "tregua-41",
+   "id": "tregua-60",
    "em": "2026-12-05T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -35,11 +35,227 @@
    }
   },
   {
-   "id": "sabotagem-2",
+   "id": "sabotagem-9",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-8",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-7",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-6",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-5",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-4",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-3",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-20",
    "em": "2026-12-05T23:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
+  },
+  {
+   "id": "sabotagem-2",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-19",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-18",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-17",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-16",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-15",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-14",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-13",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-12",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-11",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-10",
+   "em": "2026-12-05T23:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
   },
   {
    "id": "batalha-3",
@@ -116,7 +332,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 12.168826793953937
+   "prestigio": 10.943139115170823
   },
   {
    "id": "entrada-8",

@@ -65,11 +65,11 @@ String rotuloRecurso(String chave) {
 /// Número curto: sem casas se for inteiro (tolerando ponto flutuante), senão uma casa ("49,5").
 String numeroCurto(num v) => (v - v.round()).abs() < 0.005 ? inteiro(v.round()) : decimal(v);
 
-/// "33 ouro, 5 ferro" (omite recursos zerados).
-String listaCusto(Map<String, double> custo) => [
+/// "33 ouro · 5 ferro" (omite recursos zerados); numa frase, com [separador] ', '.
+String listaCusto(Map<String, double> custo, {String separador = ' · '}) => [
   for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
     if ((custo[r] ?? 0) > 0) '${numeroCurto(custo[r]!)} $r',
-].join(', ');
+].join(separador);
 
 /// "05/12 às 18:00" no horário local.
 String dataHora(DateTime d) {

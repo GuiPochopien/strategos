@@ -188,6 +188,19 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     `minutosRetorno`, a resposta `voltaEm`, /estado `marchas`, /ausencia `exercitosVoltaram`. App: seção "Em marcha"
     no Exército. Ideia do dono para depois: prêmios de round como aceleradores de marcha.
 
+28. Treino em conjunto (decisão do dono): {acao: "treinar", tropas: {lanceiros: 50, cavalaria: 100}} treina vários tipos de
+    uma vez; os turnos contam o total de unidades em lotes de `treinoPorLote` (como se fosse um tipo só). O pedido antigo
+    {tipo, n} continua valendo. Regras: `treinarVarios` (acoes.ts). App: a aba Exército lista as tropas e um botão
+    "Treinar tropas" abre a folha com uma linha por tipo (treino_folha.dart); no tutorial, a folha já vem com 1 da tropa
+    sugerida (`tipoDoTutorial`).
+29. Ataques salvos (decisão do dono): `combate.predefinicoes_ataque` (3) posições com nome, tropas por tipo e formação
+    ({acao: "predefinicao_ataque", posicao, nome, tropas, formacao} ou {…, apagar: true}, sem turnos; regras
+    `validarPredefinicaoAtaque`). Coluna `imperios.predefinicoes_ataque`; /estado traz `predefinicoesAtaque` (null nas
+    vazias). App: chips na montagem do ataque (um toque preenche, limitado ao que está em casa) e "Salvar este ataque";
+    lista na aba Exército. A defesa continua uma só: todas as tropas em casa defendem com a formação de defesa salva; a
+    folha avisa antes de salvar ("todos os ataques que você sofrer usam só …").
+30. Estratagemas só com prestígio (decisão do dono): as folhas mostram a tabela Prestígio/Estratagemas (Custo, Tem, Depois).
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -327,6 +340,11 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   exclusiva numa linha e as etiquetas (muralha máxima, turnos do ataque); botão "Fundar <nome>". Império: quadro
   "Terreno do dia" (terreno_do_dia.dart: efeito para todos, "Muda em X h. Amanhã é surpresa.", o toque mostra os
   quatro).
+  Segunda passada (prints do dono): botões de ação com título, uma linha curta e os números em itens que não quebram
+  (`BotaoAcao.itens`); tabela de custo Custo / Tem / Depois, sem nota de rodapé; recusas no padrão por motivo
+  (`textoRecusa`: "Faltam turnos. Você tem 543."), com o botão do máximo dizendo a ação ("Governar 543 turnos");
+  grade de opções sem cortar nomes e com colunas equilibradas (`colunasEquilibradas`); trégua, espionar, sabotar e
+  estratagemas com a tabela de custo.
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

@@ -29,15 +29,28 @@ Future<CombateAceito?> confirmarCombate(
   required PedidoCombate pedido,
   required String titulo,
   required String explicacao,
-}) => _abrirFolha(context, _ConfirmarCombate(api: api, pedido: pedido, titulo: titulo, explicacao: explicacao));
+  EstadoImperio? estado,
+}) => _abrirFolha(
+  context,
+  _ConfirmarCombate(api: api, pedido: pedido, titulo: titulo, explicacao: explicacao, estado: estado),
+);
 
 class _ConfirmarCombate extends StatefulWidget {
-  const _ConfirmarCombate({required this.api, required this.pedido, required this.titulo, required this.explicacao});
+  const _ConfirmarCombate({
+    required this.api,
+    required this.pedido,
+    required this.titulo,
+    required this.explicacao,
+    this.estado,
+  });
 
   final JogoApi api;
   final PedidoCombate pedido;
   final String titulo;
   final String explicacao;
+
+  /// Para a tabela de custo (Tem e Depois); sem ele, só as linhas da prévia.
+  final EstadoImperio? estado;
 
   @override
   State<_ConfirmarCombate> createState() => _ConfirmarCombateState();
@@ -59,14 +72,32 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
       switch (r) {
         case CombateAceito():
           Navigator.of(context).pop(r);
-        case CombateRecusado(:final mensagem):
-          setState(() => _erro = mensagem);
+        case CombateRecusado(:final motivo, :final mensagem):
+          setState(() => _erro = _textoRecusa(motivo, mensagem).$2);
       }
     } on ErroJogo catch (e) {
       setState(() => _erro = e.mensagem);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
+  }
+
+  (TipoMensagem, String) _textoRecusa(String motivo, String mensagem) =>
+      textoRecusa(motivo, mensagem, recursos: widget.estado?.recursos ?? const {}, turnos: widget.estado?.turnos ?? 0);
+
+  Widget _custo(CombateAceito r) {
+    final e = widget.estado;
+    if (e == null) return CaixaLinhas(linhas: linhasPrevia(r));
+    return TabelaCusto(
+      linhas: linhasDeCusto(
+        custo: r.custo,
+        producao: r.producao,
+        turnosGastos: r.turnosGastos,
+        recursos: e.recursos,
+        turnos: e.turnos,
+      ),
+      rodape: [if (r.duracaoTreguaHoras case final h?) LinhaValor(rotulo: 'Duração', valor: '${numeroCurto(h)} h')],
+    );
   }
 
   @override
@@ -85,11 +116,16 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
             future: _previa,
             builder: (context, snap) => switch (snap) {
               AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
-              AsyncSnapshot(data: CombateRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
+              AsyncSnapshot(data: CombateRecusado(:final motivo, :final mensagem)) => Builder(
+                builder: (_) {
+                  final (tipo, texto) = _textoRecusa(motivo, mensagem);
+                  return Mensagem(tipo, texto);
+                },
+              ),
               AsyncSnapshot(data: final CombateAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  CaixaLinhas(linhas: linhasPrevia(r)),
+                  _custo(r),
                   if (avisoEncerra(r) case final aviso?) ...[const SizedBox(height: 8), Mensagem(.atencao, aviso)],
                   const SizedBox(height: 12),
                   AlvoGuia(
@@ -155,7 +191,10 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
   bool _ocupado = false;
   String? _erro;
 
-  Future<void> _escolher(String? id) async {
+  /// Formação tocada, ainda não salva: o aviso aparece antes de confirmar.
+  late String? _escolhida = widget.atual;
+
+  Future<void> _salvar(String? id) async {
     if (id == widget.atual) {
       Navigator.of(context).pop(false);
       return;
@@ -182,6 +221,8 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
 
   @override
   Widget build(BuildContext context) {
+    final guiado = GuiaControlador.of(context)?.guiaFormacao ?? false;
+    final mudou = _escolhida != widget.atual;
     return SingleChildScrollView(
       padding: const .fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -190,7 +231,7 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
           const Text('FORMAÇÃO DE DEFESA', style: estiloTituloTela),
           const SizedBox(height: 4),
           const Text(
-            'Vale para todos os ataques que você sofrer até mudar de novo. Não custa nada.',
+            'Todas as tropas em casa defendem. Não custa nada.',
             style: TextStyle(fontSize: 13, color: Cores.textoMedio),
           ),
           const SizedBox(height: 12),
@@ -199,13 +240,33 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
             for (final f in widget.formacoes) (f.id, detalheFormacao(f)),
           ]) ...[
             AlvoGuia(
-              ativo: (GuiaControlador.of(context)?.guiaFormacao ?? false) && id == widget.formacoes.firstOrNull?.id,
+              ativo: guiado && !mudou && id == widget.formacoes.firstOrNull?.id,
               texto: 'Escolha uma formação: ela protege você de todos os ataques até mudar de novo.',
               child: OpcaoEscolha(
                 titulo: nomeFormacao(id),
                 detalhe: detalhe,
-                selecionada: id == widget.atual,
-                aoTocar: _ocupado ? null : () => _escolher(id),
+                selecionada: id == _escolhida,
+                aoTocar: _ocupado ? null : () => setState(() => _escolhida = id),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (mudou) ...[
+            const SizedBox(height: 4),
+            Mensagem(
+              .atencao,
+              _escolhida == null
+                  ? 'Atenção: sem formação, suas tropas defendem sem nenhum efeito.'
+                  : 'Atenção: todos os ataques que você sofrer usam só ${nomeFormacao(_escolhida)}, até você mudar.',
+            ),
+            const SizedBox(height: 12),
+            AlvoGuia(
+              ativo: guiado,
+              balaoNoTopo: true,
+              texto: 'Leia o aviso e toque para salvar a formação.',
+              child: FilledButton(
+                onPressed: _ocupado ? null : () => _salvar(_escolhida),
+                child: Text(_escolhida == null ? 'Defender sem formação' : 'Defender com ${nomeFormacao(_escolhida)}'),
               ),
             ),
             const SizedBox(height: 8),

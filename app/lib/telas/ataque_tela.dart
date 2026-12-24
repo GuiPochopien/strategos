@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'folhas_combate.dart';
+import 'painel_acao.dart';
 import 'relatorio_tela.dart';
 import 'guia.dart';
 
@@ -56,6 +59,9 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     for (final t in _tropasDisponiveis) t: TextEditingController(text: '${widget.estado.tropas[t]}'),
   };
 
+  /// Ataques salvos (atualizados aqui quando o jogador salva um).
+  late List<PredefinicaoAtaque?> _predefinicoes = widget.estado.predefinicoesAtaque;
+
   (Atacar, ResultadoCombate)? _previa;
   bool _ocupado = false;
   String? _erro;
@@ -96,6 +102,35 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     }
   }
 
+  /// Preenche a montagem com um ataque salvo: as tropas (até o que o império tem em casa) e a formação.
+  void _aplicar(PredefinicaoAtaque p) => _mudou(() {
+    for (final t in _tropasDisponiveis) {
+      _quantidades[t]!.text = '${(p.tropas[t] ?? 0).clamp(0, widget.estado.tropas[t] ?? 0)}';
+    }
+    final formacoes = widget.estado.combate.formacoesAtaque.map((f) => f.id);
+    _formacao = formacoes.contains(p.formacao) ? p.formacao : null;
+  });
+
+  /// Salva a montagem atual numa posição escolhida pelo jogador, com um nome.
+  Future<void> _salvar() async {
+    final escolha = await escolherPredefinicao(context, predefinicoes: _predefinicoes);
+    if (escolha == null || !mounted) return;
+    final (posicao, nome) = escolha;
+    final p = PredefinicaoAtaque(nome: nome, tropas: _tropas, formacao: _formacao);
+    await _executar(() async {
+      final r = await widget.api.acaoCombate(SalvarPredefinicao(posicao, p));
+      if (!mounted) return;
+      switch (r) {
+        case CombateAceito():
+          _predefinicoes = [for (final (i, x) in _predefinicoes.indexed) i == posicao ? p : x];
+          widget.aoMudar();
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Feito: ataque "$nome" salvo.')));
+        case CombateRecusado(:final motivo, :final mensagem):
+          _erro = textoRecusa(motivo, mensagem).$2;
+      }
+    });
+  }
+
   Future<void> _verCusto() => _executar(() async {
     final pedido = _pedido;
     _previa = (pedido, await widget.api.previaCombate(pedido));
@@ -121,9 +156,9 @@ class _AtaqueTelaState extends State<AtaqueTela> {
       case CombateAceito():
         widget.aoMudar();
         Navigator.of(context).pop();
-      case CombateRecusado(:final mensagem):
+      case CombateRecusado(:final motivo, :final mensagem):
         _previa = null;
-        _erro = mensagem;
+        _erro = textoRecusa(motivo, mensagem, recursos: widget.estado.recursos, turnos: widget.estado.turnos).$2;
     }
   });
 
@@ -179,6 +214,23 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               ],
             ),
           ),
+          if (_predefinicoes.any((p) => p != null)) ...[
+            const SizedBox(height: 16),
+            const TituloSecao('Ataques salvos'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in _predefinicoes)
+                  if (p != null)
+                    ActionChip(
+                      avatar: const Icon(Icons.bookmark, size: 18, color: Cores.carmim),
+                      label: Text('${p.nome} · ${inteiro(p.soldados)}'),
+                      onPressed: () => _aplicar(p),
+                    ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           const TituloSecao('Tipo de ataque'),
           Grade(
@@ -253,7 +305,12 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             ),
             const SizedBox(height: 8),
           ],
-          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _totalEnviado > 0 && !_ocupado ? _salvar : null,
+            icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+            label: const Text('Salvar este ataque'),
+          ),
+          const SizedBox(height: 16),
           if (_previa case (final pedido, final resultado))
             switch (resultado) {
               CombateAceito() => Column(
@@ -263,7 +320,15 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     _Comparacao(forcaAtaque: forca, relatorio: widget.relatorio?.$2),
                     const SizedBox(height: 8),
                   ],
-                  CaixaLinhas(linhas: linhasPrevia(resultado)),
+                  TabelaCusto(
+                    linhas: linhasDeCusto(
+                      custo: resultado.custo,
+                      producao: resultado.producao,
+                      turnosGastos: resultado.turnosGastos,
+                      recursos: widget.estado.recursos,
+                      turnos: widget.estado.turnos,
+                    ),
+                  ),
                   if (resultado.minutosRetorno case final m? when m > 0) ...[
                     const SizedBox(height: 8),
                     Mensagem(
@@ -291,7 +356,17 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   ),
                 ],
               ),
-              CombateRecusado(:final mensagem) => Mensagem(.falta, 'Não dá: $mensagem.'),
+              CombateRecusado(:final motivo, :final mensagem) => Builder(
+                builder: (_) {
+                  final (tipo, texto) = textoRecusa(
+                    motivo,
+                    mensagem,
+                    recursos: widget.estado.recursos,
+                    turnos: widget.estado.turnos,
+                  );
+                  return Mensagem(tipo, texto);
+                },
+              ),
             }
           else
             AlvoGuia(
@@ -300,7 +375,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               texto: 'Todas as tropas já vão no ataque. Toque para ver o custo antes de confirmar.',
               child: OutlinedButton(
                 onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
-                child: Text('${inteiro(_totalEnviado)} soldados · ${c.turnosAtaque} turnos · ver custo'),
+                child: Text('Ver custo: ${inteiro(_totalEnviado)} soldados, ${c.turnosAtaque} turnos'),
               ),
             ),
           if (_erro case final e?) Padding(padding: const .only(top: 8), child: Mensagem(.falta, e)),
@@ -490,6 +565,84 @@ class _LinhaQuantidade extends StatelessWidget {
             tooltip: 'Mais 10',
             onPressed: atual < disponivel ? () => _definir(atual + 10) : null,
             icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pergunta em que posição salvar o ataque e com que nome. Devolve (posição, nome) ou null.
+Future<(int, String)?> escolherPredefinicao(BuildContext context, {required List<PredefinicaoAtaque?> predefinicoes}) =>
+    showModalBottomSheet<(int, String)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Cores.fundo,
+      shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
+      builder: (context) => Padding(
+        padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(child: _EscolherPredefinicao(predefinicoes: predefinicoes)),
+      ),
+    );
+
+class _EscolherPredefinicao extends StatefulWidget {
+  const _EscolherPredefinicao({required this.predefinicoes});
+
+  final List<PredefinicaoAtaque?> predefinicoes;
+
+  @override
+  State<_EscolherPredefinicao> createState() => _EscolherPredefinicaoState();
+}
+
+class _EscolherPredefinicaoState extends State<_EscolherPredefinicao> {
+  /// Primeira posição vazia (ou a primeira, se todas estiverem ocupadas).
+  late int _posicao = max(0, widget.predefinicoes.indexWhere((p) => p == null));
+  late final _nome = TextEditingController(text: 'Ataque ${_posicao + 1}');
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nome = _nome.text.trim();
+    final ocupada = widget.predefinicoes[_posicao];
+    return SingleChildScrollView(
+      padding: const .fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          const Text('SALVAR ATAQUE', style: estiloTituloTela),
+          const SizedBox(height: 4),
+          const Text('Tropas e formação, para usar de novo com um toque.', style: estiloNota),
+          const SizedBox(height: 12),
+          for (final (i, p) in widget.predefinicoes.indexed) ...[
+            OpcaoEscolha(
+              titulo: '${i + 1}. ${p?.nome ?? 'Vazio'}',
+              detalhe: p == null ? 'livre' : '${descreverTropas(p.tropas)} · ${nomeFormacao(p.formacao)}',
+              selecionada: i == _posicao,
+              aoTocar: () => setState(() {
+                _posicao = i;
+                _nome.text = p?.nome ?? 'Ataque ${i + 1}';
+              }),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TextField(
+            controller: _nome,
+            maxLength: 24,
+            decoration: const InputDecoration(labelText: 'Nome'),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (ocupada != null) ...[
+            Mensagem(.atencao, 'Atenção: substitui "${ocupada.nome}".'),
+            const SizedBox(height: 12),
+          ],
+          FilledButton(
+            onPressed: nome.isEmpty ? null : () => Navigator.of(context).pop((_posicao, nome)),
+            child: Text('Salvar na posição ${_posicao + 1}'),
           ),
         ],
       ),

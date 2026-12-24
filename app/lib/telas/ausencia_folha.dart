@@ -35,7 +35,7 @@ String _volta(Marcha m) {
     for (final t in ordemTropas)
       if ((m.tropas[t] ?? 0) > 0) '${inteiro(m.tropas[t]!)} ${rotulo(t)}',
   ];
-  final saque = listaCusto({for (final e in m.saque.entries) e.key: e.value.floorToDouble()});
+  final saque = listaCusto({for (final e in m.saque.entries) e.key: e.value.floorToDouble()}, separador: ', ');
   return [
     'Seu exército voltou${m.alvo == null ? '' : ' do ataque a ${m.alvo}'}',
     if (tropas.isNotEmpty) ' com ${tropas.join(', ')}',

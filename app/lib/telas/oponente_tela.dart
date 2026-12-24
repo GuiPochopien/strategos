@@ -40,9 +40,8 @@ class _OponenteTelaState extends State<OponenteTela> {
       api: widget.api,
       pedido: Espionar(widget.alvo.id),
       titulo: 'Espionar ${widget.alvo.nome}',
-      explicacao:
-          'Seus espiões tentam ver o exército e a formação dele. Se falharem, alguns podem ser pegos. '
-          'O resultado só aparece depois de confirmar.',
+      explicacao: 'Seus espiões tentam ver o exército e a formação dele. Se falharem, alguns são pegos.',
+      estado: widget.estado,
     );
     if (r == null || !mounted) return;
     widget.aoMudar();
@@ -66,9 +65,9 @@ class _OponenteTelaState extends State<OponenteTela> {
       pedido: Sabotar(widget.alvo.id),
       titulo: 'Sabotar ${widget.alvo.nome}',
       explicacao:
-          'Seus espiões tentam cortar ${percentual(c.corteSabotagem)} da produção dele por '
-          '${inteiro(c.duracaoSabotagemHoras.round())} horas. Se falharem, alguns podem ser pegos e ele fica '
-          'sabendo quem tentou. O resultado só aparece depois de confirmar.',
+          'Corta ${percentual(c.corteSabotagem)} da produção dele por '
+          '${inteiro(c.duracaoSabotagemHoras.round())} horas. Se falhar, alguns espiões são pegos e ele sabe quem tentou.',
+      estado: widget.estado,
     );
     if (r == null || !mounted) return;
     widget.aoMudar();

@@ -121,6 +121,22 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals(estado.derivados.combate.turnosAtaque, CONFIG_JSON.acoes_turnos.atacar);
     });
 
+    await t.step("predefinições de ataque: salvar, recusar o que não vale e apagar", async () => {
+      const vazio = await chamar("estado", ana);
+      assertEquals(vazio.predefinicoesAtaque, [null, null, null]);
+      const p = { acao: "predefinicao_ataque", posicao: 1, nome: "Rápido", tropas: { infantaria: 20, arqueiros: 0 } };
+      const r = await acao(ana, { ...p, formacao: "cunha" });
+      assert(r.ok, JSON.stringify(r));
+      const salvo = { nome: "Rápido", tropas: { infantaria: 20 }, formacao: "cunha" };
+      assertEquals((await chamar("estado", ana)).predefinicoesAtaque, [null, salvo, null]);
+      assertEquals((await acao(ana, { ...p, posicao: 3 })).motivo, "pedido_invalido"); // só 3 posições
+      assertEquals((await acao(ana, { ...p, tropas: { espioes: 5 } })).motivo, "pedido_invalido");
+      assertEquals((await acao(ana, { ...p, formacao: "falange" })).motivo, "pedido_invalido"); // da Macedônia
+      assertEquals((await chamar("estado", ana)).predefinicoesAtaque, [null, salvo, null]);
+      assert((await acao(ana, { acao: "predefinicao_ataque", posicao: 1, apagar: true })).ok);
+      assertEquals((await chamar("estado", ana)).predefinicoesAtaque, [null, null, null]);
+    });
+
     await t.step("ataque com proteção: alvo protegido recusado; atacar treino não encerra a proteção", async () => {
       em(10);
       const recusa = await previa(ana, { acao: "atacar", alvo: biaId, tipo: "saque", tropas: { infantaria: 10 } });

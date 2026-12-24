@@ -52,6 +52,11 @@ void main() {
     expect(find.text('FORMAÇÃO DE DEFESA'), findsOneWidget);
     await tester.tap(find.text('Emboscada'));
     await navegar(tester);
+    // aviso antes de salvar: só esta formação vale na defesa
+    expect(api.pedidosCombate, isNot(contains(containsPair('acao', 'formacao_defesa'))));
+    expect(find.textContaining('usam só Emboscada'), findsOneWidget);
+    await tester.tap(find.text('Defender com Emboscada'));
+    await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'formacao': 'emboscada'});
     expect(api.leiturasEstado, greaterThan(leituras));
     expect(find.text('Feito: formação de defesa trocada.'), findsOneWidget);
@@ -69,7 +74,9 @@ void main() {
     await tester.tap(find.text('Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'tregua'});
-    expect(find.text(listaRecursos(previa.custo, (v) => inteiro(v.ceil()))), findsOneWidget);
+    // tabela de custo: Custo, Tem e Depois de cada recurso
+    expect(find.text('Depois'), findsOneWidget);
+    expect(find.text(inteiro(previa.custo['ouro']!.ceil())), findsWidgets);
     await tester.tap(find.widgetWithText(FilledButton, 'Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'tregua'});
@@ -142,11 +149,23 @@ void main() {
     expect(find.text('Atacar ${espionado.nome}'), findsOneWidget);
     expect(find.text('Cerco'), findsOneWidget); // ainda não existe: aparece apagado
 
+    // ataque salvo (só cavalaria, que está em marcha no modo demonstração): um toque preenche as tropas,
+    // limitadas ao que o império tem em casa
+    await tester.tap(find.textContaining('Cavalaria · 10'));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('tropa_infantaria'))).controller!.text, '0');
+    if ((e.tropas['cavalaria'] ?? 0) > 0) {
+      final campo = tester.widget<TextField>(find.byKey(const Key('tropa_cavalaria')));
+      expect(campo.controller!.text, '${e.tropas['cavalaria']!.clamp(0, 10)}');
+    }
+    await tester.tap(find.text('Mandar todas'));
+    await tester.pump();
+
     await tester.tap(find.text('Saque'));
     await tester.enterText(find.byKey(const Key('tropa_infantaria')), '10');
     await tester.tap(find.text('Cunha'));
     await tester.pump();
-    await tester.tap(find.textContaining('ver custo'));
+    await tester.tap(find.textContaining('Ver custo'));
     await esperar(tester);
     final tropas = {
       for (final t in ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco'])

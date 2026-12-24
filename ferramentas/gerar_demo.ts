@@ -87,6 +87,7 @@ try {
   }
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
+  await exigir(u.id, { acao: "predefinicao_ataque", posicao: 0, nome: "Cavalaria", tropas: { cavalaria: 10 } });
 
   // Combate (a proteção inicial já acabou): espionar e saquear um império de treino,
   // e sofrer um saque do rival, para haver relatórios de ataque e de defesa.
@@ -175,6 +176,10 @@ try {
     { acao: "construir", tipo: "mercado", n: 5 },
     { acao: "explorar", n: 1 },
     { acao: "treinar", tipo: "infantaria", n: 10 },
+    { acao: "treinar", tropas: { infantaria: 1 } },
+    { acao: "treinar", tropas: { infantaria: 10 } },
+    { acao: "treinar", tropas: { infantaria: 10, arqueiros: 10 } },
+    { acao: "treinar", tropas: { cavalaria: 1 } },
     { acao: "reforcar_muralha", n: 1 },
     { acao: "exercicio", n: 1 },
     ...[5, 10, 15, 20, 25, 30, 35, 40].map((n) => ({ acao: "imposto", n })),

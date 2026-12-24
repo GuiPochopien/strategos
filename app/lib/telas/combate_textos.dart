@@ -41,6 +41,12 @@ String descreverComposicao(Map<String, double> composicao) {
   return texto.isEmpty ? 'nenhum soldado' : texto[0].toUpperCase() + texto.substring(1);
 }
 
+/// "20 infantaria · 10 arqueiros" (só os tipos com tropas, do maior para o menor).
+String descreverTropas(Map<String, int> tropas) {
+  final itens = tropas.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
+  return itens.isEmpty ? 'nenhuma tropa' : [for (final e in itens) '${inteiro(e.value)} ${rotulo(e.key)}'].join(' · ');
+}
+
 /// O que um relatório de espionagem diz, em uma ou duas frases.
 String descreverEspionagem(RelatorioEspionagem r) {
   if (!r.sucesso) {

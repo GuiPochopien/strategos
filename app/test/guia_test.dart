@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/exercito_tela.dart';
 import 'package:strategos/telas/guia.dart';
 import 'package:strategos/telas/painel_acao.dart';
 import 'package:strategos/telas/tutorial_conclusao.dart';
@@ -164,7 +165,7 @@ void main() {
     expect(find.text('Governar 5 turnos'), findsOneWidget);
   });
 
-  testWidgets('guia: o passo de treinar leva à aba Exército e ao + de uma tropa que o império não tem', (tester) async {
+  testWidgets('guia: o passo de treinar leva a Treinar tropas, com uma tropa que o império não tem', (tester) async {
     await abrirLogado(
       tester,
       ajustarEstado: guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'}),
@@ -172,7 +173,13 @@ void main() {
     expect(find.text('Toque em Exército.'), findsOneWidget);
     await tester.tap(find.text('Exército').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Toque no + para treinar'), findsOneWidget);
+    expect(find.textContaining('Toque em Treinar tropas'), findsOneWidget);
+    await tester.tap(find.text('Treinar tropas'));
+    await tester.pumpAndSettle();
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    final sugerida = tipoDoTutorial(e)!;
+    expect(e.tropas[sugerida] ?? 0, 0);
+    expect(tester.widget<TextField>(find.byKey(Key('treinar_$sugerida'))).controller!.text, '1');
   });
 }
 

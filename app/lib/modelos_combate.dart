@@ -554,6 +554,46 @@ class IniciarTregua extends PedidoCombate {
   Map<String, Object?> toJson() => {'acao': 'tregua'};
 }
 
+/// Ataque salvo pelo jogador: tropas por tipo e formação, para preencher a montagem com um toque.
+class PredefinicaoAtaque {
+  const PredefinicaoAtaque({required this.nome, required this.tropas, required this.formacao});
+
+  final String nome;
+  final Map<String, int> tropas;
+  final String? formacao;
+
+  int get soldados => tropas.values.fold(0, (s, q) => s + q);
+
+  factory PredefinicaoAtaque.fromJson(Map<String, dynamic> j) => PredefinicaoAtaque(
+    nome: j['nome'] as String,
+    tropas: {for (final MapEntry(:key, :value) in (j['tropas'] as Map).entries) '$key': (value as num).toInt()},
+    formacao: j['formacao'] as String?,
+  );
+}
+
+/// Salva um ataque na posição [posicao] (0 a N−1), ou apaga a posição com [predefinicao] null. Não gasta turnos.
+class SalvarPredefinicao extends PedidoCombate {
+  const SalvarPredefinicao(this.posicao, this.predefinicao);
+
+  final int posicao;
+  final PredefinicaoAtaque? predefinicao;
+
+  @override
+  Map<String, Object?> toJson() => switch (predefinicao) {
+    null => {'acao': 'predefinicao_ataque', 'posicao': posicao, 'apagar': true},
+    final p => {
+      'acao': 'predefinicao_ataque',
+      'posicao': posicao,
+      'nome': p.nome,
+      'tropas': {
+        for (final MapEntry(:key, :value) in p.tropas.entries)
+          if (value > 0) key: value,
+      },
+      'formacao': p.formacao,
+    },
+  };
+}
+
 class MudarFormacaoDefesa extends PedidoCombate {
   const MudarFormacaoDefesa(this.formacao);
 

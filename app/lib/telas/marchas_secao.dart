@@ -118,7 +118,7 @@ class _CartaoMarcha extends StatelessWidget {
             valor: [
               for (final t in ordemTropas)
                 if ((m.tropas[t] ?? 0) > 0) '${inteiro(m.tropas[t]!)} ${rotulo(t)}',
-            ].join(', '),
+            ].join(' · '),
           ),
           if (saque.isNotEmpty) LinhaValor(rotulo: 'Saque a caminho', valor: saque, cor: Cores.verde),
           LinhaValor(rotulo: 'Chegada', valor: dataHora(m.voltaEm)),

@@ -7,6 +7,7 @@ import {
   type Config,
   type EstadoImperio,
   type EstratagemasAtivos,
+  type PredefinicaoAtaque,
   type Recursos,
   type RelogioTurnos,
   type Sql,
@@ -30,6 +31,8 @@ export interface Imperio {
   /** Fim da sabotagem atual ou da última (null se nunca foi sabotado). */
   sabotadaAte: Date | null;
   formacaoDefesa: string | null;
+  /** Composições de ataque salvas pelo jogador (null = posição vazia). */
+  predefinicoesAtaque: (PredefinicaoAtaque | null)[];
   /** Estratagemas guardados (comprados ou ganhos e ainda não usados). */
   estratagemas: number;
   /** Estratagemas em efeito. */
@@ -79,6 +82,11 @@ export function aplicarMarchas(
     }
   }
   return { estado: { ...e, tropasFora: fora }, entregues, aCaminho };
+}
+
+/** As predefinições de ataque do império, sempre com o tamanho do config (null nas posições vazias). */
+export function listaPredefinicoes(config: Config, imp: Imperio): (PredefinicaoAtaque | null)[] {
+  return Array.from({ length: config.combate.predefinicoesAtaque }, (_, i) => imp.predefinicoesAtaque[i] ?? null);
 }
 
 const cacheConfig = new Map<string, Config>();
@@ -169,6 +177,7 @@ async function carregarImperio(
     treguaAte: l.tregua_ate,
     sabotadaAte: l.sabotada_ate,
     formacaoDefesa: l.formacao_defesa,
+    predefinicoesAtaque: l.predefinicoes_ataque ?? [],
     estratagemas: l.estratagemas,
     ativos: {
       marchaForcada: l.marcha_forcada,
@@ -269,6 +278,7 @@ export interface DadosCombate {
   marchaForcada?: boolean;
   espioesDuplos?: boolean;
   formacaoDefesa?: string | null;
+  predefinicoesAtaque?: (PredefinicaoAtaque | null)[];
 }
 
 export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCombate): Promise<void> {
@@ -281,6 +291,7 @@ export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCo
   if (d.marchaForcada !== undefined) colunas.marcha_forcada = d.marchaForcada;
   if (d.espioesDuplos !== undefined) colunas.espioes_duplos = d.espioesDuplos;
   if (d.formacaoDefesa !== undefined) colunas.formacao_defesa = d.formacaoDefesa;
+  if (d.predefinicoesAtaque !== undefined) colunas.predefinicoes_ataque = sql.json(d.predefinicoesAtaque as never);
   if (Object.keys(colunas).length === 0) return;
   await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;
 }

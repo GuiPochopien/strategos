@@ -164,7 +164,8 @@ class ImperioPainel extends StatelessWidget {
                 texto: 'Toque em Governar: cada turno gasto recolhe a produção do império.',
                 child: BotaoAcao(
                   titulo: 'Governar',
-                  detalhe: _textoGovernar(e),
+                  detalhe: 'Por turno',
+                  itens: _itensGovernar(e),
                   destaque: true,
                   aoTocar: () => abrirAcao(.governar),
                 ),
@@ -174,9 +175,11 @@ class ImperioPainel extends StatelessWidget {
                 texto: 'Toque em Explorar para ganhar uma província nova.',
                 child: BotaoAcao(
                   titulo: 'Explorar',
-                  detalhe:
-                      '${inteiro(e.custoExplorar['turnos'] ?? 0)} turnos · '
-                      '${inteiro((e.custoExplorar['ouro'] ?? 0).ceil())} ouro',
+                  detalhe: '+1 província',
+                  itens: [
+                    '${inteiro((e.custoExplorar['ouro'] ?? 0).ceil())} ouro',
+                    '${inteiro(e.custoExplorar['turnos'] ?? 0)} turnos',
+                  ],
                   aoTocar: () => abrirAcao(.explorar),
                 ),
               ),
@@ -185,21 +188,25 @@ class ImperioPainel extends StatelessWidget {
                 texto: 'Toque em Construir.',
                 child: BotaoAcao(
                   titulo: 'Construir',
-                  detalhe: '${inteiro(e.provinciasLivres)} províncias livres',
+                  detalhe: 'Províncias livres',
+                  itens: [inteiro(e.provinciasLivres)],
                   aoTocar: () => abrirAcao(.construir),
                 ),
               ),
               BotaoAcao(
                 titulo: 'Exército',
-                detalhe: '${inteiro(e.soldados)} soldados · limite ${inteiro(e.militar.limiteExercito)}',
+                detalhe: 'Soldados',
+                itens: ['${inteiro(e.soldados)} / ${inteiro(e.militar.limiteExercito)}'],
                 aoTocar: () => abrirAba(.exercito),
               ),
-              BotaoAcao(titulo: 'Atacar', detalhe: 'alvos, espionagem e relatórios', aoTocar: () => abrirAba(.atacar)),
+              BotaoAcao(titulo: 'Atacar', detalhe: 'Alvos e relatórios', aoTocar: () => abrirAba(.atacar)),
               BotaoAcao(
                 titulo: 'Reforçar muralha',
-                detalhe: e.muralha >= e.militar.muralhaMaximo
-                    ? 'Nível ${e.muralha} · no máximo'
-                    : 'Nível ${e.muralha} · ${inteiro((e.militar.custoMuralha['pedra'] ?? 0).ceil())} pedra',
+                detalhe: e.muralha >= e.militar.muralhaMaximo ? 'Nível ${e.muralha} (máximo)' : 'Nível ${e.muralha}',
+                itens: [
+                  if (e.muralha < e.militar.muralhaMaximo)
+                    '${inteiro((e.militar.custoMuralha['pedra'] ?? 0).ceil())} pedra',
+                ],
                 aoTocar: e.muralha >= e.militar.muralhaMaximo ? null : () => abrirAcao(.reforcarMuralha),
               ),
             ],
@@ -233,15 +240,12 @@ class ImperioPainel extends StatelessWidget {
   void _explicar(BuildContext context, Quadro q) =>
       mostrarExplicacao(context, q, estado, api: api, aoMudarImposto: recarregar);
 
-  /// "Recolhe por turno: +42 ouro · +30 comida · +12 pedra · +6 ferro" (produção líquida de um turno gasto).
-  static String _textoGovernar(EstadoImperio e) {
-    final partes = [
-      for (final r in recursos)
-        if ((e.producaoPorTurno[r] ?? 0).truncate() != 0)
-          '${variacao(e.producaoPorTurno[r]!, casas: 0)} ${rotuloRecurso(r).toLowerCase()}',
-    ];
-    return partes.isEmpty ? 'Recolhe a produção de cada turno' : 'Recolhe por turno: ${partes.join(' · ')}';
-  }
+  /// "+42 ouro", "+30 comida", … (produção líquida de um turno gasto).
+  static List<String> _itensGovernar(EstadoImperio e) => [
+    for (final r in recursos)
+      if ((e.producaoPorTurno[r] ?? 0).truncate() != 0)
+        '${variacao(e.producaoPorTurno[r]!, casas: 0)} ${rotuloRecurso(r).toLowerCase()}',
+  ];
 
   /// "Na virada do dia, em 6h12: prestígio 412 → 399; muralha 9 → 8; moral −1 (sem ação militar)."
   static String _textoDesgaste(EstadoImperio e) {

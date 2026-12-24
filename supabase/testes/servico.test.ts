@@ -319,6 +319,16 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
 
       [, b] = await chamar("acao", ana, { acao: "treinar", tipo: "dragoes", n: 1 });
       assertEquals([b.ok, b.motivo], [false, "pedido_invalido"]);
+      // vários tipos de uma vez, sem "n" (o total sai das tropas)
+      [, b] = await chamar("acao", ana, { acao: "treinar", tropas: { infantaria: 3, arqueiros: 2 } });
+      assert(b.ok, b.mensagem);
+      assertEquals(b.turnosGastos, 1);
+      i = await linhaImperio(ana);
+      const depois = await sql`select tipo, quantidade from imperio_tropas where imperio_id = ${i.id}`;
+      const q = Object.fromEntries(depois.map((t) => [t.tipo, t.quantidade]));
+      assertEquals([q.infantaria, q.arqueiros], [13, 2]);
+      [, b] = await chamar("acao", ana, { acao: "treinar", tropas: { infantaria: 0 } });
+      assertEquals([b.ok, b.motivo], [false, "pedido_invalido"]);
 
       agora = new Date(T0.getTime() + 4 * 24 * H + 1 * H); // dia 4: o dia 3 (ímpar) tira um nível
       [, b] = await chamar("estado", ana);

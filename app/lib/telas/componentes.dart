@@ -107,15 +107,26 @@ class Indicador extends StatelessWidget {
   }
 }
 
-/// Botão de ação do protótipo: título e uma linha de custo/contexto.
-/// Sem [aoTocar], aparece apagado (ação ainda não existe).
+/// Botão de ação do protótipo: título, uma linha curta ([detalhe]) e, se houver, os números em [itens]
+/// ("+24 ouro", "5 turnos"), que quebram linha só entre um item e outro. Sem [aoTocar], aparece apagado.
 class BotaoAcao extends StatelessWidget {
-  const BotaoAcao({super.key, required this.titulo, required this.detalhe, this.aoTocar, this.destaque = false});
+  const BotaoAcao({
+    super.key,
+    required this.titulo,
+    this.detalhe,
+    this.itens = const [],
+    this.aoTocar,
+    this.destaque = false,
+  });
 
   final String titulo;
-  final String detalhe;
+  final String? detalhe;
+  final List<String> itens;
   final VoidCallback? aoTocar;
   final bool destaque;
+
+  TextStyle get _estiloDetalhe =>
+      TextStyle(fontSize: 11, color: destaque ? Colors.white.withValues(alpha: 0.85) : Cores.textoSuave);
 
   @override
   Widget build(BuildContext context) {
@@ -144,13 +155,25 @@ class BotaoAcao extends StatelessWidget {
                     titulo,
                     style: TextStyle(fontWeight: .w600, color: corTexto),
                   ),
-                  Text(
-                    detalhe,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: destaque ? Colors.white.withValues(alpha: 0.85) : Cores.textoSuave,
+                  if (detalhe case final d?) Text(d, style: _estiloDetalhe),
+                  if (itens.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      children: [
+                        for (final i in itens)
+                          Text(
+                            i.replaceAll(' ', '\u00A0'),
+                            style: _estiloDetalhe.copyWith(
+                              fontSize: 12,
+                              fontWeight: .w600,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -401,7 +424,7 @@ class Mensagem extends StatelessWidget {
 /// Uma linha da tabela de custo: quanto custa, quanto o império tem e com quanto fica.
 typedef LinhaCusto = ({String rotulo, double custa, double tem, double fica});
 
-/// Tabela de custo do guia de estilo (Custa / Você tem / Fica), com um rodapé opcional.
+/// Tabela de custo do guia de estilo (Custo / Tem / Depois; Depois já conta a produção dos turnos gastos), com um rodapé opcional.
 /// Linha que fica negativa aparece em vermelho.
 class TabelaCusto extends StatelessWidget {
   const TabelaCusto({super.key, required this.linhas, this.rodape = const []});
@@ -443,10 +466,10 @@ class TabelaCusto extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         _linha(const [
+          SizedBox.shrink(),
           Text('Custo', style: _cab),
-          Text('Custa', style: _cab),
-          Text('Você tem', style: _cab),
-          Text('Fica', style: _cab),
+          Text('Tem', style: _cab),
+          Text('Depois', style: _cab),
         ]),
         for (final (i, l) in linhas.indexed)
           _linha([
@@ -459,6 +482,14 @@ class TabelaCusto extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Colunas para [n] quadros, no máximo [maximo], sem deixar a última linha quase vazia:
+/// 6 em 3 + 3 (e não 5 + 1), 5 numa linha só, 7 em 4 + 3.
+int colunasEquilibradas(int n, int maximo) {
+  if (n <= maximo) return n.clamp(1, maximo);
+  final linhas = (n / maximo).ceil();
+  return (n / linhas).ceil();
 }
 
 /// Grade de escolha única do guia de estilo: quadros do mesmo tamanho, com ícone e nome.
@@ -478,7 +509,7 @@ class GradeOpcoes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Grade(
-    colunas: colunas,
+    colunas: colunasEquilibradas(opcoes.length, colunas),
     filhos: [
       for (final o in opcoes)
         _QuadroOpcao(
@@ -523,11 +554,17 @@ class _QuadroOpcao extends StatelessWidget {
               children: [
                 Icon(icone, size: 22, color: cor),
                 const SizedBox(height: 4),
-                Text(
-                  rotulo,
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: on ? .w600 : .w500, color: cor),
+                Padding(
+                  padding: const .symmetric(horizontal: 4),
+                  // nome inteiro: diminui a letra em vez de cortar ("Lanceiros", "Cavalaria")
+                  child: FittedBox(
+                    fit: .scaleDown,
+                    child: Text(
+                      rotulo,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 12, fontWeight: on ? .w600 : .w500, color: cor),
+                    ),
+                  ),
                 ),
               ],
             ),

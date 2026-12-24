@@ -695,3 +695,38 @@ export function separarMarcha(
     marcha: { tropas, saque, minutos: minutosDeRetorno(config, batalha.relatorio.enviadas, opcoes) },
   };
 }
+
+/** Composição de ataque salva pelo jogador: tropas por tipo e formação (null = nenhuma). */
+export interface PredefinicaoAtaque {
+  nome: string;
+  tropas: Record<string, number>;
+  formacao: string | null;
+}
+
+/**
+ * Confere uma predefinição de ataque antes de salvar: posição dentro do limite do config, tropas de soldado
+ * (não espiões) em números inteiros, ao menos uma, e formação de ataque disponível para a civilização.
+ * Não confere se o império tem as tropas agora: isso é conferido no ataque.
+ */
+export function validarPredefinicaoAtaque(
+  config: Config,
+  civilizacao: string,
+  posicao: number,
+  p: PredefinicaoAtaque,
+): string | null {
+  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= config.combate.predefinicoesAtaque) {
+    return `posição inválida: são ${config.combate.predefinicoesAtaque} predefinições`;
+  }
+  const soldado = new Set(tiposSoldado(config));
+  let total = 0;
+  for (const [tipo, q] of Object.entries(p.tropas)) {
+    if (!soldado.has(tipo)) return `tropa que não ataca: ${tipo}`;
+    if (!Number.isInteger(q) || q < 0) return "a quantidade de cada tropa deve ser um inteiro não negativo";
+    total += q;
+  }
+  if (total < 1) return "escolha ao menos uma tropa";
+  if (p.formacao !== null && !formacoesDisponiveis(config, civilizacao, "ataque").includes(p.formacao)) {
+    return `formação de ataque indisponível: ${p.formacao}`;
+  }
+  return null;
+}

@@ -163,7 +163,7 @@ class _SuaDefesa extends StatelessWidget {
         BotaoAcao(
           titulo: 'Formação: ${nomeFormacao(e.formacaoDefesa)}',
           detalhe: e.formacaoDefesa == null
-              ? 'toque para escolher'
+              ? 'Sem efeito. Toque para escolher.'
               : [
                   for (final f in c.formacoesDefesa)
                     if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
@@ -179,7 +179,11 @@ class _SuaDefesa extends StatelessWidget {
         else
           BotaoAcao(
             titulo: 'Pedir trégua',
-            detalhe: '${numeroCurto(c.duracaoTreguaHoras)} h sem ataques, de ninguém · ${listaCusto(c.custoTregua)}',
+            detalhe: '${numeroCurto(c.duracaoTreguaHoras)} h sem ataques',
+            itens: [
+              for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+                if ((c.custoTregua[r] ?? 0) > 0) '${numeroCurto(c.custoTregua[r]!)} $r',
+            ],
             aoTocar: pedirTregua,
           ),
       ],

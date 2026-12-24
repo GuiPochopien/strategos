@@ -143,6 +143,7 @@ class EstadoImperio {
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
     this.estratagemas = const Estratagemas(),
     this.marchas = const [],
+    this.predefinicoesAtaque = const [],
     this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
@@ -214,6 +215,9 @@ class EstadoImperio {
   /// Exércitos voltando de ataques, do que chega antes ao que chega depois.
   final List<Marcha> marchas;
 
+  /// Ataques salvos pelo jogador (tropas e formação); null nas posições vazias.
+  final List<PredefinicaoAtaque?> predefinicoesAtaque;
+
   /// Tropas fora de casa (em marcha), por tipo: não defendem nem podem ser enviadas.
   final Map<String, int> tropasFora;
 
@@ -282,6 +286,10 @@ class EstadoImperio {
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
       estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
       marchas: [for (final m in j['marchas'] as List? ?? const []) Marcha.fromJson(m as Map<String, dynamic>)],
+      predefinicoesAtaque: [
+        for (final p in j['predefinicoesAtaque'] as List? ?? const [])
+          p == null ? null : PredefinicaoAtaque.fromJson(p as Map<String, dynamic>),
+      ],
       tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
       imposto: switch (derivados['imposto']) {
@@ -594,6 +602,29 @@ class Treinar extends PedidoAcao {
 
   @override
   Treinar comN(int n) => Treinar(tipo, n);
+}
+
+/// Treino de vários tipos de tropa de uma vez ({acao: "treinar", tropas}); [n] é o total de unidades.
+class TreinarTropas extends PedidoAcao {
+  TreinarTropas(this.tropas) : super(tropas.values.fold(0, (s, q) => s + q));
+
+  final Map<String, int> tropas;
+
+  @override
+  Map<String, Object> toJson() => {
+    'acao': 'treinar',
+    'tropas': {
+      for (final MapEntry(:key, :value) in tropas.entries)
+        if (value > 0) key: value,
+    },
+  };
+
+  /// Com um tipo só, a mesma tropa com outra quantidade; com vários, o pedido não muda.
+  @override
+  TreinarTropas comN(int n) {
+    final tipos = tropas.entries.where((e) => e.value > 0).toList();
+    return tipos.length == 1 ? TreinarTropas({tipos.single.key: n}) : this;
+  }
 }
 
 class ReforcarMuralha extends PedidoAcao {

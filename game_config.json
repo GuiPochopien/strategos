@@ -102,6 +102,8 @@
     "limite_ataques_sofridos_por_dia": 3,
     "atacar_encerra_protecao_com_aviso": true,
     "_retorno": "depois do ataque, os sobreviventes voltam em marcha (não defendem nem atacam) e trazem o saque; o exército anda no passo do tipo mais lento enviado",
+    "_predefinicoes_ataque": "quantas composições de ataque (tropas e formação) o jogador pode salvar",
+    "predefinicoes_ataque": 3,
     "retorno": {
       "minutos": { "cavalaria": 10, "infantaria": 20, "lanceiros": 20, "arqueiros": 20, "cerco": 40 },
       "marcha_forcada_reducao": 0.25,

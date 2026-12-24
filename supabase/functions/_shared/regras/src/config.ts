@@ -111,6 +111,8 @@ export interface ConfigCombate {
   /** Volta das tropas depois do ataque: minutos por tipo (vale o mais lento enviado), menos com a marcha forçada,
    * e um fator contra impérios de treino. */
   retorno: { minutos: Record<string, number>; marchaForcadaReducao: number; fatorTreino: number };
+  /** Quantas predefinições de ataque (tropas e formação) o jogador pode salvar. */
+  predefinicoesAtaque: number;
 }
 
 export interface ConfigCivilizacao {
@@ -712,6 +714,7 @@ export function carregarConfig(json: unknown): Config {
         marchaForcadaReducao: num(json, "combate.retorno.marcha_forcada_reducao"),
         fatorTreino: num(json, "combate.retorno.fator_treino"),
       },
+      predefinicoesAtaque: num(json, "combate.predefinicoes_ataque"),
     },
     formacoes,
     elo: {

@@ -5,6 +5,7 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
+import 'painel_acao.dart';
 import 'guia.dart';
 import 'tutorial_conclusao.dart';
 
@@ -229,7 +230,12 @@ class _ConfirmarTutorialState extends State<_ConfirmarTutorial> {
             future: _previa,
             builder: (context, snap) => switch (snap) {
               AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
-              AsyncSnapshot(data: TutorialRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
+              AsyncSnapshot(data: TutorialRecusado(:final motivo, :final mensagem)) => Builder(
+                builder: (_) {
+                  final (tipo, texto) = textoRecusa(motivo, mensagem);
+                  return Mensagem(tipo, texto);
+                },
+              ),
               AsyncSnapshot(data: final TutorialAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [

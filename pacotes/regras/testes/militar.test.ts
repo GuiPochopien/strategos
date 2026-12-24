@@ -155,3 +155,32 @@ Deno.test("desgaste: nada muda antes de o dia acabar; aplica cada dia uma vez s�
   // moral não passa do mínimo
   assertEquals(aplicarDesgaste(c, { ...e, moral: 0.5 }, 3).moral, 0);
 });
+
+Deno.test("treinar vários tipos de uma vez: custo somado e lotes de turnos pelo total", () => {
+  const e = { ...BASE, populacao: 1000, recursos: { ...BASE.recursos, ouro: 20000, ferro: 5000 } }; // 100 por lote
+  const t = (tropas: Record<string, number>) =>
+    executarLote(c, e, CTX, { acao: "treinar", tropas, n: Object.values(tropas).reduce((s, q) => s + q, 0) });
+  const r = ok(t({ lanceiros: 50, cavalaria: 60, espioes: 0 }));
+  assertEquals(r.turnosGastos, 2); // 110 unidades, lotes de 100
+  assertEquals(r.custo.ouro, 50 * 40 + 60 * 90);
+  assertEquals(r.custo.ferro, 50 * 10 + 60 * 15);
+  assertEquals([r.estado.tropas.lanceiros, r.estado.tropas.cavalaria], [50, 60]);
+  // um tipo só é o treino de sempre (com o máximo possível na recusa)
+  assertEquals(
+    ok(t({ arqueiros: 10 })).custo,
+    ok(executarLote(c, e, CTX, { acao: "treinar", tipo: "arqueiros", n: 10 })).custo,
+  );
+  const limite = t({ infantaria: 300, lanceiros: 200 }); // limite do exército: 400
+  assert(!limite.ok);
+  assertEquals(limite.motivo, "limite_exercito");
+  const pobre = executarLote(c, { ...e, recursos: { ...e.recursos, ouro: 100 } }, CTX, {
+    acao: "treinar",
+    tropas: { infantaria: 2, lanceiros: 2 },
+    n: 4,
+  });
+  assert(!pobre.ok);
+  assertEquals(pobre.motivo, "ouro_insuficiente");
+  const invalido = executarLote(c, e, CTX, { acao: "treinar", tropas: { infantaria: 2, catapulta: 1 }, n: 3 });
+  assert(!invalido.ok);
+  assertEquals(invalido.motivo, "pedido_invalido");
+});

@@ -51,6 +51,7 @@ import {
   gravarQuantidades,
   type Imperio,
   imperioDoJogador,
+  listaPredefinicoes,
   type Marcha,
   medianaProvincias,
   registrarAcao,
@@ -191,6 +192,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     tutorial: await estadoTutorial(sql, config, imp.id),
     estratagemas: estadoEstratagemas(config, imp, agora),
     marchas: await marchasACaminho(sql, aCaminho),
+    predefinicoesAtaque: listaPredefinicoes(config, imp),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),

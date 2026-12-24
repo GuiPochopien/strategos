@@ -14,18 +14,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1317.5444251794363,
-      "comida": 7696.085229867698,
-      "pedra": 3294.359405427491,
-      "ferro": 1559.7703619231902
+      "ouro": 1288.1279208886415,
+      "comida": 7674.022851649602,
+      "pedra": 3291.417754998411,
+      "ferro": 1556.8287114941108
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -81,18 +81,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 943.2132648143779,
-      "comida": 7660.883143818156,
-      "pedra": 3022.6253767443095,
-      "ferro": 1559.7703619231902
+      "ouro": 913.7967605235831,
+      "comida": 7638.8207656000595,
+      "pedra": 3019.6837263152297,
+      "ferro": 1556.8287114941108
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 26.57153438207685,
+     "prestigio": 25.144803903800522,
      "construcoes": {
       "mercado": 11,
       "fazenda": 3,
@@ -146,18 +146,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 35,
      "provinciasMax": 35,
      "recursos": {
-      "ouro": 973.6787802114355,
-      "comida": 7576.667210935272,
-      "pedra": 3211.0533991166812,
-      "ferro": 1524.5529872369264
+      "ouro": 944.2622759206407,
+      "comida": 7554.604832717176,
+      "pedra": 3208.1117486876014,
+      "ferro": 1521.611336807847
      },
      "populacao": 650,
      "moral": 82,
-     "prestigio": 23.57153438207685,
+     "prestigio": 22.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -213,18 +213,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 822.9991839799579,
-      "comida": 7529.157980845535,
-      "pedra": 3181.303655753436,
-      "ferro": 1462.8342471904657
+      "ouro": 793.5826796891631,
+      "comida": 7507.095602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1459.8925967613864
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -266,6 +266,288 @@
   },
   {
    "pedido": {
+    "acao": "treinar",
+    "tropas": {
+     "infantaria": 1
+    }
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "treinar",
+     "tropas": {
+      "infantaria": 1
+     },
+     "n": 1
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "planicie",
+     "provincias": 34,
+     "provinciasMax": 34,
+     "recursos": {
+      "ouro": 1093.2826796891632,
+      "comida": 7508.895602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1504.8925967613864
+     },
+     "populacao": 640,
+     "moral": 82,
+     "prestigio": 20.144803903800522,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 3
+     },
+     "tropas": {
+      "infantaria": 11,
+      "arqueiros": 0,
+      "espioes": 25,
+      "cavalaria": 0
+     },
+     "turnos": 36,
+     "bonusTardio": false,
+     "muralha": 1,
+     "desgasteDia": 4,
+     "diaAcaoMilitar": 4,
+     "exercicios": null,
+     "tropasFora": {
+      "arqueiros": 8,
+      "cavalaria": 13,
+      "infantaria": 69
+     }
+    },
+    "custo": {
+     "ouro": 33,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 5
+    },
+    "producao": {
+     "ouro": 40.08631029986964,
+     "comida": 41.0318122555409,
+     "pedra": 28.263937418513706,
+     "ferro": 11.734028683181123
+    },
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 40.08631029986963
+   }
+  },
+  {
+   "pedido": {
+    "acao": "treinar",
+    "tropas": {
+     "infantaria": 10
+    }
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "treinar",
+     "tropas": {
+      "infantaria": 10
+     },
+     "n": 10
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "planicie",
+     "provincias": 34,
+     "provinciasMax": 34,
+     "recursos": {
+      "ouro": 793.5826796891631,
+      "comida": 7507.095602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1459.8925967613864
+     },
+     "populacao": 640,
+     "moral": 82,
+     "prestigio": 20.144803903800522,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 3
+     },
+     "tropas": {
+      "infantaria": 20,
+      "arqueiros": 0,
+      "espioes": 25,
+      "cavalaria": 0
+     },
+     "turnos": 36,
+     "bonusTardio": false,
+     "muralha": 1,
+     "desgasteDia": 4,
+     "diaAcaoMilitar": 4,
+     "exercicios": null,
+     "tropasFora": {
+      "arqueiros": 8,
+      "cavalaria": 13,
+      "infantaria": 69
+     }
+    },
+    "custo": {
+     "ouro": 330,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 50
+    },
+    "producao": {
+     "ouro": 37.38631029986959,
+     "comida": 39.23181225554072,
+     "pedra": 28.263937418513706,
+     "ferro": 11.734028683181123
+    },
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 37.386310299869635
+   }
+  },
+  {
+   "pedido": {
+    "acao": "treinar",
+    "tropas": {
+     "infantaria": 10,
+     "arqueiros": 10
+    }
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "treinar",
+     "tropas": {
+      "infantaria": 10,
+      "arqueiros": 10
+     },
+     "n": 20
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "planicie",
+     "provincias": 34,
+     "provinciasMax": 34,
+     "recursos": {
+      "ouro": 295.5826796891632,
+      "comida": 7505.095602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1409.8925967613864
+     },
+     "populacao": 640,
+     "moral": 82,
+     "prestigio": 20.144803903800522,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 3
+     },
+     "tropas": {
+      "infantaria": 20,
+      "arqueiros": 10,
+      "espioes": 25,
+      "cavalaria": 0
+     },
+     "turnos": 36,
+     "bonusTardio": false,
+     "muralha": 1,
+     "desgasteDia": 4,
+     "diaAcaoMilitar": 4,
+     "exercicios": null,
+     "tropasFora": {
+      "arqueiros": 8,
+      "cavalaria": 13,
+      "infantaria": 69
+     }
+    },
+    "custo": {
+     "ouro": 825,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 100
+    },
+    "producao": {
+     "ouro": 34.38631029986959,
+     "comida": 37.23181225554072,
+     "pedra": 28.263937418513706,
+     "ferro": 11.734028683181123
+    },
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 34.386310299869635
+   }
+  },
+  {
+   "pedido": {
+    "acao": "treinar",
+    "tropas": {
+     "cavalaria": 1
+    }
+   },
+   "resposta": {
+    "confirmada": false,
+    "pedido": {
+     "acao": "treinar",
+     "tropas": {
+      "cavalaria": 1
+     },
+     "n": 1
+    },
+    "ok": true,
+    "estado": {
+     "civilizacao": "cartago",
+     "terreno": "planicie",
+     "provincias": 34,
+     "provinciasMax": 34,
+     "recursos": {
+      "ouro": 1027.0826796891631,
+      "comida": 7508.595602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1494.8925967613864
+     },
+     "populacao": 640,
+     "moral": 82,
+     "prestigio": 20.144803903800522,
+     "construcoes": {
+      "mercado": 6,
+      "fazenda": 3,
+      "mina": 3
+     },
+     "tropas": {
+      "infantaria": 10,
+      "arqueiros": 0,
+      "espioes": 25,
+      "cavalaria": 1
+     },
+     "turnos": 36,
+     "bonusTardio": false,
+     "muralha": 1,
+     "desgasteDia": 4,
+     "diaAcaoMilitar": 4,
+     "exercicios": null,
+     "tropasFora": {
+      "arqueiros": 8,
+      "cavalaria": 13,
+      "infantaria": 69
+     }
+    },
+    "custo": {
+     "ouro": 99.00000000000001,
+     "comida": 0,
+     "pedra": 0,
+     "ferro": 15
+    },
+    "producao": {
+     "ouro": 39.886310299869606,
+     "comida": 40.73181225554072,
+     "pedra": 28.263937418513706,
+     "ferro": 11.734028683181123
+    },
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 39.886310299869635
+   }
+  },
+  {
+   "pedido": {
     "acao": "reforcar_muralha",
     "n": 1
    },
@@ -278,18 +560,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1155.999183979958,
-      "comida": 7531.157980845535,
-      "pedra": 3080.623655753436,
-      "ferro": 1512.8342471904657
+      "ouro": 1126.5826796891631,
+      "comida": 7509.095602627439,
+      "pedra": 3077.6820053243564,
+      "ferro": 1509.8925967613864
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -343,18 +625,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1145.999183979958,
-      "comida": 7531.157980845535,
-      "pedra": 3181.303655753436,
-      "ferro": 1512.8342471904657
+      "ouro": 1116.5826796891631,
+      "comida": 7509.095602627439,
+      "pedra": 3178.3620053243562,
+      "ferro": 1509.8925967613864
      },
      "populacao": 640,
      "moral": 85,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -411,18 +693,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -477,18 +759,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -543,18 +825,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -609,18 +891,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -675,18 +957,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -741,18 +1023,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -807,18 +1089,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -873,18 +1155,18 @@
     "ok": true,
     "estado": {
      "civilizacao": "cartago",
-     "terreno": "montanha",
+     "terreno": "planicie",
      "provincias": 34,
      "provinciasMax": 34,
      "recursos": {
-      "ouro": 1115.6128736800883,
-      "comida": 7489.926168589995,
-      "pedra": 3153.0397183349223,
-      "ferro": 1501.1002185072846
+      "ouro": 1086.1963693892935,
+      "comida": 7467.863790371898,
+      "pedra": 3150.0980679058425,
+      "ferro": 1498.1585680782052
      },
      "populacao": 640,
      "moral": 82,
-     "prestigio": 21.57153438207685,
+     "prestigio": 20.144803903800522,
      "construcoes": {
       "mercado": 6,
       "fazenda": 3,
@@ -1089,7 +1371,7 @@
     },
     "ok": false,
     "motivo": "prestigio_insuficiente",
-    "mensagem": "falta prestígio: 1 custa 50, você tem 21"
+    "mensagem": "falta prestígio: 1 custa 50, você tem 20"
    }
   },
   {

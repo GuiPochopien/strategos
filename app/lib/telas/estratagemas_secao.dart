@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'painel_acao.dart';
 
 String nomeEstratagema(String tipo) => switch (tipo) {
   'marcha_forcada' => 'Marcha forçada',
@@ -51,18 +52,19 @@ class EstratagemasSecao extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         const Text('Estratagemas', style: estiloTitulo),
-        const SizedBox(height: 4),
-        Text(
-          'Você tem ${inteiro(e.disponiveis)}. Cada um custa ${inteiro(e.custoPrestigio.round())} de prestígio '
-          'e se usa sem gastar turnos.',
-          style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+        const SizedBox(height: 8),
+        CaixaLinhas(
+          linhas: [
+            ('Você tem', '${inteiro(e.disponiveis)} ${e.disponiveis == 1 ? 'estratagema' : 'estratagemas'}'),
+            ('Cada um custa', '${inteiro(e.custoPrestigio.round())} de prestígio'),
+            ('Seu prestígio', inteiro(estado.prestigio)),
+          ],
         ),
         const SizedBox(height: 8),
         BotaoAcao(
-          titulo: 'Comprar estratagema',
-          detalhe: podeComprar
-              ? '${inteiro(e.custoPrestigio.round())} de prestígio · você tem ${inteiro(estado.prestigio)}'
-              : 'falta prestígio: você tem ${inteiro(estado.prestigio)} de ${inteiro(e.custoPrestigio.round())}',
+          titulo: 'Comprar 1 estratagema',
+          detalhe: podeComprar ? null : 'Falta prestígio.',
+          itens: ['−${inteiro(e.custoPrestigio.round())} prestígio'],
           aoTocar: podeComprar ? comprar : null,
         ),
         const SizedBox(height: 8),
@@ -104,6 +106,8 @@ class _Linha extends StatelessWidget {
             children: [
               Text(nomeEstratagema(tipo), style: const TextStyle(fontWeight: .w600, fontSize: 14)),
               Text(efeito, style: const TextStyle(fontSize: 12, color: Cores.textoMedio)),
+              if (situacao == null)
+                const Text('Gasta 1 estratagema', style: TextStyle(fontSize: 11, color: Cores.textoSuave)),
               if (situacao case final s?)
                 Text(
                   s,
@@ -180,9 +184,13 @@ class _ConfirmarState extends State<_Confirmar> {
   Widget build(BuildContext context) {
     final e = widget.estado.estratagemas;
     final (titulo, texto) = switch (widget.pedido) {
-      ComprarEstratagemas() => ('Comprar estratagema', 'O prestígio gasto sai do seu total (e do Domínio).'),
-      UsarEstratagema(:final tipo) => (nomeEstratagema(tipo), 'Efeito: ${efeitoEstratagema(e, tipo)}.'),
+      ComprarEstratagemas() => (
+        'Comprar estratagema',
+        'Estratagemas se compram com prestígio e se usam sem gastar turnos nem recursos.',
+      ),
+      UsarEstratagema(:final tipo) => (nomeEstratagema(tipo), '${_frase(efeitoEstratagema(e, tipo))}.'),
     };
+    final prestigio = widget.estado.prestigio.toDouble();
     return Padding(
       padding: const .fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -197,20 +205,39 @@ class _ConfirmarState extends State<_Confirmar> {
             future: _previa,
             builder: (context, snap) => switch (snap) {
               AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
-              AsyncSnapshot(data: EstratagemaRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
+              AsyncSnapshot(data: EstratagemaRecusado(:final motivo, :final mensagem)) => Builder(
+                builder: (_) {
+                  final (tipo, t) = textoRecusa(motivo, mensagem);
+                  return Mensagem(tipo, t);
+                },
+              ),
               AsyncSnapshot(data: final EstratagemaAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  CaixaLinhas(
+                  TabelaCusto(
                     linhas: switch (widget.pedido) {
                       ComprarEstratagemas() => [
-                        ('Custo', '${inteiro(r.custoPrestigio.round())} de prestígio'),
-                        ('Estratagemas depois', inteiro(e.disponiveis + r.n)),
+                        (
+                          rotulo: 'Prestígio',
+                          custa: r.custoPrestigio,
+                          tem: prestigio,
+                          fica: prestigio - r.custoPrestigio,
+                        ),
                       ],
                       UsarEstratagema() => [
-                        ('Turnos', '0'),
-                        if (r.ate case final ate?) ('Dura até', dataHora(ate)),
-                        ('Estratagemas depois', inteiro(e.disponiveis - 1)),
+                        (rotulo: 'Estratagemas', custa: 1, tem: e.disponiveis.toDouble(), fica: e.disponiveis - 1.0),
+                      ],
+                    },
+                    rodape: switch (widget.pedido) {
+                      ComprarEstratagemas() => [
+                        LinhaValor(
+                          rotulo: 'Estratagemas',
+                          valor: '${inteiro(e.disponiveis)} → ${inteiro(e.disponiveis + r.n)}',
+                          cor: Cores.verde,
+                        ),
+                      ],
+                      UsarEstratagema() => [
+                        if (r.ate case final ate?) LinhaValor(rotulo: 'Dura até', valor: dataHora(ate)),
                       ],
                     },
                   ),
@@ -233,3 +260,5 @@ class _ConfirmarState extends State<_Confirmar> {
     );
   }
 }
+
+String _frase(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

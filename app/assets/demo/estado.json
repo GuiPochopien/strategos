@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "planicie"
  },
  "round": {
   "id": "1",
@@ -220,27 +220,38 @@
     "infantaria": 69
    },
    "saque": {
-    "ouro": 276.6145821149499,
-    "ferro": 27.66145821149499,
-    "pedra": 27.66145821149499,
-    "comida": 207.4609365862124
+    "ouro": 271.7895549271129,
+    "ferro": 27.17895549271129,
+    "pedra": 27.17895549271129,
+    "comida": 203.84216619533467
    }
   }
  ],
+ "predefinicoesAtaque": [
+  {
+   "nome": "Cavalaria",
+   "tropas": {
+    "cavalaria": 10
+   },
+   "formacao": null
+  },
+  null,
+  null
+ ],
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "planicie",
   "provincias": 34,
   "provinciasMax": 34,
   "recursos": {
-   "ouro": 1115.6128736800883,
-   "comida": 7489.926168589995,
-   "pedra": 3153.0397183349223,
-   "ferro": 1501.1002185072846
+   "ouro": 1086.1963693892935,
+   "comida": 7467.863790371898,
+   "pedra": 3150.0980679058425,
+   "ferro": 1498.1585680782052
   },
   "populacao": 640,
   "moral": 82,
-  "prestigio": 21.57153438207685,
+  "prestigio": 20.144803903800522,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -404,7 +415,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -0.6471460314623059,
+   "prestigio": -0.6043441171140174,
    "muralha": 0,
    "moral": 0
   },
@@ -567,10 +578,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 1115,
-   "comida": 7489,
-   "pedra": 3153,
-   "ferro": 1501
+   "ouro": 1086,
+   "comida": 7467,
+   "pedra": 3150,
+   "ferro": 1498
   },
   "populacao": 640
  }

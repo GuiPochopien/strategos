@@ -404,48 +404,103 @@ class _Custo extends StatelessWidget {
         crossAxisAlignment: .stretch,
         children: [
           TabelaCusto(
-            linhas: [
-              for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-                if ((custo[r] ?? 0) > 0)
-                  (
-                    rotulo: rotuloRecurso(r),
-                    custa: custo[r]!,
-                    tem: (recursos[r] ?? 0).toDouble(),
-                    fica: (recursos[r] ?? 0) - custo[r]! + (producao[r] ?? 0),
-                  ),
-              (
-                rotulo: 'Turnos',
-                custa: turnosGastos.toDouble(),
-                tem: turnos.toDouble(),
-                fica: (turnos - turnosGastos).toDouble(),
-              ),
-            ],
+            linhas: linhasDeCusto(
+              custo: custo,
+              producao: producao,
+              turnosGastos: turnosGastos,
+              recursos: recursos,
+              turnos: turnos,
+            ),
             rodape: [
               if (ouroPorTurnoDepois case final o?)
                 LinhaValor(rotulo: 'Ouro por turno depois', valor: variacao(o), cor: o < 0 ? Cores.falta : Cores.verde),
             ],
           ),
-          const SizedBox(height: 6),
-          const Text('"Fica" já conta o que o império produz nesses turnos.', style: estiloNota),
           if (ouroPorTurnoDepois case final o? when o < 0) ...[
             const SizedBox(height: 10),
             AvisoOuroNegativo(ouroPorTurno: o),
           ],
         ],
       ),
-      AcaoRecusada(:final mensagem, :final maximoPossivel) => Column(
+      final AcaoRecusada r => Column(
         crossAxisAlignment: .stretch,
         children: [
-          Mensagem(.falta, 'Não dá: $mensagem.'),
-          if (maximoPossivel > 0) ...[
+          MensagemRecusa(r, recursos: recursos, turnos: turnos),
+          if (r.maximoPossivel > 0) ...[
             const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => usarMaximo(maximoPossivel), child: Text('Usar o máximo: $maximoPossivel')),
+            OutlinedButton(
+              onPressed: () => usarMaximo(r.maximoPossivel),
+              child: Text(textoBotao(p.$1.comN(r.maximoPossivel))),
+            ),
           ],
         ],
       ),
     };
   }
 }
+
+/// Linhas da tabela de custo: cada recurso pago (Depois já conta a produção dos turnos) e os turnos.
+List<LinhaCusto> linhasDeCusto({
+  required Map<String, double> custo,
+  Map<String, double> producao = const {},
+  required int turnosGastos,
+  required Map<String, int> recursos,
+  required int turnos,
+}) => [
+  for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+    if ((custo[r] ?? 0) > 0)
+      (
+        rotulo: rotuloRecurso(r),
+        custa: custo[r]!,
+        tem: (recursos[r] ?? 0).toDouble(),
+        fica: (recursos[r] ?? 0) - custo[r]! + (producao[r] ?? 0),
+      ),
+  if (turnosGastos > 0 || custo.values.every((v) => v <= 0))
+    (
+      rotulo: 'Turnos',
+      custa: turnosGastos.toDouble(),
+      tem: turnos.toDouble(),
+      fica: (turnos - turnosGastos).toDouble(),
+    ),
+];
+
+/// Recusa do servidor no padrão das mensagens: diz o que falta e quanto o império tem.
+class MensagemRecusa extends StatelessWidget {
+  const MensagemRecusa(this.recusa, {super.key, this.recursos = const {}, this.turnos = 0});
+
+  final AcaoRecusada recusa;
+  final Map<String, int> recursos;
+  final int turnos;
+
+  @override
+  Widget build(BuildContext context) {
+    final (tipo, texto) = textoRecusa(recusa.motivo, recusa.mensagem, recursos: recursos, turnos: turnos);
+    return Mensagem(tipo, texto);
+  }
+}
+
+/// Texto da recusa pelo motivo; motivos sem texto próprio usam a mensagem do servidor.
+(TipoMensagem, String) textoRecusa(
+  String motivo,
+  String mensagem, {
+  Map<String, int> recursos = const {},
+  int turnos = 0,
+}) {
+  if (motivo.endsWith('_insuficiente') && motivo != 'turnos_insuficientes') {
+    final r = motivo.replaceFirst('_insuficiente', '');
+    return (.falta, 'Falta $r. Você tem ${inteiro(recursos[r] ?? 0)}.');
+  }
+  return switch (motivo) {
+    'turnos_insuficientes' => (.falta, 'Faltam turnos. Você tem ${inteiro(turnos)}.'),
+    'sem_provincia_livre' => (.falta, 'Falta província livre. Explore para ganhar mais.'),
+    'limite_exercito' => (.falta, 'Falta população: o exército chegou ao limite.'),
+    'muralha_no_maximo' => (.atencao, 'Atenção: a muralha já está no nível máximo.'),
+    'limite_diario' => (.atencao, 'Atenção: o exercício de hoje já foi feito. Volte amanhã.'),
+    _ => (.atencao, 'Atenção: ${_frase(mensagem)}'),
+  };
+}
+
+String _frase(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}${s.endsWith('.') ? '' : '.'}';
 
 /// O que cada construção faz, em poucas palavras (os números ficam no config e nas prévias).
 String oQueConstrucaoFaz(String? tipo) => switch (tipo) {
@@ -463,6 +518,10 @@ String textoBotao(PedidoAcao p) => switch (p) {
   Construir(:final tipo, :final n) => 'Construir $n ${nomeTipo(tipo, n)}',
   Explorar(:final n) => 'Explorar $n ${n == 1 ? 'província' : 'províncias'}',
   Treinar(:final tipo, :final n) => 'Treinar $n ${nomeTipo(tipo, n)}',
+  TreinarTropas(:final tropas, :final n) => switch (tropas.entries.where((e) => e.value > 0).toList()) {
+    [final t] => 'Treinar ${t.value} ${nomeTipo(t.key, t.value)}',
+    _ => 'Treinar $n ${n == 1 ? 'tropa' : 'tropas'}',
+  },
   ReforcarMuralha(:final n) => 'Reforçar a muralha em $n ${n == 1 ? 'nível' : 'níveis'}',
   Exercicio(:final n) => n == 1 ? 'Fazer 1 exercício' : 'Fazer $n exercícios',
   DefinirImposto(:final n) => 'Mudar imposto para $n%',
@@ -497,6 +556,9 @@ String resumoAcao(PedidoAcao p, AcaoAceita r) {
           : 'construídos'}',
     Explorar(:final n) => '$n ${n == 1 ? 'província explorada' : 'províncias exploradas'}',
     Treinar(:final tipo, :final n) => 'treino de $n ${nomeTipo(tipo, n)} concluído',
+    TreinarTropas(:final tropas) =>
+      'treino de ${[for (final MapEntry(:key, :value) in tropas.entries)
+        if (value > 0) '$value ${nomeTipo(key, value)}'].join(', ')} concluído',
     ReforcarMuralha(:final n) => 'muralha reforçada em $n ${n == 1 ? 'nível' : 'níveis'}',
     Exercicio() => 'exercício militar feito',
     DefinirImposto(:final n) => 'imposto agora em $n%',
