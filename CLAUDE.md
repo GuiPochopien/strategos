@@ -224,7 +224,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   "Ver custo", "Confirmar"; na folha a construção e a quantidade do passo já vêm escolhidas); recompensa a receber
   vem antes do próximo passo; o × oculta o guia e "Mostrar o guia" no cartão traz de volta. `GuiaEscopo` fica no
   `builder` do MaterialApp para alcançar folhas e páginas; o destaque só aparece na tela de cima.
-  Escolhas a confirmar com o dono: passos em qualquer ordem; recompensa recebida com um toque (não automática);
+  Ordem (decisão do dono): o tutorial segue a ordem do config; só o passo atual (o primeiro não recebido, regras
+  `passoAtual`) pode ser recebido (recusa `fora_de_ordem`); uma ação feita antes ainda conta para o passo quando
+  ele chegar. O app mostra um passo de cada vez.
+  Escolhas a confirmar com o dono: recompensa recebida com um toque (não automática);
   "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
   começa com 2 minas e sem os 2 turnos do explorar).
 - Feito: Relatório de ausência. Servidor: /ausencia conta desde a última ação aceita do próprio império (ler não

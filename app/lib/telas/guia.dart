@@ -31,10 +31,10 @@ class GuiaControlador extends ChangeNotifier {
   bool get _ligado => !_oculto && emAndamento;
 
   /// Há uma recompensa a receber: o guia leva até ela antes do próximo passo.
-  bool get aReceber => _ligado && _tutorial!.passos.any((p) => p.aReceber);
+  bool get aReceber => _ligado && _tutorial!.aReceber;
 
   /// O requisito do passo que o guia está mostrando (null sem passo, guia oculto ou recompensa a receber).
-  RequisitoTutorial? get requisito => _ligado && !aReceber ? _tutorial!.proximo?.requisito : null;
+  RequisitoTutorial? get requisito => _ligado && !aReceber ? _tutorial!.atual?.requisito : null;
 
   /// Aba onde o jogador precisa estar agora.
   Aba? get abaGuiada => aReceber ? Aba.imperio : (requisito == null ? null : abaDoRequisito(requisito!));
@@ -237,44 +237,57 @@ class _Balao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final seta = Align(
-      alignment: Alignment(setaX * 0.85, 0),
-      child: CustomPaint(
-        size: const Size(18, 9),
-        painter: _Seta(paraCima: setaEmCima),
-      ),
-    );
-    final caixa = Material(
-      color: Cores.carmim,
-      elevation: 6,
-      borderRadius: .circular(10),
-      child: Padding(
-        padding: const .fromLTRB(12, 8, 4, 8),
-        child: Row(
-          crossAxisAlignment: .start,
-          children: [
-            const Padding(
-              padding: .only(top: 1, right: 8),
-              child: Icon(Icons.touch_app, size: 18, color: Cores.ouroVelho),
-            ),
-            Expanded(
-              child: Text(texto, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35)),
-            ),
-            Semantics(
-              label: 'Ocultar o guia',
-              button: true,
-              child: InkWell(
-                onTap: ocultar,
-                borderRadius: .circular(12),
-                child: const Padding(
-                  padding: .all(4),
-                  child: Icon(Icons.close, size: 16, color: Colors.white70),
-                ),
-              ),
-            ),
-          ],
+    final seta = IgnorePointer(
+      child: Align(
+        alignment: Alignment(setaX * 0.85, 0),
+        child: CustomPaint(
+          size: const Size(18, 9),
+          painter: _Seta(paraCima: setaEmCima),
         ),
       ),
+    );
+    final caixa = Stack(
+      children: [
+        // o balão só informa: os toques passam para o que estiver embaixo (menos o ×)
+        IgnorePointer(
+          child: Material(
+            color: Cores.carmim,
+            elevation: 6,
+            borderRadius: .circular(10),
+            child: Padding(
+              padding: const .fromLTRB(12, 8, 32, 8),
+              child: Row(
+                crossAxisAlignment: .start,
+                children: [
+                  const Padding(
+                    padding: .only(top: 1, right: 8),
+                    child: Icon(Icons.touch_app, size: 18, color: Cores.ouroVelho),
+                  ),
+                  Expanded(
+                    child: Text(texto, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: Semantics(
+            label: 'Ocultar o guia',
+            button: true,
+            child: InkWell(
+              onTap: ocultar,
+              borderRadius: .circular(12),
+              child: const Padding(
+                padding: .all(4),
+                child: Icon(Icons.close, size: 16, color: Colors.white70),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
     return Column(mainAxisSize: .min, children: setaEmCima ? [seta, caixa] : [caixa, seta]);
   }

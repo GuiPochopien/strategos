@@ -67,6 +67,14 @@ export function passoDoTutorial(config: Config, passo: string): PassoTutorial | 
   return config.tutorial.find((p) => p.passo === passo);
 }
 
+/**
+ * O passo em que o jogador está: o primeiro, na ordem do config, cuja recompensa ainda não foi recebida.
+ * O tutorial segue essa ordem (decisão do dono): um passo só é recebido depois de todos os anteriores.
+ */
+export function passoAtual(config: Config, recebidos: ReadonlySet<string>): PassoTutorial | undefined {
+  return config.tutorial.find((p) => !recebidos.has(p.passo));
+}
+
 export function somarRecompensas(recompensas: RecompensaTutorial[]): RecompensaTutorial {
   const total: RecompensaTutorial = { recursos: {}, turnos: 0, tropas: {}, construcoes: {}, estratagemas: 0 };
   const somar = (alvo: Record<string, number>, mais: Record<string, number | undefined>) => {

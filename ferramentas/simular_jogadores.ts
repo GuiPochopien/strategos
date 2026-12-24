@@ -87,8 +87,11 @@ async function sessao(j: Jogador, diaDoRound: number) {
   const recarregar = async () => (e = await chamar("estado", j.usuario));
 
   // tutorial: recebe o que já foi cumprido
+  // (em ordem, como o servidor exige: para no primeiro passo ainda não cumprido)
   for (const p of e.tutorial?.passos ?? []) {
-    if (p.cumprido && !p.recebido) await acao(j, { acao: "tutorial", passo: p.passo });
+    if (p.recebido) continue;
+    if (!p.cumprido) break;
+    await acao(j, { acao: "tutorial", passo: p.passo });
   }
   if (!e.formacaoDefesa) await acao(j, { acao: "formacao_defesa", formacao: "muralha_de_escudos" });
   await recarregar();

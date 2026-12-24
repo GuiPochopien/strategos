@@ -4,7 +4,7 @@
   "nome": "Reino do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "planicie"
+  "terreno": "montanha"
  },
  "round": {
   "id": "1",
@@ -178,7 +178,7 @@
      "estratagemas": 1
     },
     "cumprido": true,
-    "recebido": true
+    "recebido": false
    }
   ]
  },
@@ -205,18 +205,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "planicie",
-  "provincias": 24,
-  "provinciasMax": 24,
+  "terreno": "montanha",
+  "provincias": 34,
+  "provinciasMax": 34,
   "recursos": {
-   "ouro": 2854.5632340814095,
-   "comida": 6529.831386552073,
-   "pedra": 2345.7313705471297,
-   "ferro": 1245.8279664220167
+   "ouro": 2397.8525992070568,
+   "comida": 7749.270894554287,
+   "pedra": 4074.936751588264,
+   "ferro": 2655.4885074039253
   },
-  "populacao": 540,
+  "populacao": 640,
   "moral": 80,
-  "prestigio": 40.75073461429824,
+  "prestigio": 11.604095115229796,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -228,7 +228,7 @@
    "cavalaria": 14,
    "espioes": 15
   },
-  "turnos": 77,
+  "turnos": 57,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -236,29 +236,29 @@
   "exercicios": null
  },
  "derivados": {
-  "provinciasLivres": 12,
-  "capacidadePopulacao": 540,
+  "provinciasLivres": 22,
+  "capacidadePopulacao": 640,
   "producaoPorTurno": {
-   "ouro": 40.88188976377954,
-   "comida": 30.07952755905512,
-   "pedra": 26.205354330708662,
-   "ferro": 17.716535433070867
+   "ouro": 57.48631029986963,
+   "comida": 50.13181225554108,
+   "pedra": 42.25147327249023,
+   "ferro": 26.40156453715776
   },
   "producaoDetalhada": {
-   "fator": 0.7874015748031497,
+   "fator": 0.7822685788787485,
    "linhas": {
     "ouro": [
      {
       "fonte": "mercado",
-      "valor": 42.330708661417326
+      "valor": 42.05475880052152
      },
      {
       "fonte": "provincias_livres",
-      "valor": 18.897637795275593
+      "valor": 34.41981747066493
      },
      {
       "fonte": "imposto",
-      "valor": 7.653543307086614
+      "valor": 9.011734028683183
      },
      {
       "fonte": "tropas",
@@ -268,11 +268,11 @@
     "comida": [
      {
       "fonte": "fazenda",
-      "valor": 35.43307086614173
+      "valor": 35.20208604954368
      },
      {
       "fonte": "provincias_livres",
-      "valor": 28.34645669291339
+      "valor": 51.6297262059974
      },
      {
       "fonte": "tropas",
@@ -280,27 +280,27 @@
      },
      {
       "fonte": "populacao",
-      "valor": -16.2
+      "valor": -19.2
      }
     ],
     "pedra": [
      {
       "fonte": "mina",
-      "valor": 17.716535433070867
+      "valor": 26.40156453715776
      },
      {
       "fonte": "provincias_livres",
-      "valor": 9.448818897637796
+      "valor": 17.209908735332466
      },
      {
       "fonte": "muralha",
-      "valor": -0.96
+      "valor": -1.36
      }
     ],
     "ferro": [
      {
       "fonte": "mina",
-      "valor": 17.716535433070867
+      "valor": 26.40156453715776
      }
     ]
    }
@@ -359,7 +359,7 @@
    "turnos": 1
   },
   "custoExplorar": {
-   "ouro": 154.53878083010233,
+   "ouro": 225.8630836966658,
    "turnos": 2
   },
   "tiposConstrucao": [
@@ -371,17 +371,17 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 173.9669291338583,
+  "riquezaPorTurno": 239.0440677966102,
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2225220384289486,
+   "prestigio": -0.34812285345689453,
    "muralha": -1,
    "moral": 0
   },
   "militar": {
    "soldados": 59,
-   "limiteExercito": 216,
+   "limiteExercito": 256,
    "tiposTropa": [
     "cerco",
     "espioes",
@@ -429,7 +429,7 @@
     }
    },
    "treino": {
-    "porLote": 54,
+    "porLote": 64,
     "turnos": 1
    },
    "descontoTropas": {
@@ -445,8 +445,8 @@
     },
     "bonus": 0.04,
     "bonusProximo": 0.06,
-    "manutencaoPedra": 0.96,
-    "manutencaoPorNivel": 0.48,
+    "manutencaoPedra": 1.36,
+    "manutencaoPorNivel": 0.68,
     "derrotaPerdeNiveis": 1
    },
    "exercicio": {
@@ -527,7 +527,7 @@
    },
    "tregua": {
     "custo": {
-     "ouro": 688,
+     "ouro": 808,
      "comida": 59,
      "pedra": 0,
      "ferro": 0
@@ -538,11 +538,11 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2854,
-   "comida": 6529,
-   "pedra": 2345,
-   "ferro": 1245
+   "ouro": 2397,
+   "comida": 7749,
+   "pedra": 4074,
+   "ferro": 2655
   },
-  "populacao": 540
+  "populacao": 640
  }
 }

@@ -37,7 +37,7 @@ String textoRecompensa(RecompensaTutorial r) {
   ].join(', ');
 }
 
-/// Cartão do tutorial no topo da aba Império: recompensas a receber, o próximo passo e pular.
+/// Cartão do tutorial no topo da aba Império: o passo atual (o que fazer, ou a recompensa a receber) e pular.
 /// Some quando todas as recompensas foram recebidas.
 class TutorialCartao extends StatelessWidget {
   const TutorialCartao({
@@ -64,7 +64,7 @@ class TutorialCartao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = tutorial;
-    final proximo = t.proximo;
+    final atual = t.atual;
     const suave = TextStyle(fontSize: 12, color: Cores.textoSuave);
     return Container(
       padding: const .fromLTRB(12, 10, 12, 4),
@@ -80,7 +80,7 @@ class TutorialCartao extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  proximo == null ? 'Tutorial' : 'Tutorial · etapa ${proximo.etapa} de ${t.etapas}',
+                  atual == null ? 'Tutorial' : 'Tutorial · etapa ${atual.etapa} de ${t.etapas}',
                   style: estiloTitulo,
                 ),
               ),
@@ -95,19 +95,20 @@ class TutorialCartao extends StatelessWidget {
             minHeight: 4,
             borderRadius: .circular(2),
           ),
-          for (final (i, p) in t.passos.where((p) => p.aReceber).indexed) ...[
+          // um passo de cada vez, na ordem do config: cumprido, oferece a recompensa; senão, diz o que fazer
+          if (atual != null && atual.cumprido) ...[
             const SizedBox(height: 10),
             Row(
               children: [
                 const Icon(Icons.check_circle, size: 18, color: Cores.verde),
                 const SizedBox(width: 6),
-                Expanded(child: Text(instrucaoPasso(p.requisito).$1, style: const TextStyle(fontSize: 13))),
+                Expanded(child: Text(instrucaoPasso(atual.requisito).$1, style: const TextStyle(fontSize: 13))),
                 const SizedBox(width: 8),
                 AlvoGuia(
-                  ativo: guiaReceber && i == 0,
+                  ativo: guiaReceber,
                   texto: 'Passo cumprido! Toque para receber a recompensa.',
                   child: FilledButton(
-                    onPressed: () => receber(p),
+                    onPressed: () => receber(atual),
                     // o tema estica os botões na largura toda; aqui ele fica ao lado do texto
                     style: FilledButton.styleFrom(
                       visualDensity: .compact,
@@ -115,20 +116,19 @@ class TutorialCartao extends StatelessWidget {
                       minimumSize: const Size(0, 34),
                       textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: .w600, fontSize: 13),
                     ),
-                    child: Text(p.recompensa.vazia ? 'Concluir' : 'Receber ${textoRecompensa(p.recompensa)}'),
+                    child: Text(atual.recompensa.vazia ? 'Concluir' : 'Receber ${textoRecompensa(atual.recompensa)}'),
                   ),
                 ),
               ],
             ),
-          ],
-          if (proximo != null) ...[
+          ] else if (atual != null) ...[
             const SizedBox(height: 10),
-            const Text('Próximo passo', style: TextStyle(fontWeight: .w600, fontSize: 13)),
-            Text(switch (instrucaoPasso(proximo.requisito)) {
+            Text('Passo ${t.recebidos + 1}', style: const TextStyle(fontWeight: .w600, fontSize: 13)),
+            Text(switch (instrucaoPasso(atual.requisito)) {
               (final o, final onde?) => '$o ($onde).',
               (final o, null) => '$o.',
             }, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
-            Text('Recompensa: ${textoRecompensa(proximo.recompensa)}', style: suave),
+            Text('Recompensa: ${textoRecompensa(atual.recompensa)}', style: suave),
           ],
           // em telas estreitas, os dois botões quebram a linha em vez de transbordar
           Wrap(

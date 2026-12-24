@@ -86,17 +86,30 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals(h.n, 1);
     });
 
-    await t.step("governar em lote: só um lote do tamanho pedido conta", async () => {
+    await t.step("em ordem: um passo cumprido só é recebido depois dos anteriores", async () => {
       assert((await acao(ana, { acao: "governar", n: 4 })).ok);
-      assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "nao_cumprido");
+      assertFalse(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido); // só um lote de 5 conta
       assert((await acao(ana, { acao: "governar", n: 5 })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).ok);
+      // cumprido, mas ainda faltam fazenda e mercado e explorar
+      assert(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido);
+      assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "fora_de_ordem");
+      assert((await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 })).ok);
+      assert((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).ok);
+      assert((await acao(ana, { acao: "explorar", n: 1 })).ok);
+      for (const p of ["construir_fazenda_e_mercado", "explorar", "governar_em_lote_5"]) {
+        const r = await acao(ana, { acao: "tutorial", passo: p });
+        assert(r.ok, `${p}: ${r.mensagem}`);
+      }
     });
 
     await t.step("etapa 2: espionar e atacar um império de treino com mais de um tipo de tropa", async () => {
       await sql`insert into imperio_tropas values (${anaId}, 'infantaria', 80), (${anaId}, 'arqueiros', 20),
                                                   (${anaId}, 'espioes', 20)`;
       await sql`update imperios set ouro = 20000, comida = 8000 where id = ${anaId}`;
+      assert((await acao(ana, { acao: "treinar", tipo: "infantaria", n: 5 })).ok);
+      assert((await acao(ana, { acao: "formacao_defesa", formacao: "muralha_de_escudos" })).ok);
+      assert((await acao(ana, { acao: "tutorial", passo: "treinar_tropas" })).ok);
+      assert((await acao(ana, { acao: "tutorial", passo: "salvar_formacao" })).ok);
       agora = new Date(T0.getTime() + 3 * H);
       await acao(ana, { acao: "espionar", alvo: t12 });
       assert((await acao(ana, { acao: "tutorial", passo: "espionar_imperio_treino" })).ok);
@@ -110,6 +123,8 @@ Deno.test("tutorial no servidor", async (t) => {
       );
       e = await chamar("estado", ana);
       assert(passo(e, "montar_composicao").cumprido);
+      assertEquals((await acao(ana, { acao: "tutorial", passo: "atacar_imperio_treino" })).motivo, "fora_de_ordem");
+      assert((await acao(ana, { acao: "tutorial", passo: "montar_composicao" })).ok);
       assert((await acao(ana, { acao: "tutorial", passo: "atacar_imperio_treino" })).ok);
       assertEquals((await chamar("estado", ana)).tutorial.estratagemas, 1);
     });
@@ -131,9 +146,14 @@ Deno.test("tutorial no servidor", async (t) => {
       assert(linhas.every((l) => l.pulado));
       assertEquals((await acao(bia, { acao: "pular_tutorial" })).motivo, "tutorial_concluido");
       // quem já recebeu parte pula só o resto
-      const resto = await acao(ana, { acao: "pular_tutorial" });
+      const cris = await novoUsuario("cris@teste");
+      await chamar("entrar", cris, { nomeExibicao: "Cris", nomeImperio: "Delfos", civilizacao: "roma" });
+      assert((await acao(cris, { acao: "construir", tipo: "mina", n: 1 })).ok);
+      assert((await acao(cris, { acao: "tutorial", passo: "construir_mina" })).ok);
+      const resto = await acao(cris, { acao: "pular_tutorial" });
       assertFalse(resto.passos.includes("construir_mina"));
-      assertEquals((await chamar("estado", ana)).estado.construcoes.mina, 2); // a mina do passo já tinha vindo
+      assertEquals((await chamar("estado", cris)).estado.construcoes.mina, 2); // a mina do passo já tinha vindo
+      assertEquals((await acao(ana, { acao: "pular_tutorial" })).motivo, "tutorial_concluido"); // Ana fez tudo
     });
   } finally {
     await sql.end();

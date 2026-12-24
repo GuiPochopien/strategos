@@ -104,8 +104,10 @@ try {
     if (r.relatorio.sucesso) break;
   }
   await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
-  // estratagema do tutorial (atacar um império de treino), para a seção de estratagemas ter um
-  await exigir(u.id, { acao: "tutorial", passo: "atacar_imperio_treino" });
+  // um estratagema comprado com prestígio (o do tutorial só vem no último passo, e o tutorial segue em ordem):
+  // explorar rende o prestígio que falta
+  await exigir(u.id, { acao: "explorar", n: 10 });
+  await exigir(u.id, { acao: "comprar_estratagema", n: 1 });
   // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
   const [imperioDemo] = await sql`select id::text from imperios where jogador_id = ${u.id}`;

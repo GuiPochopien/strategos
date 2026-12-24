@@ -42,6 +42,17 @@
    },
    {
     "posicao": 4,
+    "id": "7",
+    "nome": "Reino do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "valor": 496
+   },
+   {
+    "posicao": 5,
     "id": "3",
     "nome": "Treino 30",
     "dono": null,
@@ -50,17 +61,6 @@
     "civilizacaoNome": "Pérsia",
     "proprio": false,
     "valor": 451
-   },
-   {
-    "posicao": 5,
-    "id": "7",
-    "nome": "Reino do Leste",
-    "dono": "Demo",
-    "treino": false,
-    "civilizacao": "cartago",
-    "civilizacaoNome": "Cartago",
-    "proprio": true,
-    "valor": 392
    },
    {
     "posicao": 6,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 257
+    "valor": 261
    },
    {
     "posicao": 8,
@@ -97,7 +97,7 @@
    }
   ],
   "voce": {
-   "posicao": 5,
+   "posicao": 4,
    "id": "7",
    "nome": "Reino do Leste",
    "dono": "Demo",
@@ -105,7 +105,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 392
+   "valor": 496
   }
  },
  "estratego": {

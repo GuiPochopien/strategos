@@ -2,7 +2,7 @@ import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import { carregarConfig, ErroConfig } from "../src/config.ts";
 import { provinciasLivres } from "../src/economia.ts";
 import { criarImperio } from "../src/inicio.ts";
-import { aplicarRecompensa, passoCumprido, RESUMO_VAZIO, somarRecompensas } from "../src/tutorial.ts";
+import { aplicarRecompensa, passoAtual, passoCumprido, RESUMO_VAZIO, somarRecompensas } from "../src/tutorial.ts";
 import { config, configJson } from "./ajuda.ts";
 
 const c = config();
@@ -29,6 +29,14 @@ Deno.test("tutorial: passos e requisitos lidos do config, na ordem", () => {
   assertEquals(c.tutorial[0].recompensa.construcoes, { mina: 1 });
   assertEquals(c.tutorial[5].recompensa.tropas, { espioes: 10 });
   assertEquals(c.tutorial[8].recompensa.estratagemas, 1);
+});
+
+Deno.test("tutorial: segue a ordem do config; o passo atual é o primeiro não recebido", () => {
+  assertEquals(passoAtual(c, new Set())?.passo, "construir_mina");
+  assertEquals(passoAtual(c, new Set(["construir_mina"]))?.passo, "construir_fazenda_e_mercado");
+  // recebido fora de ordem (não acontece no servidor) não pula o passo que falta
+  assertEquals(passoAtual(c, new Set(["explorar"]))?.passo, "construir_mina");
+  assertEquals(passoAtual(c, new Set(c.tutorial.map((p) => p.passo))), undefined);
 });
 
 Deno.test("tutorial: passo ou recompensa que o jogo não conhece é erro de config", () => {

@@ -143,8 +143,11 @@ void main() {
     final api = await abrirLogado(tester);
     final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
     expect(find.text('${t.recebidos} de ${t.passos.length}'), findsOneWidget);
-    final treinar = t.passos.firstWhere((p) => p.passo == 'treinar_tropas');
-    expect(treinar.aReceber, isTrue);
+    final treinar = t.atual!;
+    expect([treinar.passo, t.aReceber], ['treinar_tropas', isTrue]);
+    // um passo de cada vez: os outros cumpridos não aparecem
+    final formacao = t.passos.firstWhere((p) => p.passo == 'salvar_formacao');
+    expect(find.text('Receber ${textoRecompensa(formacao.recompensa)}'), findsNothing);
     await tester.tap(find.text('Receber ${textoRecompensa(treinar.recompensa)}'));
     await tester.pumpAndSettle();
     expect(find.text('Você recebe'), findsOneWidget);

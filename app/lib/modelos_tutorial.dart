@@ -102,8 +102,12 @@ class Tutorial {
   int get recebidos => passos.where((p) => p.recebido).length;
   bool get concluido => passos.every((p) => p.recebido);
 
-  /// O primeiro passo ainda não cumprido (o que o jogador deve fazer agora).
-  PassoTutorial? get proximo => passos.where((p) => !p.cumprido && !p.recebido).firstOrNull;
+  /// O passo em que o jogador está: o primeiro ainda não recebido. O tutorial segue a ordem do config
+  /// (o servidor só entrega a recompensa do passo atual).
+  PassoTutorial? get atual => passos.where((p) => !p.recebido).firstOrNull;
+
+  /// O passo atual já foi cumprido: falta receber a recompensa.
+  bool get aReceber => atual?.cumprido ?? false;
   int get etapas => passos.fold(0, (m, p) => p.etapa > m ? p.etapa : m);
 
   factory Tutorial.fromJson(Map<String, dynamic>? j) => Tutorial(

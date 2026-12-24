@@ -8,6 +8,7 @@
 import {
   aplicarRecompensa,
   type Config,
+  passoAtual,
   passoCumprido,
   passoDoTutorial,
   type PassoTutorial,
@@ -168,6 +169,14 @@ async function escolherPassos(
   if (!passo) return { ok: false, motivo: "passo_desconhecido", mensagem: `passo desconhecido: ${pedido.passo}` };
   if (jaRecebidos.has(passo.passo)) {
     return { ok: false, motivo: "ja_recebido", mensagem: "a recompensa desse passo já foi recebida" };
+  }
+  // o tutorial segue a ordem do config: só o passo atual pode ser recebido
+  if (passoAtual(config, jaRecebidos)?.passo !== passo.passo) {
+    return {
+      ok: false,
+      motivo: "fora_de_ordem",
+      mensagem: "o tutorial segue em ordem: termine antes os passos anteriores",
+    };
   }
   if (!passoCumprido(passo.requisito, await resumoTutorial(sql, imp.id))) {
     return { ok: false, motivo: "nao_cumprido", mensagem: "esse passo ainda não foi cumprido" };
