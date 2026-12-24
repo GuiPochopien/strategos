@@ -13,7 +13,7 @@
    }
   },
   {
-   "id": "sabotagem-3",
+   "id": "sabotagem-2",
    "em": "2026-12-04T23:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
@@ -42,7 +42,7 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-3",
+   "id": "espionagem-4",
    "em": "2026-12-04T22:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -64,7 +64,7 @@
    },
    "defensor": {
     "id": "7",
-    "nome": "Reino do Leste",
+    "nome": "Império do Leste",
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago"
    },
@@ -80,7 +80,7 @@
    "tipo": "batalha",
    "atacante": {
     "id": "7",
-    "nome": "Reino do Leste",
+    "nome": "Império do Leste",
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago"
    },
@@ -94,7 +94,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 10.991803675329574
+   "prestigio": 11.791744954997869
   },
   {
    "id": "entrada-8",
@@ -113,7 +113,7 @@
    "tipo": "entrada",
    "imperio": {
     "id": "7",
-    "nome": "Reino do Leste",
+    "nome": "Império do Leste",
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago"
    }

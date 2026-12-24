@@ -43,13 +43,13 @@
    {
     "posicao": 4,
     "id": "7",
-    "nome": "Reino do Leste",
+    "nome": "Império do Leste",
     "dono": "Demo",
     "treino": false,
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 482
+    "valor": 494
    },
    {
     "posicao": 5,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 255
+    "valor": 259
    },
    {
     "posicao": 8,
@@ -99,13 +99,13 @@
   "voce": {
    "posicao": 4,
    "id": "7",
-   "nome": "Reino do Leste",
+   "nome": "Império do Leste",
    "dono": "Demo",
    "treino": false,
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 482
+   "valor": 494
   }
  },
  "estratego": {
@@ -113,7 +113,7 @@
    {
     "posicao": 1,
     "id": "7",
-    "nome": "Reino do Leste",
+    "nome": "Império do Leste",
     "dono": "Demo",
     "treino": false,
     "civilizacao": "cartago",
@@ -202,7 +202,7 @@
   "voce": {
    "posicao": 1,
    "id": "7",
-   "nome": "Reino do Leste",
+   "nome": "Império do Leste",
    "dono": "Demo",
    "treino": false,
    "civilizacao": "cartago",

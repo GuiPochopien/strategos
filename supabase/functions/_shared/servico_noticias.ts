@@ -145,5 +145,5 @@ function idDoCorpo(corpo: unknown): string | null {
   const v = (corpo as { imperio?: unknown } | null)?.imperio;
   if (v === undefined || v === null) return null;
   if ((typeof v === "string" || typeof v === "number") && /^[1-9]\d{0,17}$/.test(String(v))) return String(v);
-  throw pedidoInvalido("imperio inválido");
+  throw pedidoInvalido("império inválido");
 }

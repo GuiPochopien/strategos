@@ -31,7 +31,7 @@
      "tipo": "batalha",
      "atacante": {
       "id": "7",
-      "nome": "Reino do Leste",
+      "nome": "Império do Leste",
       "civilizacao": "cartago",
       "civilizacaoNome": "Cartago"
      },
@@ -45,7 +45,7 @@
      "atacanteVenceu": true,
      "provinciasTomadas": 0,
      "papel": "ataque",
-     "prestigio": 10.991803675329574
+     "prestigio": 11.791744954997869
     }
    ]
   },
@@ -117,7 +117,7 @@
      },
      "defensor": {
       "id": "7",
-      "nome": "Reino do Leste",
+      "nome": "Império do Leste",
       "civilizacao": "cartago",
       "civilizacaoNome": "Cartago"
      },

@@ -14,7 +14,7 @@ import 'guia.dart';
 /// Tipos de ataque do protótipo. O cerco ainda não existe nas regras (decisão 14).
 const _tiposAtaque = [
   ('invasao', 'toma províncias do alvo; parte das construções delas é destruída e o resto passa a você.'),
-  ('saque', 'leva parte do ouro e da comida do alvo.'),
+  ('saque', 'leva parte do ouro, da comida, da pedra e do ferro do alvo.'),
 ];
 
 /// Montagem do ataque (protótipo "Atacar"): tipo, quantas tropas de cada tipo enviar e

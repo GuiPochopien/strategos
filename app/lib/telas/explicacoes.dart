@@ -26,9 +26,9 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   Quadro.comida => (
     titulo: 'Comida',
     valor: inteiro(e.recursos['comida'] ?? 0),
-    oQueE: 'Alimenta o povo e o exército.',
+    oQueE: 'Alimenta a população e o exército.',
     ganha: ['Fazendas', 'Províncias livres', 'Saques'],
-    perde: ['O povo come (todo turno)', 'As tropas comem (todo turno)', 'A marcha de cada ataque', 'Ser saqueado'],
+    perde: ['A população come (todo turno)', 'As tropas comem (todo turno)', 'A marcha de cada ataque', 'Ser saqueado'],
   ),
   Quadro.pedra => (
     titulo: 'Pedra',
