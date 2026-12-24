@@ -4,7 +4,6 @@ import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/combate_textos.dart';
 import 'package:strategos/telas/noticias_tela.dart';
-import 'package:strategos/telas/painel_acao.dart';
 
 import 'apoio.dart';
 
