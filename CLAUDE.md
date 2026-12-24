@@ -239,6 +239,13 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   progresso, próximo passo) e, no fim, a tela "Tutorial concluído" ou "Tutorial pulado" (tutorial_conclusao.dart).
   `GuiaEscopo` fica no `builder` do MaterialApp para alcançar folhas e páginas; o destaque só aparece na tela de cima.
   Sem o tutorial obrigatório (modo demonstração), fica só o cartão no Império.
+  Velho General (aprovado pelo dono no canvas "Strategos: mentor e roteiro do tutorial", slug
+  3a4851ca-1610-47ce-a592-36c20185035d): retrato em `assets/mentor/velho_general.png` (imagem escolhida pelo dono),
+  `telas/velho_general.dart` (RetratoGeneral, a frase de cada passo em `fraseDoGeneral`, boas-vindas em três telas).
+  As boas-vindas abrem uma vez por abertura do app enquanto o império não recebeu nenhum passo do tutorial obrigatório;
+  "Pular" nelas abre a folha de pular o tutorial. O balão do guia traz o retrato e a fala; o passo concluído e a tela
+  final também. As abas com alvos do guia montam a lista inteira (`telaInteira`): numa tela de celular o botão do
+  passo ficava abaixo da dobra, a lista não o montava e a tela escura sumia.
   Ordem (decisão do dono): o tutorial segue a ordem do config; só o passo atual (o primeiro não recebido, regras
   `passoAtual`) pode ser recebido (recusa `fora_de_ordem`); uma ação feita antes ainda conta para o passo quando
   ele chegar. O app mostra um passo de cada vez.

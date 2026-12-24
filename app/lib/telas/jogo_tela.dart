@@ -19,6 +19,7 @@ import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
 import 'tutorial_conclusao.dart';
 import 'guia.dart';
+import 'velho_general.dart';
 
 /// Casca do jogo depois de entrar no round: carrega o estado do servidor e mostra
 /// cabeçalho (brasão, nome, turnos) + aba escolhida + barra de navegação.
@@ -176,6 +177,21 @@ class _JogoTelaState extends State<JogoTela> {
     _recarregar();
   }
 
+  bool _boasVindasVistas = false;
+
+  /// Boas-vindas do Velho General: uma vez por abertura do app, enquanto o império não recebeu nenhum
+  /// passo do tutorial obrigatório (logo depois de fundar). Pular nelas abre a folha "Pular o tutorial".
+  void _verBoasVindas(EstadoImperio e) {
+    final t = e.tutorial;
+    if (_boasVindasVistas || !t.obrigatorio || t.passos.isEmpty || t.recebidos > 0) return;
+    _boasVindasVistas = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final comecar = await mostrarBoasVindas(context, nomeImperio: e.nome, passos: t.passos.length);
+      if (!comecar && mounted) await _tutorial(const PularTutorial());
+    });
+  }
+
   /// O jogador pulou o tutorial: o que recebeu ao pular (para a tela "Tutorial pulado").
   RecompensaTutorial? _pulou;
 
@@ -225,6 +241,7 @@ class _JogoTelaState extends State<JogoTela> {
               guia?.atualizar(e.tutorial);
             });
             if (_ultimo case final antes?) _verPassosRecebidos(antes.tutorial, e.tutorial);
+            _verBoasVindas(e);
           }
           _ultimo = e;
         }

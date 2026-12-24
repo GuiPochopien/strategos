@@ -136,7 +136,7 @@ class TutorialCartao extends StatelessWidget {
               (final o, null) => '$o.',
             }, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
             const SizedBox(height: 6),
-            Text('RECOMPENSA', style: estiloRotulo.copyWith(letterSpacing: 1)),
+            Text('PRESENTE DO PASSO', style: estiloRotulo.copyWith(letterSpacing: 1)),
             for (final (nome, n) in linhasRecompensa(atual.recompensa))
               LinhaValor(rotulo: nome, valor: '+${inteiro(n)}', cor: Cores.verde),
           ],

@@ -45,14 +45,37 @@ void main() {
     expect([t.permite('governar'), t.permite('pular_tutorial'), t.permite('tutorial')], [false, true, true]);
   });
 
+  testWidgets('boas-vindas do Velho General: três telas; pular abre a folha de pular o tutorial', (tester) async {
+    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Salve, governante do'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Crescer'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vou te ensinar o básico em'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Pular o tutorial')));
+    await tester.pumpAndSettle();
+    expect(find.text('PULAR O TUTORIAL'), findsOneWidget);
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
+  });
+
+  testWidgets('tela de celular: o guia aparece mesmo com o botão do passo abaixo da dobra', (tester) async {
+    await abrirLogado(tester, ajustarEstado: guiado({}));
+    tester.view.physicalSize = const Size(400, 860); // depois do abrirLogado, que abre em tela grande
+    await passarBoasVindas(tester);
+    expect(find.text('VELHO GENERAL'), findsOneWidget); // o balão do passo, com a fala do mentor
+  });
+
   testWidgets('tela escurecida: só o botão do passo responde; pílula com o passo e Pular', (tester) async {
-    final api = await abrirLogado(
-      tester,
-      ajustarEstado: guiado({}),
-    );
+    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await passarBoasVindas(tester);
     final t = EstadoImperio.fromJson(api.estadoJson()).tutorial;
     expect(find.text('TUTORIAL · PASSO 1 DE ${t.passos.length}'), findsWidgets); // pílula e cartão
     expect(find.text('Construa uma mina'), findsOneWidget); // título do balão
+    expect(find.text('VELHO GENERAL'), findsOneWidget); // a fala do mentor no balão
+    expect(find.textContaining('Todo império começa no chão que pisa'), findsOneWidget);
     // a recompensa no balão, um item por linha
     for (final (nome, n) in linhasRecompensa(t.atual!.recompensa)) {
       expect(find.text(nome), findsWidgets);
@@ -75,6 +98,7 @@ void main() {
 
   testWidgets('recompensa automática: o estado novo mostra "Passo concluído" e o próximo', (tester) async {
     final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await passarBoasVindas(tester);
     await tester.tap(find.text('Construir'));
     await esperar(tester);
     await tester.pump(const Duration(seconds: 1));
@@ -86,7 +110,7 @@ void main() {
     final t = EstadoImperio.fromJson(api.estadoJson()).tutorial;
     expect(find.text('PASSO 1 DE ${t.passos.length} CONCLUÍDO'), findsOneWidget);
     expect(find.text('Mina construída'), findsOneWidget);
-    expect(find.text('VOCÊ RECEBEU'), findsOneWidget);
+    expect(find.text('O VELHO GENERAL TE DEU'), findsOneWidget);
     expect(find.textContaining('Próximo: '), findsOneWidget);
     await tester.tap(find.text('Próximo passo'));
     await tester.pumpAndSettle();
@@ -95,6 +119,7 @@ void main() {
 
   testWidgets('pular pela pílula: confirmação e a tela "Tutorial pulado"', (tester) async {
     final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await passarBoasVindas(tester);
     await tester.tap(find.text('Pular o tutorial').last); // o da pílula (o do cartão fica na sombra)
     await tester.pumpAndSettle();
     expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
@@ -103,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.pedidosTutorial.last, {'rota': 'acao', 'acao': 'pular_tutorial'});
     expect(find.text('TUTORIAL PULADO'), findsOneWidget);
-    expect(find.text('VOCÊ RECEBEU'), findsOneWidget);
+    expect(find.text('PRESENTES DO TREINO'), findsOneWidget);
     await tester.tap(find.text('Começar a jogar'));
     await tester.pumpAndSettle();
     expect(find.text('TUTORIAL PULADO'), findsNothing);
@@ -149,4 +174,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Toque no + para treinar'), findsOneWidget);
   });
+}
+
+/// Passa pelas três telas de boas-vindas do Velho General e começa o treino.
+Future<void> passarBoasVindas(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continuar'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continuar'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Começar o treino'));
+  await tester.pumpAndSettle();
 }

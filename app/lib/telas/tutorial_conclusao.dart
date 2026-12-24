@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'velho_general.dart';
 import 'componentes.dart';
 import 'tutorial_cartao.dart';
 
@@ -86,7 +87,7 @@ Future<void> mostrarPassoConcluido(
           mainAxisSize: .min,
           crossAxisAlignment: .stretch,
           children: [
-            const _Selo(icone: Icons.check),
+            const Center(child: RetratoGeneral(tamanho: 104)),
             const SizedBox(height: 12),
             Text(
               titulo,
@@ -95,8 +96,13 @@ Future<void> mostrarPassoConcluido(
             ),
             const SizedBox(height: 4),
             Text(passoFeito(novos.last.requisito), textAlign: .center, style: estiloTituloTela.copyWith(fontSize: 20)),
-            const SizedBox(height: 16),
-            CaixaRecompensa(recompensa: somarRecompensas(novos.map((p) => p.recompensa))),
+            const SizedBox(height: 8),
+            const FalaGeneral('Bem feito. Tome, um presente para o seu império.', textAlign: .center),
+            const SizedBox(height: 14),
+            CaixaRecompensa(
+              recompensa: somarRecompensas(novos.map((p) => p.recompensa)),
+              titulo: 'O $nomeMentorMaiusculo TE DEU',
+            ),
             const SizedBox(height: 14),
             ClipRRect(
               borderRadius: .circular(3),
@@ -154,17 +160,26 @@ Future<void> mostrarTutorialConcluido(
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                const _Selo(icone: Icons.emoji_events_outlined, grande: true),
+                const Center(child: RetratoGeneral(tamanho: 180)),
                 const SizedBox(height: 16),
-                Text(pulado ? 'TUTORIAL PULADO' : 'TUTORIAL CONCLUÍDO', textAlign: .center, style: estiloTituloTela),
-                const SizedBox(height: 6),
-                const Text(
-                  'Seu império está pronto. Agora todas as ações estão liberadas.',
+                Text(
+                  pulado ? 'TUTORIAL PULADO' : 'TUTORIAL CONCLUÍDO',
                   textAlign: .center,
-                  style: TextStyle(fontSize: 15, color: Cores.textoMedio, height: 1.4),
+                  style: estiloRotulo.copyWith(letterSpacing: 1.5, color: Cores.verde),
+                ),
+                const SizedBox(height: 6),
+                Text('AGORA O IMPÉRIO É SEU', textAlign: .center, style: estiloTituloTela),
+                const SizedBox(height: 10),
+                FalaGeneral(
+                  pulado
+                      ? 'Quem já conhece a guerra dispensa o treino. Todas as ações estão liberadas. '
+                            'Que a estratégia te guie.'
+                      : 'Você já sabe crescer, se defender e atacar. O resto se aprende no campo. '
+                            'Que a estratégia te guie.',
+                  textAlign: .center,
                 ),
                 const SizedBox(height: 20),
-                CaixaRecompensa(recompensa: recompensa),
+                CaixaRecompensa(recompensa: recompensa, titulo: 'PRESENTES DO TREINO'),
                 const SizedBox(height: 24),
                 FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Começar a jogar')),
               ],
@@ -202,31 +217,6 @@ class CaixaRecompensa extends StatelessWidget {
           else
             for (final (rotulo, n) in linhas) LinhaValor(rotulo: rotulo, valor: '+${inteiro(n)}', cor: Cores.verde),
         ],
-      ),
-    );
-  }
-}
-
-/// Círculo verde com o ícone, no alto das telas de conclusão.
-class _Selo extends StatelessWidget {
-  const _Selo({required this.icone, this.grande = false});
-
-  final IconData icone;
-  final bool grande;
-
-  @override
-  Widget build(BuildContext context) {
-    final tamanho = grande ? 72.0 : 52.0;
-    return Center(
-      child: Container(
-        width: tamanho,
-        height: tamanho,
-        decoration: BoxDecoration(
-          color: Cores.feitoFundo,
-          shape: BoxShape.circle,
-          border: Border.all(color: grande ? Cores.ouroVelho : Cores.verde, width: 2),
-        ),
-        child: Icon(icone, size: tamanho * 0.5, color: grande ? Cores.ouroVelho : Cores.verde),
       ),
     );
   }

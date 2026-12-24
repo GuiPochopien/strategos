@@ -65,6 +65,7 @@ flutter:
     - assets/demo/
     - assets/escudos/
     - assets/logo/
+    - assets/mentor/
 
   # Fontes do protótipo de telas (licença OFL em assets/fonts/).
   fonts:

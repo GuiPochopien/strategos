@@ -38,6 +38,8 @@ class ExercitoPainel extends StatelessWidget {
     final espioes = e.tropas['espioes'] ?? 0;
     final guiaTreinar = GuiaControlador.of(context)?.guiaAcao(.treinar) ?? false;
     return ListView(
+      // monta a tela inteira, também o que está fora dela: o guia do tutorial precisa achar o botão do passo
+      scrollCacheExtent: telaInteira,
       padding: const .fromLTRB(20, 16, 20, 24),
       children: [
         const Text('EXÉRCITO', style: estiloTituloTela),

@@ -135,6 +135,8 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     return Scaffold(
       appBar: AppBar(title: Text('Atacar ${a.nome}')),
       body: ListView(
+        // monta a tela inteira, também o que está fora dela: o guia do tutorial precisa achar o botão do passo
+        scrollCacheExtent: telaInteira,
         padding: const .fromLTRB(20, 16, 20, 24),
         children: [
           Container(

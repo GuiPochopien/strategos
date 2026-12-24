@@ -321,13 +321,14 @@ class LinhaValor extends StatelessWidget {
     padding: const .symmetric(vertical: 6),
     child: Row(
       crossAxisAlignment: .start,
+      // rótulo e valor dividem a largura; o valor fica encostado à direita e quebra a linha se for longo
+      mainAxisAlignment: .spaceBetween,
       children: [
         Flexible(
           child: Text(rotulo, style: const TextStyle(fontSize: 14, color: Cores.textoMedio)),
         ),
         const SizedBox(width: 12),
-        // o valor fica à direita e quebra a linha se for longo (ex.: uma lista de recompensas)
-        Expanded(
+        Flexible(
           child: Text(
             valor,
             textAlign: .end,

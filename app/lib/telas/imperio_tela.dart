@@ -50,6 +50,8 @@ class ImperioPainel extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => recarregar(),
       child: ListView(
+        // monta a tela inteira, também o que está fora dela: o guia do tutorial precisa achar o botão do passo
+        scrollCacheExtent: telaInteira,
         padding: const .fromLTRB(20, 16, 20, 24),
         children: [
           if (e.tutorial.passos.isNotEmpty && !e.tutorial.concluido) ...[

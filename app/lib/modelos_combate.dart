@@ -568,6 +568,7 @@ sealed class ResultadoCombate {
           producao: _numeros(j['producao']),
           turnosGastos: _i(j['turnosGastos']),
           encerraProtecao: j['encerraProtecao'] as bool? ?? false,
+          encerraTregua: j['encerraTregua'] as bool? ?? false,
           forcaAtaqueEstimada: (j['forcaAtaqueEstimada'] as num?)?.toDouble(),
           batalha: switch (j['relatorio']) {
             final Map<String, dynamic> r when j.containsKey('batalhaId') => RelatorioBatalha.fromJson(r),
@@ -593,6 +594,7 @@ class CombateAceito extends ResultadoCombate {
     this.producao = const {},
     this.turnosGastos = 0,
     this.encerraProtecao = false,
+    this.encerraTregua = false,
     this.forcaAtaqueEstimada,
     this.batalha,
     this.espionagem,
@@ -607,8 +609,11 @@ class CombateAceito extends ResultadoCombate {
   final Map<String, double> producao;
   final int turnosGastos;
 
-  /// Atacar agora tira a proteção de iniciante do próprio império.
+  /// A ação tira a proteção de iniciante do próprio império (atacar, espionar ou sabotar um jogador).
   final bool encerraProtecao;
+
+  /// Espionar ou sabotar um jogador encerra a trégua do próprio império.
+  final bool encerraTregua;
 
   /// Só no ataque: força do próprio ataque, estimada pelo servidor só com o que o
   /// atacante sabe (as próprias tropas e o relatório do espião dele).

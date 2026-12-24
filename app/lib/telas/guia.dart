@@ -5,6 +5,7 @@ import '../tema.dart';
 import 'painel_acao.dart';
 import 'tutorial_cartao.dart';
 import 'tutorial_conclusao.dart';
+import 'velho_general.dart';
 
 /// Guia do tutorial, como nos jogos de hoje: a tela escurece, só o botão do próximo passo fica aceso
 /// (com contorno dourado) e um balão diz o que fazer e o que o passo dá. Cada tela decide o que destacar a partir do passo guiado; o
@@ -307,6 +308,7 @@ class _AlvoGuiaState extends State<AlvoGuia> with SingleTickerProviderStateMixin
                         padding: .fromLTRB(16, numero == null ? 16 : 64, 16, 0),
                         child: _Balao(
                           titulo: _tituloBalao(guia),
+                          frase: _fraseBalao(guia),
                           texto: widget.texto,
                           recompensa: _recompensaBalao(guia),
                           setaEmCima: null,
@@ -327,6 +329,7 @@ class _AlvoGuiaState extends State<AlvoGuia> with SingleTickerProviderStateMixin
                       offset: desvio * 4,
                       child: _Balao(
                         titulo: _tituloBalao(guia),
+                        frase: _fraseBalao(guia),
                         texto: widget.texto,
                         recompensa: _recompensaBalao(guia),
                         setaEmCima: balao.y < 0,
@@ -382,6 +385,11 @@ class _AlvoGuiaState extends State<AlvoGuia> with SingleTickerProviderStateMixin
       null => null,
     };
   }
+
+  static String? _fraseBalao(GuiaControlador? guia) => switch (guia?.tutorial?.atual) {
+    final passo? => fraseDoGeneral(passo.passo),
+    null => null,
+  };
 
   static List<(String, int)> _recompensaBalao(GuiaControlador? guia) {
     final passo = guia?.tutorial?.atual;
@@ -501,6 +509,7 @@ class _Pilula extends StatelessWidget {
 class _Balao extends StatelessWidget {
   const _Balao({
     required this.titulo,
+    required this.frase,
     required this.texto,
     required this.recompensa,
     required this.setaEmCima,
@@ -510,6 +519,9 @@ class _Balao extends StatelessWidget {
 
   final String? titulo;
   final String texto;
+
+  /// A fala do Velho General no passo (null: só a instrução).
+  final String? frase;
 
   /// Itens da recompensa do passo ("Mina", 1), um por linha.
   final List<(String, int)> recompensa;
@@ -546,6 +558,34 @@ class _Balao extends StatelessWidget {
               crossAxisAlignment: .start,
               mainAxisSize: .min,
               children: [
+                if (frase case final f?) ...[
+                  Row(
+                    crossAxisAlignment: .start,
+                    children: [
+                      const RetratoGeneral(tamanho: 44),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: .start,
+                          children: [
+                            const RotuloGeneral(),
+                            const SizedBox(height: 2),
+                            Text(
+                              '“$f”',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontStyle: .italic,
+                                color: Cores.textoMedio,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (titulo case final t?) ...[
                   Text(
                     t,
@@ -557,7 +597,7 @@ class _Balao extends StatelessWidget {
                 if (recompensa.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   const Text(
-                    'RECOMPENSA',
+                    'PRESENTE DO PASSO',
                     style: TextStyle(fontSize: 11, fontWeight: .w600, letterSpacing: 1, color: Cores.textoSuave),
                   ),
                   for (final (nome, n) in recompensa)
@@ -633,3 +673,7 @@ class _Seta extends CustomPainter {
   @override
   bool shouldRepaint(_Seta antiga) => antiga.paraCima != paraCima;
 }
+
+/// `scrollCacheExtent` das abas com alvos do guia: a lista monta tudo, e o botão do passo existe mesmo abaixo
+/// da dobra (sem isso, numa tela pequena o guia não acharia o alvo e a tela escura não apareceria).
+const telaInteira = ScrollCacheExtent.pixels(100000);

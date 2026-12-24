@@ -90,6 +90,7 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
                 crossAxisAlignment: .stretch,
                 children: [
                   CaixaLinhas(linhas: linhasPrevia(r)),
+                  if (avisoEncerra(r) case final aviso?) ...[const SizedBox(height: 8), Mensagem(.atencao, aviso)],
                   const SizedBox(height: 12),
                   AlvoGuia(
                     ativo: GuiaControlador.of(context)?.guiaPedido(widget.pedido) ?? false,
@@ -111,6 +112,14 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
 }
 
 Color corErro(BuildContext context) => Theme.of(context).colorScheme.error;
+
+/// Aviso da prévia de espionar ou sabotar um jogador: o que o próprio império perde ao agir.
+String? avisoEncerra(CombateAceito r) => switch ((r.encerraProtecao, r.encerraTregua)) {
+  (true, true) => 'Atenção: isso encerra a sua proteção de iniciante e a sua trégua.',
+  (true, false) => 'Atenção: isso encerra a sua proteção de iniciante. Você passa a poder ser atacado.',
+  (false, true) => 'Atenção: isso encerra a sua trégua. Você passa a poder ser atacado.',
+  _ => null,
+};
 
 /// Linhas da prévia de uma ação de combate (só o que o servidor mandou).
 List<(String, String)> linhasPrevia(CombateAceito r) => [
