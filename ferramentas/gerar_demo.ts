@@ -11,7 +11,12 @@ import { criarImperiosDeTreino } from "./criar_treino.ts";
 
 const RAIZ = new URL("../", import.meta.url);
 const destino = new URL("app/assets/demo/", RAIZ);
-const CONFIG = JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ)));
+// tutorial obrigatório desligado: o império da demonstração mostra todas as telas já jogando livre
+// (o app desliga a trava quando o estado traz obrigatorio: false)
+const CONFIG = {
+  ...JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ))),
+  tutorial_obrigatorio: false,
+};
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));
 

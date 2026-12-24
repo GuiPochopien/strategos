@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'guia.dart';
 
 /// Quadros da aba Império que abrem uma explicação ao toque.
 enum Quadro { ouro, comida, pedra, ferro, populacao, moral, prestigio, riqueza, terreno, turnos }
@@ -143,6 +144,7 @@ Future<void> mostrarExplicacao(
                 imposto: imposto,
                 ajustar: () async {
                   Navigator.of(contexto).pop();
+                  if (!GuiaControlador.permite(context, 'imposto')) return;
                   final mudou = await mostrarImposto(context, api: api, imposto: imposto);
                   if (mudou) aoMudarImposto?.call();
                 },

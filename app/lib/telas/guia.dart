@@ -66,6 +66,33 @@ class GuiaControlador extends ChangeNotifier {
     _ => false,
   };
 
+  /// Tutorial obrigatório: a ação vale agora? Se não, avisa o jogador, traz o guia de volta (se estava
+  /// oculto) e devolve false. Só evita abrir uma folha à toa: quem recusa de verdade é o servidor.
+  bool liberado(BuildContext context, String acao, {String? tipo}) {
+    final t = _tutorial;
+    if (t == null || t.permite(acao, tipo: tipo)) return true;
+    if (_oculto) {
+      _oculto = false;
+      notifyListeners();
+    }
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            t.aReceber
+                ? 'Receba a recompensa do passo do tutorial (no Império) para seguir, ou pule o tutorial.'
+                : 'Primeiro o passo do tutorial (siga o guia), ou pule o tutorial.',
+          ),
+        ),
+      );
+    return false;
+  }
+
+  /// [liberado] sem precisar de um guia por perto (sem guia, tudo vale).
+  static bool permite(BuildContext context, String acao, {String? tipo}) =>
+      of(context)?.liberado(context, acao, tipo: tipo) ?? true;
+
   static GuiaControlador? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GuiaHerdado>()?.notifier;
 }

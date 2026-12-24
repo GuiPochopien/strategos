@@ -35,6 +35,43 @@ void main() {
     expect(g.emAndamento, isTrue);
   });
 
+  test('tutorial obrigatório: só a ação do passo atual (governar, receber e pular sempre valem)', () {
+    final estado = respostaDemo('estado');
+    tutorialCom({})(estado);
+    final livre = Tutorial.fromJson(estado['tutorial'] as Map<String, dynamic>);
+    expect(livre.permite('explorar'), isTrue); // sem obrigatorio, o app não trava nada
+    estado['tutorial']['obrigatorio'] = true;
+    final t = Tutorial.fromJson(estado['tutorial'] as Map<String, dynamic>);
+    expect(t.atual!.passo, 'construir_mina');
+    expect(t.permite('construir', tipo: 'mina'), isTrue);
+    expect(t.permite('construir'), isTrue);
+    expect(t.permite('construir', tipo: 'casa'), isFalse);
+    expect(t.permite('explorar'), isFalse);
+    expect(t.permite('sabotar'), isFalse);
+    expect([t.permite('governar'), t.permite('pular_tutorial'), t.permite('tutorial')], [true, true, true]);
+  });
+
+  testWidgets('tutorial obrigatório: fora do passo, avisa e não abre a folha', (tester) async {
+    final api = await abrirLogado(
+      tester,
+      ajustarEstado: (e) {
+        tutorialCom({})(e);
+        e['tutorial']['obrigatorio'] = true;
+      },
+    );
+    await tester.tap(find.bySemanticsLabel('Ocultar o guia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explorar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Primeiro o passo do tutorial (siga o guia), ou pule o tutorial.'), findsOneWidget);
+    expect(find.text('Ver custo'), findsNothing);
+    expect(api.previas, isEmpty);
+    expect(find.text('Toque em Construir.'), findsOneWidget); // o guia volta a aparecer
+    await tester.tap(find.text('Construir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ver custo'), findsOneWidget); // a ação do passo abre normalmente
+  });
+
   testWidgets('guia: aponta Receber; o × oculta e "Mostrar o guia" traz de volta', (tester) async {
     await abrirLogado(tester);
     const balao = 'Passo cumprido! Toque para receber a recompensa.';

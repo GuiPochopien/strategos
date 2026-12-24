@@ -227,6 +227,13 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   Ordem (decisão do dono): o tutorial segue a ordem do config; só o passo atual (o primeiro não recebido, regras
   `passoAtual`) pode ser recebido (recusa `fora_de_ordem`); uma ação feita antes ainda conta para o passo quando
   ele chegar. O app mostra um passo de cada vez.
+  Obrigatório (decisão do dono, `tutorial_obrigatorio` no config): até terminar ou pular, o servidor só aceita a ação
+  do passo atual (regras `acaoPermitidaNoTutorial`; recusa `tutorial` em /previa e /acao, antes de tudo, sem gravar).
+  Sempre valem: receber, pular e governar (escolha do código, para ninguém travar sem recursos); com o passo
+  cumprido, explorar também (a mina da recompensa precisa de província livre); no passo da composição, treinar e
+  espionar; no do ataque, espionar. O app avisa antes de abrir a folha (`GuiaControlador.permite`) e traz o guia
+  de volta. Os testes das outras partes, o modo demonstração e os jogadores automáticos usam o config com a trava
+  desligada.
   Escolhas a confirmar com o dono: recompensa recebida com um toque (não automática);
   "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
   começa com 2 minas e sem os 2 turnos do explorar).

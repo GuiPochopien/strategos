@@ -75,6 +75,42 @@ export function passoAtual(config: Config, recebidos: ReadonlySet<string>): Pass
   return config.tutorial.find((p) => !recebidos.has(p.passo));
 }
 
+/**
+ * Tutorial obrigatório: a ação pedida vale agora? Com o passo atual por cumprir, só a ação dele (no ataque de
+ * "montar composição", também treinar, para ter o segundo tipo de tropa; nos passos de espionar e atacar, também
+ * espionar). Com o passo cumprido, só receber a recompensa (e explorar, se faltar província livre para ela). Pular vale sempre, e governar também (escolha do
+ * código: sem ele, quem ficasse sem recursos no meio do tutorial travaria). Sem passo atual, tudo vale.
+ */
+export function acaoPermitidaNoTutorial(
+  atual: PassoTutorial | undefined,
+  cumprido: boolean,
+  acao: string,
+  tipo?: string,
+): boolean {
+  if (!atual || acao === "tutorial" || acao === "pular_tutorial" || acao === "governar") return true;
+  // cumprido: só receber; explorar também, para a construção da recompensa ter província livre
+  if (cumprido) return acao === "explorar";
+  const r = atual.requisito;
+  switch (r.tipo) {
+    case "construir":
+      return acao === "construir" && tipo !== undefined && r.construcoes.includes(tipo);
+    case "governar_lote":
+      return false; // governar já passou acima
+    case "explorar":
+      return acao === "explorar";
+    case "treinar":
+      return acao === "treinar";
+    case "formacao_defesa":
+      return acao === "formacao_defesa";
+    case "espionar_treino":
+      return acao === "espionar";
+    case "composicao":
+      return acao === "atacar" || acao === "espionar" || acao === "treinar";
+    case "atacar_treino":
+      return acao === "atacar" || acao === "espionar";
+  }
+}
+
 export function somarRecompensas(recompensas: RecompensaTutorial[]): RecompensaTutorial {
   const total: RecompensaTutorial = { recursos: {}, turnos: 0, tropas: {}, construcoes: {}, estratagemas: 0 };
   const somar = (alvo: Record<string, number>, mais: Record<string, number | undefined>) => {

@@ -6,6 +6,7 @@
  * o servidor confere no histórico do império (só ações aceitas); nada vem do app.
  */
 import {
+  acaoPermitidaNoTutorial,
   aplicarRecompensa,
   type Config,
   passoAtual,
@@ -79,6 +80,34 @@ async function recebidos(sql: Sql, imperioId: string): Promise<Set<string>> {
   return new Set(linhas.map((l) => l.passo as string));
 }
 
+/**
+ * Tutorial obrigatório: recusa (antes de qualquer outra conta) a ação que não é a do passo atual. Devolve a
+ * recusa no formato das respostas de ação, ou null se a ação pode seguir. Lê sem travar: o tutorial só anda
+ * para a frente, e a própria ação trava o império depois.
+ */
+export async function recusaDoTutorial(sql: Sql, jogadorId: string, corpo: unknown) {
+  if (typeof corpo !== "object" || corpo === null) return null;
+  const { acao, tipo } = corpo as { acao?: unknown; tipo?: unknown };
+  if (typeof acao !== "string" || acao === "tutorial" || acao === "pular_tutorial" || acao === "governar") return null;
+  const imp = await imperioDoJogador(sql, jogadorId, false);
+  if (!imp) return null; // a própria ação responde "sem império"
+  const config = await configPorId(sql, imp.configId);
+  if (!config.tutorialObrigatorio) return null;
+  const atual = passoAtual(config, await recebidos(sql, imp.id));
+  if (!atual) return null;
+  const cumprido = passoCumprido(atual.requisito, await resumoTutorial(sql, imp.id));
+  if (acaoPermitidaNoTutorial(atual, cumprido, acao, typeof tipo === "string" ? tipo : undefined)) return null;
+  return {
+    ok: false as const,
+    motivo: "tutorial",
+    mensagem: cumprido
+      ? "receba a recompensa do passo do tutorial (ou pule o tutorial) antes de seguir"
+      : "faça o passo atual do tutorial (ou pule o tutorial) antes de outras ações",
+    maximoPossivel: 0,
+    passo: atual.passo,
+  };
+}
+
 /** Para o /estado: cada passo com a recompensa, se já foi cumprido e se já foi recebido. */
 export async function estadoTutorial(sql: Sql, config: Config, imperioId: string) {
   const resumo = await resumoTutorial(sql, imperioId);
@@ -86,6 +115,7 @@ export async function estadoTutorial(sql: Sql, config: Config, imperioId: string
   const [{ estratagemas }] = await sql`select estratagemas from imperios where id = ${imperioId}`;
   return {
     estratagemas,
+    obrigatorio: config.tutorialObrigatorio,
     passos: config.tutorial.map((p) => ({
       passo: p.passo,
       etapa: p.etapa,

@@ -268,6 +268,8 @@ export interface Config {
   civilizacoes: Record<string, ConfigCivilizacao>;
   /** Passos do tutorial, na ordem do config. */
   tutorial: PassoTutorial[];
+  /** Enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita. */
+  tutorialObrigatorio: boolean;
 }
 
 /** Efeitos de um clima do dia: valem para todos os impérios, o dia inteiro. Neutro = 1 (ou 0 turnos). */
@@ -736,6 +738,7 @@ export function carregarConfig(json: unknown): Config {
     climaDoDia: lerClimas(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
     civilizacoes,
     tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
+    tutorialObrigatorio: bool(json, "tutorial_obrigatorio"),
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.

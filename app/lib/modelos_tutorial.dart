@@ -94,10 +94,13 @@ class PassoTutorial {
 }
 
 class Tutorial {
-  const Tutorial({required this.passos, required this.estratagemas});
+  const Tutorial({required this.passos, required this.estratagemas, this.obrigatorio = false});
 
   final List<PassoTutorial> passos;
   final int estratagemas;
+
+  /// Enquanto o tutorial não termina (ou não é pulado), o servidor só aceita a ação do passo atual.
+  final bool obrigatorio;
 
   int get recebidos => passos.where((p) => p.recebido).length;
   bool get concluido => passos.every((p) => p.recebido);
@@ -110,9 +113,31 @@ class Tutorial {
   bool get aReceber => atual?.cumprido ?? false;
   int get etapas => passos.fold(0, (m, p) => p.etapa > m ? p.etapa : m);
 
+  /// A ação vale agora? Só para avisar antes de abrir a folha: quem decide é o servidor (regras
+  /// `acaoPermitidaNoTutorial`). Sem [tipo] numa construção, vale se o passo pede alguma construção.
+  bool permite(String acao, {String? tipo}) {
+    final a = atual;
+    if (!obrigatorio || a == null || acao == 'tutorial' || acao == 'pular_tutorial' || acao == 'governar') {
+      return true;
+    }
+    if (a.cumprido) return acao == 'explorar'; // espaço para a construção da recompensa
+    return switch (a.requisito) {
+      RequisitoConstruir(:final construcoes) => acao == 'construir' && (tipo == null || construcoes.contains(tipo)),
+      RequisitoGovernarLote() => false,
+      RequisitoSimples(tipo: 'explorar') => acao == 'explorar',
+      RequisitoSimples(tipo: 'treinar') => acao == 'treinar',
+      RequisitoSimples(tipo: 'formacao_defesa') => acao == 'formacao_defesa',
+      RequisitoSimples(tipo: 'espionar_treino') => acao == 'espionar',
+      RequisitoSimples(tipo: 'composicao') => acao == 'atacar' || acao == 'espionar' || acao == 'treinar',
+      RequisitoSimples(tipo: 'atacar_treino') => acao == 'atacar' || acao == 'espionar',
+      RequisitoSimples() => true, // passo novo que o app não conhece: o servidor decide
+    };
+  }
+
   factory Tutorial.fromJson(Map<String, dynamic>? j) => Tutorial(
     passos: [for (final p in (j?['passos'] as List? ?? const [])) PassoTutorial.fromJson(p as Map<String, dynamic>)],
     estratagemas: _i(j?['estratagemas']),
+    obrigatorio: j?['obrigatorio'] as bool? ?? false,
   );
 }
 

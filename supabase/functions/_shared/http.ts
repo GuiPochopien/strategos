@@ -23,7 +23,7 @@ import { relatorioAusencia } from "./servico_ausencia.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
 import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
-import { acaoTutorial, ehPedidoTutorial } from "./servico_tutorial.ts";
+import { acaoTutorial, ehPedidoTutorial, recusaDoTutorial } from "./servico_tutorial.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -82,6 +82,9 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
         case "previa":
         case "acao": {
           const confirmar = rota === "acao";
+          // tutorial obrigatório: enquanto não acaba (ou não é pulado), só a ação do passo atual
+          const recusa = await recusaDoTutorial(deps.sql, jogadorId, corpo);
+          if (recusa) return json(200, recusa);
           const executar = ehPedidoTutorial(corpo)
             ? acaoTutorial
             : ehPedidoEstratagema(corpo)

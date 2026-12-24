@@ -34,6 +34,7 @@ class _OponenteTelaState extends State<OponenteTela> {
   String _status = '';
 
   Future<void> _espionar() async {
+    if (!GuiaControlador.permite(context, 'espionar')) return;
     final r = await confirmarCombate(
       context,
       api: widget.api,
@@ -57,6 +58,7 @@ class _OponenteTelaState extends State<OponenteTela> {
   }
 
   Future<void> _sabotar() async {
+    if (!GuiaControlador.permite(context, 'sabotar')) return;
     final c = widget.estado.combate;
     final r = await confirmarCombate(
       context,
@@ -75,6 +77,7 @@ class _OponenteTelaState extends State<OponenteTela> {
   }
 
   Future<void> _atacar() async {
+    if (!GuiaControlador.permite(context, 'atacar')) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AtaqueTela(

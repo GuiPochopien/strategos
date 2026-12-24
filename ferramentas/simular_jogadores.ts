@@ -29,7 +29,12 @@ const CIVS = (args.civs ?? "cartago,roma,egito,mongois").split(",");
 const SAIDA = args.saida ?? "relatorio_simulacao.md";
 
 const RAIZ = new URL("../", import.meta.url);
-const CONFIG = JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ)));
+// tutorial obrigatório desligado: os jogadores automáticos medem o equilíbrio do jogo, não o tutorial
+// (recebem as recompensas dos passos que cumprirem, em ordem)
+const CONFIG = {
+  ...JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ))),
+  tutorial_obrigatorio: false,
+};
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2027, 0, 4, 0)); // início do round (meia-noite, para as sessões caírem nas horas pedidas)
 
@@ -91,7 +96,7 @@ async function sessao(j: Jogador, diaDoRound: number) {
   for (const p of e.tutorial?.passos ?? []) {
     if (p.recebido) continue;
     if (!p.cumprido) break;
-    await acao(j, { acao: "tutorial", passo: p.passo });
+    if (!(await acao(j, { acao: "tutorial", passo: p.passo })).ok) break; // ex.: sem província livre
   }
   if (!e.formacaoDefesa) await acao(j, { acao: "formacao_defesa", formacao: "muralha_de_escudos" });
   await recarregar();

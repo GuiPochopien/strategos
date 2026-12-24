@@ -8,6 +8,8 @@
     "protecao_horas": 72,
     "_nota": "Minas e tropas iniciais vem do tutorial (ver tutorial). Quem pula o tutorial recebe tudo de uma vez."
   },
+  "tutorial_obrigatorio": true,
+  "_nota_tutorial_obrigatorio": "enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita; governar fica sempre liberado para ninguém travar sem recursos",
   "tutorial": [
     { "etapa": 1, "passo": "construir_mina", "recompensa": { "construcao": "mina", "quantidade": 1 } },
     { "etapa": 1, "passo": "construir_fazenda_e_mercado", "recompensa": { "comida": 300 } },

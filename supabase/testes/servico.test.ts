@@ -8,7 +8,11 @@ import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { carregarConfig, climaDoDia, executarLote, gastarTurnos, riquezaBruta } from "../functions/_shared/deps.ts";
 
-const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
+// tutorial obrigatório desligado: aqui se testa o resto do jogo (o tutorial tem o próprio teste)
+const CONFIG_JSON = {
+  ...JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url))),
+  tutorial_obrigatorio: false,
+};
 const CONFIG = carregarConfig(CONFIG_JSON);
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));

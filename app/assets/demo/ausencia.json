@@ -38,7 +38,7 @@
  ],
  "espionagensSofridas": [
   {
-   "id": "5",
+   "id": "3",
    "em": "2026-12-04T22:30:00.000Z",
    "espiao": {
     "id": "8",
@@ -53,16 +53,6 @@
    "sucesso": true,
    "sabotadaAte": "2026-12-05T11:50:00.000Z",
    "sabotador": null
-  },
-  {
-   "id": "2",
-   "em": "2026-12-04T23:50:00.000Z",
-   "sucesso": false,
-   "sabotadaAte": null,
-   "sabotador": {
-    "id": "8",
-    "nome": "Liga do Norte"
-   }
   }
  ],
  "protecaoAcabou": false,

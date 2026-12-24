@@ -2,7 +2,14 @@ import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import { carregarConfig, ErroConfig } from "../src/config.ts";
 import { provinciasLivres } from "../src/economia.ts";
 import { criarImperio } from "../src/inicio.ts";
-import { aplicarRecompensa, passoAtual, passoCumprido, RESUMO_VAZIO, somarRecompensas } from "../src/tutorial.ts";
+import {
+  acaoPermitidaNoTutorial,
+  aplicarRecompensa,
+  passoAtual,
+  passoCumprido,
+  RESUMO_VAZIO,
+  somarRecompensas,
+} from "../src/tutorial.ts";
 import { config, configJson } from "./ajuda.ts";
 
 const c = config();
@@ -37,6 +44,31 @@ Deno.test("tutorial: segue a ordem do config; o passo atual é o primeiro não r
   // recebido fora de ordem (não acontece no servidor) não pula o passo que falta
   assertEquals(passoAtual(c, new Set(["explorar"]))?.passo, "construir_mina");
   assertEquals(passoAtual(c, new Set(c.tutorial.map((p) => p.passo))), undefined);
+});
+
+Deno.test("tutorial obrigatório: só a ação do passo atual (e governar, receber e pular)", () => {
+  assert(c.tutorialObrigatorio);
+  const passo = (nome: string) => c.tutorial.find((p) => p.passo === nome)!;
+  const pode = (nome: string, acao: string, tipo?: string, cumprido = false) =>
+    acaoPermitidaNoTutorial(passo(nome), cumprido, acao, tipo);
+  assert(pode("construir_mina", "construir", "mina"));
+  assertFalse(pode("construir_mina", "construir", "mercado"));
+  assertFalse(pode("construir_mina", "explorar"));
+  assert(pode("construir_mina", "governar"));
+  assert(pode("construir_mina", "pular_tutorial"));
+  assert(pode("construir_fazenda_e_mercado", "construir", "mercado"));
+  assertFalse(pode("treinar_tropas", "reforcar_muralha"));
+  assert(pode("salvar_formacao", "formacao_defesa"));
+  assertFalse(pode("espionar_imperio_treino", "sabotar"));
+  assert(pode("montar_composicao", "treinar"));
+  assertFalse(pode("atacar_imperio_treino", "treinar"));
+  // cumprido: só receber (e governar, pular)
+  assertFalse(pode("construir_mina", "construir", "mina", true));
+  assert(pode("construir_mina", "tutorial", undefined, true));
+  assert(pode("construir_mina", "governar", undefined, true));
+  assert(pode("construir_mina", "explorar", undefined, true)); // espaço para a mina da recompensa
+  // sem passo atual (tutorial acabou), tudo vale
+  assert(acaoPermitidaNoTutorial(undefined, false, "sabotar"));
 });
 
 Deno.test("tutorial: passo ou recompensa que o jogo não conhece é erro de config", () => {

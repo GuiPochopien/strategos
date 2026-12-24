@@ -73,6 +73,15 @@ class _JogoTelaState extends State<JogoTela> {
 
   /// Abre a folha da ação com as opções e os custos que o servidor mandou no estado.
   Future<void> _abrirAcao(TipoAcao tipo, {String? opcao}) async {
+    final acao = switch (tipo) {
+      .governar => 'governar',
+      .construir => 'construir',
+      .explorar => 'explorar',
+      .treinar => 'treinar',
+      .reforcarMuralha => 'reforcar_muralha',
+      .exercicio => 'exercicio',
+    };
+    if (!GuiaControlador.permite(context, acao, tipo: opcao)) return;
     final e = _ultimo!;
     final m = e.militar;
     // no tutorial, a folha já abre com o que o passo pede
@@ -124,6 +133,7 @@ class _JogoTelaState extends State<JogoTela> {
   }
 
   Future<void> _mudarFormacaoDefesa() async {
+    if (!GuiaControlador.permite(context, 'formacao_defesa')) return;
     final e = _ultimo!;
     final mudou = await escolherFormacaoDefesa(
       context,
@@ -136,6 +146,7 @@ class _JogoTelaState extends State<JogoTela> {
   }
 
   Future<void> _pedirTregua() async {
+    if (!GuiaControlador.permite(context, 'tregua')) return;
     final r = await confirmarCombate(
       context,
       api: widget.api,
@@ -157,6 +168,8 @@ class _JogoTelaState extends State<JogoTela> {
   }
 
   Future<void> _estratagema(EstadoImperio e, PedidoEstratagema pedido) async {
+    final acao = pedido is ComprarEstratagemas ? 'comprar_estratagema' : 'estratagema';
+    if (!GuiaControlador.permite(context, acao)) return;
     final r = await confirmarEstratagema(context, api: widget.api, estado: e, pedido: pedido);
     if (r == null || !mounted) return;
     _depoisDaAcao(switch (pedido) {
