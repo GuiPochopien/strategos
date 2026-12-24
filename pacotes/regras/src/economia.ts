@@ -6,6 +6,7 @@
  * construindo, explorando...) rende uma rodada de produção e de crescimento.
  */
 import { BONUS_CIV_POR_CONSTRUCAO, civ, type Config, fatorCiv, RECURSOS, type Recursos } from "./config.ts";
+import { efeitoClima } from "./clima.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 
 export function zeroRecursos(): Recursos {
@@ -53,7 +54,12 @@ function tipoConstrucao(config: Config, tipo: string) {
  * Produção bruta de um turno por fonte, antes da eficiência e sem manutenção: uma entrada por
  * tipo de construção que produz, "provincias_livres" e "imposto".
  */
-export function producaoPorFonte(config: Config, estado: EstadoImperio): Record<string, Recursos> {
+export function producaoPorFonte(
+  config: Config,
+  estado: EstadoImperio,
+  clima?: string | null,
+): Record<string, Recursos> {
+  const fClima = efeitoClima(config, clima).producaoConstrucao;
   const fontes: Record<string, Recursos> = {};
   for (const [tipo, q] of Object.entries(estado.construcoes)) {
     if (q === 0) continue;
@@ -63,7 +69,8 @@ export function producaoPorFonte(config: Config, estado: EstadoImperio): Record<
     const fCiv = chaveCiv ? fatorCiv(config, estado.civilizacao, chaveCiv) : 1;
     const fTerreno = t.bonusTerreno[estado.terreno] ?? 1;
     const r = zeroRecursos();
-    for (const rec of RECURSOS) r[rec] = q * (t.producao[rec] ?? 0) * fCiv * fTerreno;
+    const f = fCiv * fTerreno * (fClima[tipo] ?? 1);
+    for (const rec of RECURSOS) r[rec] = q * (t.producao[rec] ?? 0) * f;
     fontes[tipo] = r;
   }
   const livres = provinciasLivres(estado);
@@ -76,10 +83,10 @@ export function producaoPorFonte(config: Config, estado: EstadoImperio): Record<
   return fontes;
 }
 
-/** Produção bruta de um turno, antes da eficiência e sem manutenção. */
-export function producaoBase(config: Config, estado: EstadoImperio): Recursos {
+/** Produção bruta de um turno, antes da eficiência e sem manutenção (com o clima do dia, se houver). */
+export function producaoBase(config: Config, estado: EstadoImperio, clima?: string | null): Recursos {
   const r = zeroRecursos();
-  for (const f of Object.values(producaoPorFonte(config, estado))) for (const rec of RECURSOS) r[rec] += f[rec];
+  for (const f of Object.values(producaoPorFonte(config, estado, clima))) for (const rec of RECURSOS) r[rec] += f[rec];
   return r;
 }
 
@@ -139,7 +146,7 @@ export function producaoTurno(
   ctx: Contexto,
 ): { liquida: Recursos; bonusTardio: boolean } {
   const { fator, bonusTardio } = fatorProducao(config, estado, ctx);
-  const base = producaoBase(config, estado);
+  const base = producaoBase(config, estado, ctx.clima);
   const m = manutencao(config, estado);
   if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
   const liquida = zeroRecursos();
@@ -169,7 +176,9 @@ export function producaoDetalhada(
   if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
   const linhas = { ouro: [], comida: [], pedra: [], ferro: [] } as Record<keyof Recursos, LinhaProducao[]>;
   const fontes: [string, Recursos, number][] = [
-    ...Object.entries(producaoPorFonte(config, estado)).map(([f, r]) => [f, r, fator] as [string, Recursos, number]),
+    ...Object.entries(producaoPorFonte(config, estado, ctx.clima)).map(([f, r]) =>
+      [f, r, fator] as [string, Recursos, number]
+    ),
     ["tropas", m.tropas, -1],
     ["populacao", m.populacao, -1],
     ["muralha", m.muralha, -1],

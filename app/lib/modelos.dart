@@ -144,6 +144,7 @@ class EstadoImperio {
     this.estratagemas = const Estratagemas(),
     this.turnosPorHora = 3,
     this.imposto,
+    this.clima,
     this.producaoDetalhada = const ProducaoDetalhada(fator: 1, linhas: {}),
   });
 
@@ -214,6 +215,9 @@ class EstadoImperio {
   /// Taxa de imposto e seus limites (null se o servidor não mandou).
   final Imposto? imposto;
 
+  /// Clima de hoje e de amanhã (null se o round não tem climas).
+  final ClimaDoDia? clima;
+
   /// A conta da produção de um turno, linha por linha.
   final ProducaoDetalhada producaoDetalhada;
 
@@ -274,6 +278,7 @@ class EstadoImperio {
         final Map<String, dynamic> i => Imposto.fromJson(i),
         _ => null,
       },
+      clima: ClimaDoDia.fromJson(derivados['clima'] as Map<String, dynamic>?),
       producaoDetalhada: ProducaoDetalhada.fromJson(derivados['producaoDetalhada'] as Map<String, dynamic>?),
     );
   }
@@ -281,6 +286,52 @@ class EstadoImperio {
   /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
   (int, int) diaDoRound(DateTime agora) =>
       (agora.difference(roundInicio).inDays + 1, (roundFim.difference(roundInicio).inHours / 24).ceil());
+}
+
+/// Efeitos de um clima, como no config do round (neutro: multiplicadores 1 e 0 turnos).
+class EfeitoClima {
+  const EfeitoClima({
+    this.ataqueTropa = const {},
+    this.defesa = 1,
+    this.producaoConstrucao = const {},
+    this.turnosAtaque = 0,
+  });
+
+  final Map<String, double> ataqueTropa;
+  final double defesa;
+  final Map<String, double> producaoConstrucao;
+  final int turnosAtaque;
+
+  factory EfeitoClima.fromJson(Map<String, dynamic> j) => EfeitoClima(
+    ataqueTropa: _mapaNumeros(j['ataqueTropa']),
+    defesa: _d(j['defesa'] ?? 1),
+    producaoConstrucao: _mapaNumeros(j['producaoConstrucao']),
+    turnosAtaque: (j['turnosAtaque'] as num? ?? 0).toInt(),
+  );
+}
+
+/// Clima do dia: o mesmo para todos os impérios; muda a cada dia do round.
+class ClimaDoDia {
+  const ClimaDoDia({required this.hoje, required this.amanha, required this.efeitos});
+
+  final String hoje;
+  final String? amanha;
+  final Map<String, EfeitoClima> efeitos;
+
+  EfeitoClima efeito(String clima) => efeitos[clima] ?? const EfeitoClima();
+
+  /// null se o servidor não mandou clima (round sem climas ou servidor antigo).
+  static ClimaDoDia? fromJson(Map<String, dynamic>? j) {
+    final hoje = j?['hoje'];
+    if (j == null || hoje is! String) return null;
+    return ClimaDoDia(
+      hoje: hoje,
+      amanha: j['amanha'] as String?,
+      efeitos: (j['efeitos'] as Map<String, dynamic>? ?? {}).map(
+        (k, v) => MapEntry(k, EfeitoClima.fromJson(v as Map<String, dynamic>)),
+      ),
+    );
+  }
 }
 
 /// Taxa de imposto (frações: 0.25 = 25%) e o efeito de fugir da padrão, como no config do round.

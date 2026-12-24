@@ -6,7 +6,7 @@ import { assert, assertAlmostEquals, assertEquals, assertExists } from "@std/ass
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
-import { carregarConfig, executarLote, gastarTurnos, riquezaBruta } from "../functions/_shared/deps.ts";
+import { carregarConfig, climaDoDia, executarLote, gastarTurnos, riquezaBruta } from "../functions/_shared/deps.ts";
 
 const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
 const CONFIG = carregarConfig(CONFIG_JSON);
@@ -323,6 +323,15 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assert(b.ok, b.mensagem);
       i = await linhaImperio(ana);
       assertEquals([i.muralha, i.desgaste_dia, i.exercicios_dia], [1, 4, 4]);
+    });
+
+    await t.step("clima do dia: o de hoje e o de amanhã, contados com o id do round e o dia", async () => {
+      const [, b] = await chamar("estado", ana);
+      const config = carregarConfig(CONFIG_JSON);
+      const { dia } = b.derivados.clima;
+      assertEquals(b.derivados.clima.hoje, climaDoDia(config, Number(b.round.id), dia));
+      assertEquals(b.derivados.clima.amanha, climaDoDia(config, Number(b.round.id), dia + 1));
+      assertEquals(Object.keys(b.derivados.clima.efeitos).sort(), Object.keys(config.climaDoDia).sort());
     });
 
     await t.step("imposto: muda a taxa sem gastar turnos, grava e mostra no estado", async () => {

@@ -4,6 +4,7 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'clima_faixa.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'explicacoes.dart';
@@ -52,6 +53,7 @@ class ImperioPainel extends StatelessWidget {
             TutorialCartao(tutorial: e.tutorial, receber: receberTutorial, pular: pularTutorial),
             const SizedBox(height: 12),
           ],
+          if (e.clima case final clima?) ...[FaixaClima(clima: clima), const SizedBox(height: 12)],
           const _TituloGrade(
             titulo: 'Recursos',
             ajuda: 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',

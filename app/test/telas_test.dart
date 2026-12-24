@@ -5,6 +5,7 @@ import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
+import 'package:strategos/telas/clima_faixa.dart';
 import 'package:strategos/telas/estratagemas_secao.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
@@ -85,6 +86,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.previas.last, {'acao': 'imposto', 'n': 25});
     expect(find.text('Mudar imposto para 25%'), findsOneWidget);
+  });
+
+  testWidgets('clima do dia: faixa no Império com o de hoje e o de amanhã; o toque mostra todos', (tester) async {
+    await abrirLogado(tester);
+    final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
+    expect(find.text('Clima do dia: ${nomeClima(clima.hoje)}', findRichText: true), findsOneWidget);
+    expect(find.text('Amanhã: ${nomeClima(clima.amanha!)}'), findsOneWidget);
+    await tester.tap(find.textContaining('Clima do dia:', findRichText: true));
+    await tester.pumpAndSettle();
+    for (final nome in clima.efeitos.keys) {
+      expect(find.text(nomeClima(nome)), findsWidgets);
+    }
+    expect(find.text('Hoje'), findsOneWidget);
   });
 
   testWidgets('ranking: Domínio e Estratego, com o próprio império em destaque', (tester) async {

@@ -263,9 +263,23 @@ export interface Config {
     diaLimite: number;
   };
   terrenos: string[];
+  /** Climas do dia (um é sorteado para cada dia do round; o sorteio usa os nomes em ordem alfabética). */
+  climaDoDia: Record<string, ConfigClima>;
   civilizacoes: Record<string, ConfigCivilizacao>;
   /** Passos do tutorial, na ordem do config. */
   tutorial: PassoTutorial[];
+}
+
+/** Efeitos de um clima do dia: valem para todos os impérios, o dia inteiro. Neutro = 1 (ou 0 turnos). */
+export interface ConfigClima {
+  /** Multiplicador do ataque por tipo de tropa. */
+  ataqueTropa: Record<string, number>;
+  /** Multiplicador da força de defesa. */
+  defesa: number;
+  /** Multiplicador da produção por tipo de construção. */
+  producaoConstrucao: Record<string, number>;
+  /** Turnos a mais (ou a menos) que um ataque gasta. */
+  turnosAtaque: number;
 }
 
 /** O que conta como cumprir um passo do tutorial (vem do nome do passo no config). */
@@ -363,6 +377,36 @@ function recursosParciais(raiz: unknown, caminho: string): Partial<Recursos> {
 
 function exigir(condicao: boolean, caminho: string, problema: string): void {
   if (!condicao) throw new ErroConfig(caminho, problema);
+}
+
+const CHAVES_CLIMA = new Set(["ataque_tropa", "defesa", "producao_construcao", "turnos_ataque"]);
+
+function lerClimas(json: unknown, construcoes: string[], tropas: string[]): Record<string, ConfigClima> {
+  const climas: Record<string, ConfigClima> = {};
+  const raiz = "clima_do_dia.climas";
+  for (const nome of Object.keys(obj(json, raiz))) {
+    if (nome.startsWith("_")) continue;
+    const base = `${raiz}.${nome}`;
+    const c = obj(json, base);
+    for (const k of Object.keys(c)) {
+      exigir(k.startsWith("_") || CHAVES_CLIMA.has(k), `${base}.${k}`, "efeito de clima desconhecido");
+    }
+    const ataqueTropa = "ataque_tropa" in c ? mapaNum(json, `${base}.ataque_tropa`) : {};
+    for (const t of Object.keys(ataqueTropa)) {
+      exigir(tropas.includes(t), `${base}.ataque_tropa.${t}`, "tropa desconhecida");
+    }
+    const producaoConstrucao = "producao_construcao" in c ? mapaNum(json, `${base}.producao_construcao`) : {};
+    for (const t of Object.keys(producaoConstrucao)) {
+      exigir(construcoes.includes(t), `${base}.producao_construcao.${t}`, "construção desconhecida");
+    }
+    climas[nome] = {
+      ataqueTropa,
+      defesa: "defesa" in c ? num(json, `${base}.defesa`) : 1,
+      producaoConstrucao,
+      turnosAtaque: "turnos_ataque" in c ? num(json, `${base}.turnos_ataque`) : 0,
+    };
+  }
+  return climas;
 }
 
 /** Chaves de `construcoes` que não são tipos de construção. */
@@ -689,6 +733,7 @@ export function carregarConfig(json: unknown): Config {
       diaLimite: num(json, "entrada_tardia.dia_limite_para_entrar"),
     },
     terrenos,
+    climaDoDia: lerClimas(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
     civilizacoes,
     tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
   };

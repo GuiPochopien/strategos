@@ -45,6 +45,8 @@ export interface Contexto {
   sabotado?: boolean;
   /** Estratagema "celeiros cheios" ativo (manutenção de comida das tropas menor). */
   celeirosCheios?: boolean;
+  /** Clima do dia (chave de `clima_do_dia.climas`); ausente, sem efeito de clima. */
+  clima?: string | null;
 }
 
 /** Dia do round (0 no primeiro dia) para um instante dado em horas desde o início. */

@@ -133,6 +133,15 @@
     "pode_enviar_recursos_no_round": false,
     "ganhos_contra_quem_tem_bonus": 0.25
   },
+  "clima_do_dia": {
+    "_nota": "um clima por dia do round, o mesmo para todos, sorteado pela semente do round e pelo dia (sem tarefa agendada); vale o dia inteiro",
+    "climas": {
+      "planicie": { "ataque_tropa": { "cavalaria": 1.20 } },
+      "floresta": { "defesa": 1.10 },
+      "colina": { "producao_construcao": { "mina": 1.50 } },
+      "montanha": { "turnos_ataque": 1 }
+    }
+  },
   "civilizacoes": {
     "cartago": { "nome": "Cartago", "bonus": { "ouro_mercados": 1.12 }, "penalidade": { "custo_tropas": 1.10 }, "formacao": { "mercenarios": { "ataque": 1.15, "custo_ouro_por_soldado": 10 } } },
     "roma": { "nome": "Roma", "bonus": { "custo_construcoes": 0.90, "defesa_infantaria": 1.10 }, "penalidade": {}, "formacao": { "testudo": { "so_defesa": true, "contra_arqueiros": 1.3, "contra_cavalaria": 0.85 } } },

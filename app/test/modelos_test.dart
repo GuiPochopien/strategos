@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
+import 'package:strategos/telas/clima_faixa.dart';
 import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/tutorial_cartao.dart';
 
@@ -290,5 +291,14 @@ void main() {
     expect(rotulo('ouro_mercados'), 'ouro mercados');
     expect(rotuloRecurso('mercenarios'), 'Mercenários');
     expect(rotulo('arqueiros_em_planicie'), 'arqueiros em planície');
+  });
+
+  test('clima do dia: textos de cada efeito, com os números do servidor', () {
+    final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
+    expect(textosClima(clima.efeito('planicie')), ['Cavalaria ataca 20% mais forte']);
+    expect(textosClima(clima.efeito('floresta')), ['Defesas 10% mais fortes']);
+    expect(textosClima(clima.efeito('colina')), ['Minas produzem 50% mais']);
+    expect(textosClima(clima.efeito('montanha')), ['Ataques gastam 1 turno a mais']);
+    expect(ClimaDoDia.fromJson(null), isNull);
   });
 }

@@ -45,7 +45,7 @@
      "atacanteVenceu": true,
      "provinciasTomadas": 0,
      "papel": "ataque",
-     "prestigio": 11.964108269009557
+     "prestigio": 10.144854351421593
     }
    ]
   },
@@ -73,7 +73,7 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-37",
+     "id": "tregua-31",
      "em": "2026-12-04T23:50:00.000Z",
      "tipo": "tregua",
      "imperio": {

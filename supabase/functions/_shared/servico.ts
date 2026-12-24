@@ -9,6 +9,7 @@ import {
   aplicarDesgaste,
   bonusMuralha,
   capacidadePopulacao,
+  climaDoDia,
   type Config,
   type Contexto,
   criarImperio,
@@ -69,7 +70,10 @@ export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, ag
     diaDoRound: diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA),
     sabotado: imp.sabotadaAte !== null && agora < imp.sabotadaAte,
     celeirosCheios: imp.ativos.celeirosAte !== null && agora.getTime() < imp.ativos.celeirosAte,
+    clima: null,
   };
+  // o clima do dia é o mesmo para todos: conta com a semente do round (o id) e o dia
+  ctx.clima = climaDoDia(config, Number(imp.roundId), ctx.diaDoRound);
   // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
   const estado = aplicarDesgaste(config, { ...imp.estado, turnos: relogio.turnos }, ctx.diaDoRound);
   return { relogio, estado, ctx };
@@ -169,6 +173,13 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       /** A conta da produção de um turno, linha por linha (a soma de cada recurso é producaoPorTurno). */
       producaoDetalhada: producaoDetalhada(config, estado, ctx),
       turnosPorHora: config.turnos.porHora,
+      // clima de hoje e de amanhã (para planejar) e os efeitos de cada clima, para o app montar os textos
+      clima: {
+        dia: ctx.diaDoRound,
+        hoje: ctx.clima,
+        amanha: climaDoDia(config, Number(imp.roundId), ctx.diaDoRound + 1),
+        efeitos: config.climaDoDia,
+      },
       imposto: {
         taxa: taxaDe(config, estado),
         padrao: config.populacao.taxaPadrao,

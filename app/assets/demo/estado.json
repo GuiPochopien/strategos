@@ -4,7 +4,7 @@
   "nome": "Reino do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "planicie"
+  "terreno": "floresta"
  },
  "round": {
   "id": "1",
@@ -205,18 +205,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "planicie",
+  "terreno": "floresta",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 3458.9207372275523,
-   "comida": 6884.882978478596,
-   "pedra": 2071.423183853871,
-   "ferro": 895.5626143744274
+   "ouro": 2980.946832181819,
+   "comida": 6594.914360717939,
+   "pedra": 2406.5026437429974,
+   "ferro": 1284.8971923737902
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 40.39410826900956,
+  "prestigio": 38.57485435142159,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -226,9 +226,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 6
+   "espioes": 12
   },
-  "turnos": 70,
+  "turnos": 75,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -239,10 +239,10 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 45.38188976377954,
-   "comida": 30.979527559055118,
-   "pedra": 20.29984251968504,
-   "ferro": 11.811023622047244
+   "ouro": 42.38188976377954,
+   "comida": 30.379527559055123,
+   "pedra": 26.205354330708662,
+   "ferro": 17.716535433070867
   },
   "producaoDetalhada": {
    "fator": 0.7874015748031497,
@@ -262,7 +262,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -23.5
+      "valor": -26.5
      }
     ],
     "comida": [
@@ -276,7 +276,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -16.6
+      "valor": -17.2
      },
      {
       "fonte": "populacao",
@@ -286,7 +286,7 @@
     "pedra": [
      {
       "fonte": "mina",
-      "valor": 11.811023622047244
+      "valor": 17.716535433070867
      },
      {
       "fonte": "provincias_livres",
@@ -300,12 +300,47 @@
     "ferro": [
      {
       "fonte": "mina",
-      "valor": 11.811023622047244
+      "valor": 17.716535433070867
      }
     ]
    }
   },
   "turnosPorHora": 3,
+  "clima": {
+   "dia": 3,
+   "hoje": "colina",
+   "amanha": "floresta",
+   "efeitos": {
+    "colina": {
+     "ataqueTropa": {},
+     "defesa": 1,
+     "producaoConstrucao": {
+      "mina": 1.5
+     },
+     "turnosAtaque": 0
+    },
+    "floresta": {
+     "ataqueTropa": {},
+     "defesa": 1.1,
+     "producaoConstrucao": {},
+     "turnosAtaque": 0
+    },
+    "montanha": {
+     "ataqueTropa": {},
+     "defesa": 1,
+     "producaoConstrucao": {},
+     "turnosAtaque": 1
+    },
+    "planicie": {
+     "ataqueTropa": {
+      "cavalaria": 1.2
+     },
+     "defesa": 1,
+     "producaoConstrucao": {},
+     "turnosAtaque": 0
+    }
+   }
+  },
   "imposto": {
    "taxa": 0.15,
    "padrao": 0.15,
@@ -341,7 +376,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.2118232480702886,
+   "prestigio": -1.157245630542647,
    "muralha": -1,
    "moral": 0
   },
@@ -504,10 +539,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 3458,
-   "comida": 6884,
-   "pedra": 2071,
-   "ferro": 895
+   "ouro": 2980,
+   "comida": 6594,
+   "pedra": 2406,
+   "ferro": 1284
   },
   "populacao": 540
  }

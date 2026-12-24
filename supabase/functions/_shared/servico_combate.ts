@@ -248,6 +248,7 @@ async function atacar(
       pedido.formacao,
       await composicaoConhecida(tx, config, atk.id, def.id, agora),
       situacao.atacanteEspionouAlvo,
+      a.ctx.clima,
     ),
   };
   if (!confirmar) return previa;

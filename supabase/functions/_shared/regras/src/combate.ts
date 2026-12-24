@@ -13,6 +13,7 @@
  */
 import { type Config, type ConfigFormacao, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
 import { gastarTurnos, zeroRecursos } from "./economia.ts";
+import { efeitoClima } from "./clima.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
 
@@ -199,6 +200,8 @@ export interface LadoCombate {
 export interface InformacaoCombate {
   atacanteEspionouAlvo: boolean;
   defensorEspionouAtacante: boolean;
+  /** Clima do dia da batalha (efeitos em `clima_do_dia`). */
+  clima?: string | null;
 }
 
 /**
@@ -224,6 +227,7 @@ export function forca(
   const f: ConfigFormacao | undefined = formacao ? config.formacoes[formacao] : undefined;
   const ef = f?.efeitos ?? {};
   const emPlanicie = defensor.estado.terreno === PLANICIE;
+  const clima = efeitoClima(config, info.clima);
 
   let total = 0;
   for (const t of tipos) {
@@ -237,6 +241,7 @@ export function forca(
       if (t === "cavalaria") m *= fatorEu("cavalaria");
       if (t === TIPO_CERCO) m *= fatorEu("cerco");
       if (t === "cavalaria" && emPlanicie) m *= c.cavalariaAtacandoEmPlanicie;
+      m *= clima.ataqueTropa[t] ?? 1;
       if ("infantaria_lanceiros" in ef && (t === "infantaria" || t === "lanceiros")) {
         m *= pInimigo["cavalaria"] <= ef["se_inimigo_cavalaria_acima"] ? ef["infantaria_lanceiros"] : ef["senao"];
       }
@@ -264,6 +269,7 @@ export function forca(
   } else {
     r *= fatorEu("defesa");
     r *= c.terrenoDefesa[eu.estado.terreno] ?? 1;
+    r *= clima.defesa;
     r *= 1 + bonusMuralha(config, eu.estado.muralha) * fatorCiv(config, atacante.estado.civilizacao, "efeito_muralha");
     if ("defesa" in ef) {
       const minimo = ef["se_infantaria_lanceiros_ao_menos"];
@@ -347,7 +353,8 @@ export function prepararAtaque(
 
   const turnos = Math.max(
     1,
-    turnosAtaque(config, atacante.civilizacao) + (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
+    turnosAtaque(config, atacante.civilizacao) + efeitoClima(config, ctx.clima).turnosAtaque +
+      (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
   );
   if (atacante.turnos < turnos) {
     return recusar("turnos_insuficientes", `faltam turnos: o ataque gasta ${turnos}, restam ${atacante.turnos}`);
@@ -392,11 +399,12 @@ export function forcaAtaqueEstimada(
   formacao: string | null,
   composicaoConhecida: Record<string, number> | null,
   atacanteEspionouAlvo: boolean,
+  clima: string | null = null,
 ): number {
   const ladoA: LadoCombate = { estado: preparado.atacante, tropas: preparado.enviadas };
   // Um "alvo" só com o que o atacante sabe: a composição do relatório e nenhum terreno.
   const ladoD: LadoCombate = { estado: { ...preparado.atacante, terreno: "" }, tropas: composicaoConhecida ?? {} };
-  const info: InformacaoCombate = { atacanteEspionouAlvo, defensorEspionouAtacante: false };
+  const info: InformacaoCombate = { atacanteEspionouAlvo, defensorEspionouAtacante: false, clima };
   return forca(config, "ataque", ladoA, ladoD, formacao, info, SORTEIO_NEUTRO);
 }
 
@@ -474,6 +482,7 @@ export function resolverBatalha(
   const info: InformacaoCombate = {
     atacanteEspionouAlvo: situacao.atacanteEspionouAlvo,
     defensorEspionouAtacante: situacao.defensorEspionouAtacante,
+    clima: ctx.clima,
   };
   const forcaAtaque = forca(config, "ataque", ladoA, ladoD, pedido.formacao, info, sorteio);
   const forcaDefesa = forca(config, "defesa", ladoA, ladoD, formacaoDefesa, info, sorteio);
