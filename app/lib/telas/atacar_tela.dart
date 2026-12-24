@@ -25,7 +25,9 @@ class AtacarPainel extends StatefulWidget {
 
   final JogoApi api;
   final EstadoImperio estado;
-  final String ultimaAcao;
+
+  /// Mensagem "Feito" da última ação, se houver.
+  final String? ultimaAcao;
   final VoidCallback mudarFormacaoDefesa;
   final VoidCallback pedirTregua;
 
@@ -83,7 +85,7 @@ class _AtacarPainelState extends State<AtacarPainel> {
                     child: Column(
                       crossAxisAlignment: .start,
                       children: [
-                        Text('Atacar', style: estiloTitulo.copyWith(fontSize: 20)),
+                        const Text('ATACAR', style: estiloTituloTela),
                         Text(
                           lista == null
                               ? 'Carregando alvos…'
@@ -103,11 +105,11 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 pedirTregua: widget.pedirTregua,
               ),
               const SizedBox(height: 8),
-              Text(widget.ultimaAcao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+              UltimaAcao(widget.ultimaAcao),
               const SizedBox(height: 16),
               const TituloSecao('Alvos'),
               if (snap.hasError)
-                Text('${snap.error}', style: TextStyle(color: Theme.of(context).colorScheme.error))
+                Mensagem(.falta, '${snap.error}')
               else if (lista == null)
                 const Center(child: CircularProgressIndicator())
               else if (lista.alvos.isEmpty)

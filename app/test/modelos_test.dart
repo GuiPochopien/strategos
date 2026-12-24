@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
-import 'package:strategos/telas/clima_faixa.dart';
+import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/tutorial_cartao.dart';
 
@@ -144,7 +144,7 @@ void main() {
       '+10 espiões, +1 estratagema',
     );
     expect(textoRecompensa(const RecompensaTutorial()), 'sem recompensa');
-    expect(instrucaoPasso(const RequisitoConstruir(['fazenda', 'mercado'])).$1, 'Construa fazenda e mercado');
+    expect(instrucaoPasso(const RequisitoConstruir(['fazenda', 'mercado'])).$1, 'Construa uma fazenda e um mercado');
     expect(const ReceberPasso('explorar').toJson(), {'acao': 'tutorial', 'passo': 'explorar'});
     expect(const PularTutorial().toJson(), {'acao': 'pular_tutorial'});
   });
@@ -293,12 +293,19 @@ void main() {
     expect(rotulo('arqueiros_em_planicie'), 'arqueiros em planície');
   });
 
-  test('clima do dia: textos de cada efeito, com os números do servidor', () {
+  test('terreno do dia: textos de cada efeito, com os números do servidor', () {
     final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
-    expect(textosClima(clima.efeito('planicie')), ['Cavalaria ataca 20% mais forte']);
-    expect(textosClima(clima.efeito('floresta')), ['Defesas 10% mais fortes']);
-    expect(textosClima(clima.efeito('colina')), ['Minas produzem 50% mais']);
-    expect(textosClima(clima.efeito('montanha')), ['Ataques gastam 1 turno a mais']);
+    expect(textosClima(clima.efeito('planicie')), ['Cavalaria ataca +20%']);
+    expect(textosClima(clima.efeito('floresta')), ['Defesa +10%']);
+    expect(textosClima(clima.efeito('colina')), ['Minas +50%']);
+    expect(textosClima(clima.efeito('montanha')), ['Ataques +1 turno']);
     expect(ClimaDoDia.fromJson(null), isNull);
+  });
+
+  test('terreno do dia muda na próxima virada de dia do round', () {
+    final inicio = DateTime.utc(2026, 12, 1, 10);
+    expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 1, 20)), const Duration(hours: 14));
+    expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 3, 9, 30)), const Duration(minutes: 30));
+    expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 3, 10)), const Duration(hours: 24));
   });
 }

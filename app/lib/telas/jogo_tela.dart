@@ -17,6 +17,7 @@ import 'painel_acao.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
+import 'tutorial_conclusao.dart';
 import 'guia.dart';
 
 /// Casca do jogo depois de entrar no round: carrega o estado do servidor e mostra
@@ -39,7 +40,8 @@ class _JogoTelaState extends State<JogoTela> {
   Aba _aba = .imperio;
 
   /// Resultado da última ação, mostrado abaixo dos botões de ação.
-  String _ultimaAcao = 'Escolha uma ação: o custo aparece antes de confirmar.';
+  /// Mensagem "Feito" da última ação confirmada (some ao trocar de tela).
+  String? _ultimaAcao;
 
   @override
   void initState() {
@@ -96,6 +98,8 @@ class _JogoTelaState extends State<JogoTela> {
       context,
       api: widget.api,
       tipo: tipo,
+      recursos: e.recursos,
+      turnos: e.turnos,
       opcoes: switch (tipo) {
         .construir => e.tiposConstrucao,
         .treinar => m.tiposTropa,
@@ -107,10 +111,13 @@ class _JogoTelaState extends State<JogoTela> {
         _ => 1,
       },
       detalhe: switch (tipo) {
+        .construir => (
+          c,
+        ) => '${rotuloRecurso(c ?? '')}: ${oQueConstrucaoFaz(c)} · Você tem ${inteiro(e.construcoes[c] ?? 0)}.',
         .treinar =>
           (t) =>
               'Cada unidade: ${listaCusto(m.custoTreino[t] ?? const {})}. '
-              'Até ${inteiro(m.treinoPorLote)} por lote de ${m.turnosPorLote} turno(s). '
+              'Até ${inteiro(m.treinoPorLote)} por lote de ${m.turnosPorLote} ${m.turnosPorLote == 1 ? 'turno' : 'turnos'}. '
               'Exército: ${inteiro(m.soldados)} de ${inteiro(m.limiteExercito)} soldados.',
         .reforcarMuralha =>
           (_) =>
@@ -142,7 +149,7 @@ class _JogoTelaState extends State<JogoTela> {
       atual: e.formacaoDefesa,
     );
     if (mudou != true || !mounted) return;
-    _depoisDaAcao('Formação de defesa trocada.');
+    _depoisDaAcao('Feito: formação de defesa trocada.');
   }
 
   Future<void> _pedirTregua() async {
@@ -156,15 +163,41 @@ class _JogoTelaState extends State<JogoTela> {
     );
     if (r == null || !mounted) return;
     _depoisDaAcao(
-      'Trégua${r.treguaAte == null ? '' : ' até ${dataHora(r.treguaAte!)}'}. '
-      'Custo: ${listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}')}.',
+      'Feito: trégua${r.treguaAte == null ? '' : ' até ${dataHora(r.treguaAte!)}'}, '
+      'por ${listaRecursos(r.custo, (v) => inteiro(v.ceil()))}.',
     );
   }
 
   Future<void> _tutorial(PedidoTutorial pedido) async {
     final r = await confirmarTutorial(context, api: widget.api, pedido: pedido);
     if (r == null || !mounted) return;
-    _depoisDaAcao(r.recompensa.vazia ? 'Passo do tutorial concluído.' : 'Tutorial: ${textoRecompensa(r.recompensa)}.');
+    // a tela de conclusão aparece quando o estado novo chegar (_verPassosRecebidos)
+    if (pedido is PularTutorial) _pulou = r.recompensa;
+    _recarregar();
+  }
+
+  /// O jogador pulou o tutorial: o que recebeu ao pular (para a tela "Tutorial pulado").
+  RecompensaTutorial? _pulou;
+
+  /// Compara o tutorial antes e depois da leitura: passos recebidos (a recompensa vem sozinha com a
+  /// ação) ganham o cartão "Passo concluído"; o último, a tela de conclusão.
+  void _verPassosRecebidos(Tutorial antes, Tutorial depois) {
+    final novos = passosRecebidos(antes, depois);
+    if (novos.isEmpty || antes.passos.isEmpty) return;
+    final pulou = _pulou;
+    _pulou = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (depois.concluido) {
+        await mostrarTutorialConcluido(
+          context,
+          pulado: pulou != null,
+          recompensa: pulou ?? somarRecompensas(depois.passos.map((p) => p.recompensa)),
+        );
+      } else {
+        await mostrarPassoConcluido(context, tutorial: depois, novos: novos);
+      }
+    });
   }
 
   Future<void> _estratagema(EstadoImperio e, PedidoEstratagema pedido) async {
@@ -173,8 +206,9 @@ class _JogoTelaState extends State<JogoTela> {
     final r = await confirmarEstratagema(context, api: widget.api, estado: e, pedido: pedido);
     if (r == null || !mounted) return;
     _depoisDaAcao(switch (pedido) {
-      ComprarEstratagemas(:final n) => '$n estratagema(s) comprado(s) por ${r.custoPrestigio.round()} de prestígio.',
-      UsarEstratagema(:final tipo) => '${nomeEstratagema(tipo)} em ação.',
+      ComprarEstratagemas(:final n) =>
+        'Feito: ${n == 1 ? '1 estratagema comprado' : '$n estratagemas comprados'} por ${r.custoPrestigio.round()} de prestígio.',
+      UsarEstratagema(:final tipo) => 'Feito: ${nomeEstratagema(tipo)} em ação.',
     });
   }
 
@@ -186,7 +220,11 @@ class _JogoTelaState extends State<JogoTela> {
         if (snap.data case final e?) {
           if (!identical(e, _ultimo)) {
             final guia = GuiaControlador.of(context);
-            WidgetsBinding.instance.addPostFrameCallback((_) => guia?.atualizar(e.tutorial));
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              guia?.aoPular = () => _tutorial(const PularTutorial());
+              guia?.atualizar(e.tutorial);
+            });
+            if (_ultimo case final antes?) _verPassosRecebidos(antes.tutorial, e.tutorial);
           }
           _ultimo = e;
         }

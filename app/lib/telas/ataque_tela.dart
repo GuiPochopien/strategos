@@ -188,24 +188,27 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
           ),
           const SizedBox(height: 16),
-          AlvoGuia(
-            ativo: faltaComposicao,
-            texto: _tropasDisponiveis.length < 2
-                ? 'Este passo pede dois tipos de tropa no mesmo ataque. Treine outro tipo na aba Exército.'
-                : 'Mande pelo menos dois tipos de tropa juntos.',
-            child: Row(
-              children: [
-                const Expanded(child: TituloSecao('Tropas')),
-                TextButton(
-                  onPressed: () => _mudou(() {
-                    for (final t in _tropasDisponiveis) {
-                      _quantidades[t]!.text = '${widget.estado.tropas[t]}';
-                    }
-                  }),
-                  child: const Text('Mandar todas'),
-                ),
-              ],
+          if (faltaComposicao) ...[
+            Mensagem(
+              .atencao,
+              _tropasDisponiveis.length < 2
+                  ? 'Atenção: este passo pede dois tipos de tropa no mesmo ataque. Treine outro tipo na aba Exército.'
+                  : 'Atenção: mande pelo menos dois tipos de tropa juntos.',
             ),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              const Expanded(child: TituloSecao('Tropas')),
+              TextButton(
+                onPressed: () => _mudou(() {
+                  for (final t in _tropasDisponiveis) {
+                    _quantidades[t]!.text = '${widget.estado.tropas[t]}';
+                  }
+                }),
+                child: const Text('Mandar todas'),
+              ),
+            ],
           ),
           if (_tropasDisponiveis.isEmpty)
             const Text('Você não tem soldados. Treine tropas na aba Exército.')
@@ -264,6 +267,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   const SizedBox(height: 12),
                   AlvoGuia(
                     ativo: guiado && !faltaComposicao,
+                    balaoNoTopo: true,
                     texto: 'Tudo pronto: toque para atacar.',
                     child: FilledButton(
                       onPressed: _ocupado ? null : () => _confirmar(pedido),
@@ -272,22 +276,19 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   ),
                 ],
               ),
-              CombateRecusado(:final mensagem) => Text('Não dá: $mensagem'),
+              CombateRecusado(:final mensagem) => Mensagem(.falta, 'Não dá: $mensagem.'),
             }
           else
             AlvoGuia(
               ativo: guiado && !faltaComposicao && _totalEnviado > 0,
-              texto: 'Toque para ver o custo do ataque antes de confirmar.',
+              balaoNoTopo: true,
+              texto: 'Todas as tropas já vão no ataque. Toque para ver o custo antes de confirmar.',
               child: OutlinedButton(
                 onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
                 child: Text('${inteiro(_totalEnviado)} soldados · ${c.turnosAtaque} turnos · ver custo'),
               ),
             ),
-          if (_erro case final e?)
-            Padding(
-              padding: const .only(top: 8),
-              child: Text(e, style: TextStyle(color: corErro(context))),
-            ),
+          if (_erro case final e?) Padding(padding: const .only(top: 8), child: Mensagem(.falta, e)),
         ],
       ),
     );

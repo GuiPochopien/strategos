@@ -77,15 +77,15 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(widget.titulo, style: estiloTitulo.copyWith(fontSize: 18)),
+          Text(widget.titulo.toUpperCase(), style: estiloTituloTela),
           const SizedBox(height: 8),
-          Text(widget.explicacao, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+          Text(widget.explicacao, style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35)),
           const SizedBox(height: 12),
           FutureBuilder(
             future: _previa,
             builder: (context, snap) => switch (snap) {
-              AsyncSnapshot(:final Object error) => Text('$error', style: TextStyle(color: corErro(context))),
-              AsyncSnapshot(data: CombateRecusado(:final mensagem)) => Text('Não dá: $mensagem'),
+              AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
+              AsyncSnapshot(data: CombateRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
               AsyncSnapshot(data: final CombateAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
@@ -93,19 +93,17 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
                   const SizedBox(height: 12),
                   AlvoGuia(
                     ativo: GuiaControlador.of(context)?.guiaPedido(widget.pedido) ?? false,
-                    texto: 'Toque em Confirmar.',
-                    child: FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                    balaoNoTopo: true,
+                    texto: 'O custo está acima. Toque para confirmar.',
+                    // o botão diz a ação: "Espionar Roma", "Pedir trégua"
+                    child: FilledButton(onPressed: _ocupado ? null : _confirmar, child: Text(widget.titulo)),
                   ),
                 ],
               ),
               _ => const Center(child: CircularProgressIndicator()),
             },
           ),
-          if (_erro case final e?)
-            Padding(
-              padding: const .only(top: 8),
-              child: Text(e, style: TextStyle(color: corErro(context))),
-            ),
+          if (_erro case final e?) ...[const SizedBox(height: 8), Mensagem(.falta, e)],
         ],
       ),
     );
@@ -180,7 +178,7 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text('Formação de defesa', style: estiloTitulo.copyWith(fontSize: 18)),
+          const Text('FORMAÇÃO DE DEFESA', style: estiloTituloTela),
           const SizedBox(height: 4),
           const Text(
             'Vale para todos os ataques que você sofrer até mudar de novo. Não custa nada.',
@@ -203,7 +201,7 @@ class _FormacaoDefesaState extends State<_FormacaoDefesa> {
             ),
             const SizedBox(height: 8),
           ],
-          if (_erro case final e?) Text(e, style: TextStyle(color: corErro(context))),
+          if (_erro case final e?) Mensagem(.falta, e),
         ],
       ),
     );

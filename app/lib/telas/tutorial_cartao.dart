@@ -5,13 +5,12 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
-import 'folhas_combate.dart';
 import 'guia.dart';
 
 /// O que fazer no passo e onde no app: ("Explore uma província", "Império → Explorar").
 (String, String?) instrucaoPasso(RequisitoTutorial r) => switch (r) {
   RequisitoConstruir(:final construcoes) => (
-    'Construa ${construcoes.map((c) => rotuloRecurso(c).toLowerCase()).join(' e ')}',
+    'Construa ${construcoes.map(comArtigo).join(' e ')}',
     'Império → Construir',
   ),
   RequisitoGovernarLote(:final n) => ('Governe $n turnos de uma vez', 'Império → Governar'),
@@ -23,6 +22,12 @@ import 'guia.dart';
   RequisitoSimples(tipo: 'atacar_treino') => ('Ataque um império de treino', 'aba Atacar'),
   RequisitoSimples(:final tipo) => (rotuloRecurso(tipo), null),
 };
+
+/// "uma mina", "um mercado" (para as frases do tutorial).
+String comArtigo(String construcao) {
+  final nome = rotulo(construcao);
+  return const {'mina', 'fazenda', 'casa'}.contains(construcao) ? 'uma $nome' : 'um $nome';
+}
 
 /// "+1 mina, +300 comida"; vazia → "sem recompensa".
 String textoRecompensa(RecompensaTutorial r) {
@@ -80,11 +85,11 @@ class TutorialCartao extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  atual == null ? 'Tutorial' : 'Tutorial · etapa ${atual.etapa} de ${t.etapas}',
+                  atual == null ? 'TUTORIAL' : 'TUTORIAL · PASSO ${t.recebidos + 1} DE ${t.passos.length}',
                   style: estiloTitulo,
                 ),
               ),
-              Text('${t.recebidos} de ${t.passos.length}', style: suave),
+              Text('${t.recebidos} de ${t.passos.length} feitos', style: suave),
             ],
           ),
           const SizedBox(height: 6),
@@ -116,19 +121,20 @@ class TutorialCartao extends StatelessWidget {
                       minimumSize: const Size(0, 34),
                       textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: .w600, fontSize: 13),
                     ),
-                    child: Text(atual.recompensa.vazia ? 'Concluir' : 'Receber ${textoRecompensa(atual.recompensa)}'),
+                    child: Text(
+                      atual.recompensa.vazia ? 'Concluir o passo' : 'Receber ${textoRecompensa(atual.recompensa)}',
+                    ),
                   ),
                 ),
               ],
             ),
           ] else if (atual != null) ...[
             const SizedBox(height: 10),
-            Text('Passo ${t.recebidos + 1}', style: const TextStyle(fontWeight: .w600, fontSize: 13)),
             Text(switch (instrucaoPasso(atual.requisito)) {
               (final o, final onde?) => '$o ($onde).',
               (final o, null) => '$o.',
             }, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
-            Text('Recompensa: ${textoRecompensa(atual.recompensa)}', style: suave),
+            LinhaValor(rotulo: 'Recompensa', valor: textoRecompensa(atual.recompensa), cor: Cores.verde),
           ],
           // em telas estreitas, os dois botões quebram a linha em vez de transbordar
           Wrap(
@@ -136,7 +142,7 @@ class TutorialCartao extends StatelessWidget {
             children: [
               if (guiaOculto && mostrarGuia != null)
                 TextButton(onPressed: mostrarGuia, child: const Text('Mostrar o guia')),
-              TextButton(onPressed: pular, child: const Text('Pular e receber tudo')),
+              TextButton(onPressed: pular, child: const Text('Pular o tutorial')),
             ],
           ),
         ],
@@ -200,48 +206,46 @@ class _ConfirmarTutorialState extends State<_ConfirmarTutorial> {
   @override
   Widget build(BuildContext context) {
     final pular = widget.pedido is PularTutorial;
-    final erro = TextStyle(color: corErro(context));
     return Padding(
       padding: const .fromLTRB(20, 16, 20, 20),
       child: Column(
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(pular ? 'Pular o tutorial' : 'Recompensa do tutorial', style: estiloTitulo.copyWith(fontSize: 18)),
+          Text(pular ? 'PULAR O TUTORIAL' : 'RECOMPENSA DO PASSO', style: estiloTituloTela),
           const SizedBox(height: 8),
           Text(
             pular
-                ? 'Você recebe agora tudo o que falta do tutorial, sem precisar cumprir os passos. '
-                      'O tutorial some da tela.'
-                : 'O passo foi cumprido. A recompensa entra no seu império agora.',
-            style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
+                ? 'Você recebe agora tudo o que falta do tutorial e todas as ações ficam liberadas.'
+                : 'Passo cumprido. A recompensa entra no seu império agora.',
+            style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35),
           ),
           const SizedBox(height: 12),
           FutureBuilder(
             future: _previa,
             builder: (context, snap) => switch (snap) {
-              AsyncSnapshot(:final Object error) => Text('$error', style: erro),
-              AsyncSnapshot(data: TutorialRecusado(:final mensagem)) => Text('Não dá: $mensagem'),
+              AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
+              AsyncSnapshot(data: TutorialRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
               AsyncSnapshot(data: final TutorialAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  CaixaLinhas(linhas: [('Você recebe', textoRecompensa(r.recompensa))]),
+                  LinhaValor(rotulo: 'Você recebe', valor: textoRecompensa(r.recompensa), cor: Cores.verde),
                   const SizedBox(height: 12),
                   AlvoGuia(
                     ativo: !pular && (GuiaControlador.of(context)?.emAndamento ?? false),
-                    texto: 'Toque em Confirmar.',
-                    child: FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                    balaoNoTopo: true,
+                    texto: 'Toque para receber.',
+                    child: FilledButton(
+                      onPressed: _ocupado ? null : _confirmar,
+                      child: Text(pular ? 'Pular o tutorial' : 'Receber a recompensa'),
+                    ),
                   ),
                 ],
               ),
               _ => const Center(child: CircularProgressIndicator()),
             },
           ),
-          if (_erro case final e?)
-            Padding(
-              padding: const .only(top: 8),
-              child: Text(e, style: erro),
-            ),
+          if (_erro case final e?) ...[const SizedBox(height: 8), Mensagem(.falta, e)],
         ],
       ),
     );

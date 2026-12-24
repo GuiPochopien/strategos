@@ -1,0 +1,232 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../formatos.dart';
+import '../modelos.dart';
+import '../tema.dart';
+import 'componentes.dart';
+import 'tutorial_cartao.dart';
+
+/// Passos que eram a receber em [antes] e agora estão recebidos em [depois] (na ordem do tutorial).
+List<PassoTutorial> passosRecebidos(Tutorial antes, Tutorial depois) {
+  final jaRecebidos = {
+    for (final p in antes.passos)
+      if (p.recebido) p.passo,
+  };
+  return [
+    for (final p in depois.passos)
+      if (p.recebido && !jaRecebidos.contains(p.passo)) p,
+  ];
+}
+
+/// Soma das recompensas de vários passos.
+RecompensaTutorial somarRecompensas(Iterable<RecompensaTutorial> rs) {
+  Map<String, int> somar(Iterable<Map<String, int>> ms) {
+    final total = <String, int>{};
+    for (final m in ms) {
+      m.forEach((k, v) => total[k] = (total[k] ?? 0) + v);
+    }
+    return total;
+  }
+
+  return RecompensaTutorial(
+    construcoes: somar(rs.map((r) => r.construcoes)),
+    recursos: somar(rs.map((r) => r.recursos)),
+    turnos: rs.fold(0, (s, r) => s + r.turnos),
+    tropas: somar(rs.map((r) => r.tropas)),
+    estratagemas: rs.fold(0, (s, r) => s + r.estratagemas),
+  );
+}
+
+/// Linhas "Mina … +1" de uma recompensa, na ordem: construções, recursos, turnos, tropas, estratagemas.
+List<(String, int)> linhasRecompensa(RecompensaTutorial r) => [
+  for (final MapEntry(:key, :value) in r.construcoes.entries) (rotuloRecurso(key), value),
+  for (final MapEntry(:key, :value) in r.recursos.entries) (rotuloRecurso(key), value),
+  if (r.turnos > 0) ('Turnos', r.turnos),
+  for (final MapEntry(:key, :value) in r.tropas.entries) (rotuloRecurso(key), value),
+  if (r.estratagemas > 0) (r.estratagemas == 1 ? 'Estratagema' : 'Estratagemas', r.estratagemas),
+];
+
+/// O que o passo fez, no particípio: "Mina construída", "Província explorada".
+String passoFeito(RequisitoTutorial r) => switch (r) {
+  RequisitoConstruir(:final construcoes) when construcoes.length == 1 =>
+    '${rotuloRecurso(construcoes.first)} ${const {'mina', 'fazenda', 'casa'}.contains(construcoes.first) ? 'construída' : 'construído'}',
+  RequisitoConstruir(:final construcoes) => '${rotuloRecurso(construcoes.map(rotulo).join(' e '))} construídos',
+  RequisitoGovernarLote(:final n) => '$n turnos governados',
+  RequisitoSimples(tipo: 'explorar') => 'Província explorada',
+  RequisitoSimples(tipo: 'treinar') => 'Tropas treinadas',
+  RequisitoSimples(tipo: 'formacao_defesa') => 'Formação de defesa escolhida',
+  RequisitoSimples(tipo: 'espionar_treino') => 'Império de treino espionado',
+  RequisitoSimples(tipo: 'composicao') => 'Ataque com dois tipos de tropa',
+  RequisitoSimples(tipo: 'atacar_treino') => 'Império de treino atacado',
+  RequisitoSimples(:final tipo) => rotuloRecurso(tipo),
+};
+
+/// Cartão "Passo concluído": o que recebeu, o progresso e o próximo passo.
+Future<void> mostrarPassoConcluido(
+  BuildContext context, {
+  required Tutorial tutorial,
+  required List<PassoTutorial> novos,
+}) {
+  final total = tutorial.passos.length;
+  final numeros = [for (final p in novos) tutorial.passos.indexWhere((q) => q.passo == p.passo) + 1];
+  final titulo = numeros.length == 1
+      ? 'PASSO ${numeros.first} DE $total CONCLUÍDO'
+      : 'PASSOS ${numeros.sublist(0, numeros.length - 1).join(', ')} E ${numeros.last} CONCLUÍDOS';
+  final proximo = tutorial.atual;
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => Dialog(
+      backgroundColor: Cores.fundo,
+      insetPadding: const .symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: .circular(16)),
+      child: Padding(
+        padding: const .fromLTRB(22, 24, 22, 20),
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .stretch,
+          children: [
+            const _Selo(icone: Icons.check),
+            const SizedBox(height: 12),
+            Text(
+              titulo,
+              textAlign: .center,
+              style: estiloRotulo.copyWith(letterSpacing: 1, color: Cores.verde),
+            ),
+            const SizedBox(height: 4),
+            Text(passoFeito(novos.last.requisito), textAlign: .center, style: estiloTituloTela.copyWith(fontSize: 20)),
+            const SizedBox(height: 16),
+            _Recebido(recompensa: somarRecompensas(novos.map((p) => p.recompensa))),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: .circular(3),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 1 : tutorial.recebidos / total,
+                minHeight: 6,
+                color: Cores.verde,
+                backgroundColor: Cores.borda,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('${tutorial.recebidos} de $total passos', textAlign: .end, style: estiloNota),
+            if (proximo != null) ...[
+              const SizedBox(height: 10),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Próximo: ',
+                      style: TextStyle(fontWeight: .w700),
+                    ),
+                    TextSpan(text: '${instrucaoPasso(proximo.requisito).$1}.'),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 14, color: Cores.texto),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Próximo passo')),
+            const SizedBox(height: 8),
+            const Text('A recompensa já entrou no seu império.', textAlign: .center, style: estiloNota),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tela de fim do tutorial (concluído ou pulado), com tudo o que o jogador recebeu.
+Future<void> mostrarTutorialConcluido(
+  BuildContext context, {
+  required RecompensaTutorial recompensa,
+  required bool pulado,
+}) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => Dialog.fullscreen(
+    backgroundColor: Cores.fundo,
+    child: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const .fromLTRB(24, 32, 24, 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                const _Selo(icone: Icons.emoji_events_outlined, grande: true),
+                const SizedBox(height: 16),
+                Text(pulado ? 'TUTORIAL PULADO' : 'TUTORIAL CONCLUÍDO', textAlign: .center, style: estiloTituloTela),
+                const SizedBox(height: 6),
+                const Text(
+                  'Seu império está pronto. Agora todas as ações estão liberadas.',
+                  textAlign: .center,
+                  style: TextStyle(fontSize: 15, color: Cores.textoMedio, height: 1.4),
+                ),
+                const SizedBox(height: 20),
+                _Recebido(recompensa: recompensa),
+                const SizedBox(height: 24),
+                FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Começar a jogar')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// "VOCÊ RECEBEU" e uma linha por item, com o número em verde.
+class _Recebido extends StatelessWidget {
+  const _Recebido({required this.recompensa});
+
+  final RecompensaTutorial recompensa;
+
+  @override
+  Widget build(BuildContext context) {
+    final linhas = linhasRecompensa(recompensa);
+    return Container(
+      padding: const .fromLTRB(14, 10, 14, 6),
+      decoration: BoxDecoration(
+        color: Cores.cartao,
+        border: Border.all(color: Cores.borda),
+        borderRadius: .circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Text('VOCÊ RECEBEU', style: estiloRotulo.copyWith(letterSpacing: 1)),
+          if (linhas.isEmpty)
+            const LinhaValor(rotulo: 'Nada desta vez', valor: '—', negrito: false)
+          else
+            for (final (rotulo, n) in linhas) LinhaValor(rotulo: rotulo, valor: '+${inteiro(n)}', cor: Cores.verde),
+        ],
+      ),
+    );
+  }
+}
+
+/// Círculo verde com o ícone, no alto das telas de conclusão.
+class _Selo extends StatelessWidget {
+  const _Selo({required this.icone, this.grande = false});
+
+  final IconData icone;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = grande ? 72.0 : 52.0;
+    return Center(
+      child: Container(
+        width: tamanho,
+        height: tamanho,
+        decoration: BoxDecoration(
+          color: Cores.feitoFundo,
+          shape: BoxShape.circle,
+          border: Border.all(color: grande ? Cores.ouroVelho : Cores.verde, width: 2),
+        ),
+        child: Icon(icone, size: tamanho * 0.5, color: grande ? Cores.ouroVelho : Cores.verde),
+      ),
+    );
+  }
+}

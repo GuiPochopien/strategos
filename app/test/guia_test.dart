@@ -1,30 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/guia.dart';
 import 'package:strategos/telas/painel_acao.dart';
+import 'package:strategos/telas/tutorial_cartao.dart';
 
 import 'apoio.dart';
-
-/// Tutorial com os passos da lista já cumpridos e recebidos; os outros por fazer.
-void Function(Map<String, dynamic>) tutorialCom(Set<String> feitos) => (estado) {
-  for (final p in (estado['tutorial']['passos'] as List).cast<Map<String, dynamic>>()) {
-    final feito = feitos.contains(p['passo']);
-    p['cumprido'] = feito;
-    p['recebido'] = feito;
-  }
-};
 
 void main() {
   test('guia: recompensa a receber vem antes; depois o próximo passo e a aba dele', () {
     final g = GuiaControlador();
-    final passos = Tutorial.fromJson(respostaDemo('estado')['tutorial'] as Map<String, dynamic>);
-    g.atualizar(passos);
+    final inicial = respostaDemo('estado');
+    inicial['tutorial']['obrigatorio'] = true;
+    g.atualizar(Tutorial.fromJson(inicial['tutorial'] as Map<String, dynamic>));
     expect(g.aReceber, isTrue);
     expect(g.abaGuiada, Aba.imperio);
     expect(g.requisito, isNull);
 
     final estado = respostaDemo('estado');
-    tutorialCom({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'})(estado);
+    guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'})(estado);
     g.atualizar(Tutorial.fromJson(estado['tutorial'] as Map<String, dynamic>));
     expect(g.aReceber, isFalse);
     expect(g.guiaAcao(TipoAcao.treinar), isTrue);
@@ -51,69 +45,100 @@ void main() {
     expect([t.permite('governar'), t.permite('pular_tutorial'), t.permite('tutorial')], [false, true, true]);
   });
 
-  testWidgets('tutorial obrigatório: fora do passo, avisa e não abre a folha', (tester) async {
+  testWidgets('tela escurecida: só o botão do passo responde; pílula com o passo e Pular', (tester) async {
+    final api = await abrirLogado(
+      tester,
+      ajustarEstado: guiado({}),
+    );
+    final t = EstadoImperio.fromJson(api.estadoJson()).tutorial;
+    expect(find.text('TUTORIAL · PASSO 1 DE ${t.passos.length}'), findsWidgets); // pílula e cartão
+    expect(find.text('Construa uma mina'), findsOneWidget); // título do balão
+    expect(find.text(textoRecompensa(t.atual!.recompensa)), findsWidgets); // a recompensa no balão
+    // fora do alvo, o toque não chega: a folha de Explorar não abre
+    await tester.tap(find.text('Explorar'), warnIfMissed: false);
+    await esperar(tester);
+    expect(api.previas, isEmpty);
+    expect(find.byKey(const Key('quantidade')), findsNothing);
+
+    await tester.tap(find.text('Construir'));
+    await esperar(tester);
+    await tester.pump(const Duration(seconds: 1));
+    // a folha abre com a mina escolhida e o custo já calculado; o balão fica no alto, longe do custo
+    expect(api.previas.last, {'acao': 'construir', 'tipo': 'mina', 'n': 1});
+    expect(find.textContaining('Toque no botão para confirmar'), findsOneWidget);
+    expect(find.text('Construir 1 mina'), findsOneWidget);
+  });
+
+  testWidgets('recompensa automática: o estado novo mostra "Passo concluído" e o próximo', (tester) async {
+    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await tester.tap(find.text('Construir'));
+    await esperar(tester);
+    await tester.pump(const Duration(seconds: 1));
+    api.ajustarEstado = guiado({'construir_mina'}); // o servidor entregou a recompensa com a ação
+    await tester.tap(find.text('Construir 1 mina'));
+    await esperar(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.acoes.last, {'acao': 'construir', 'tipo': 'mina', 'n': 1});
+    final t = EstadoImperio.fromJson(api.estadoJson()).tutorial;
+    expect(find.text('PASSO 1 DE ${t.passos.length} CONCLUÍDO'), findsOneWidget);
+    expect(find.text('Mina construída'), findsOneWidget);
+    expect(find.text('VOCÊ RECEBEU'), findsOneWidget);
+    expect(find.textContaining('Próximo: '), findsOneWidget);
+    await tester.tap(find.text('Próximo passo'));
+    await tester.pumpAndSettle();
+    expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsWidgets);
+  });
+
+  testWidgets('pular pela pílula: confirmação e a tela "Tutorial pulado"', (tester) async {
+    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await tester.tap(find.text('Pular o tutorial').last); // o da pílula (o do cartão fica na sombra)
+    await tester.pumpAndSettle();
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
+    api.ajustarEstado = tutorialCom(null);
+    await tester.tap(find.widgetWithText(FilledButton, 'Pular o tutorial'));
+    await tester.pumpAndSettle();
+    expect(api.pedidosTutorial.last, {'rota': 'acao', 'acao': 'pular_tutorial'});
+    expect(find.text('TUTORIAL PULADO'), findsOneWidget);
+    expect(find.text('VOCÊ RECEBEU'), findsOneWidget);
+    await tester.tap(find.text('Começar a jogar'));
+    await tester.pumpAndSettle();
+    expect(find.text('TUTORIAL PULADO'), findsNothing);
+    expect(find.textContaining('TUTORIAL · PASSO'), findsNothing);
+  });
+
+  testWidgets('passo cumprido sem recompensa (sem província livre): o guia aponta Receber', (tester) async {
     final api = await abrirLogado(
       tester,
       ajustarEstado: (e) {
-        tutorialCom({})(e);
-        e['tutorial']['obrigatorio'] = true;
+        guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'})(e);
+        (e['tutorial']['passos'] as List)[4]['cumprido'] = true;
       },
     );
-    await tester.tap(find.bySemanticsLabel('Ocultar o guia'));
+    expect(find.text('Recompensa do passo'), findsOneWidget);
+    await tester.tap(find.textContaining('Receber +'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Explorar'));
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'tutorial', 'passo': 'treinar_tropas'});
+    await tester.tap(find.text('Receber a recompensa'));
     await tester.pumpAndSettle();
-    expect(find.text('Primeiro o passo do tutorial (siga o guia), ou pule o tutorial.'), findsOneWidget);
-    expect(find.text('Ver custo'), findsNothing);
-    expect(api.previas, isEmpty);
-    expect(find.text('Toque em Construir.'), findsOneWidget); // o guia volta a aparecer
-    await tester.tap(find.text('Construir'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ver custo'), findsOneWidget); // a ação do passo abre normalmente
-  });
-
-  testWidgets('guia: aponta Receber; o × oculta e "Mostrar o guia" traz de volta', (tester) async {
-    await abrirLogado(tester);
-    const balao = 'Passo cumprido! Toque para receber a recompensa.';
-    expect(find.text(balao), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Ocultar o guia'));
-    await tester.pumpAndSettle();
-    expect(find.text(balao), findsNothing);
-    await tester.tap(find.text('Mostrar o guia'));
-    await tester.pumpAndSettle();
-    expect(find.text(balao), findsOneWidget);
-  });
-
-  testWidgets('guia: construir uma mina passo a passo, com a mina já escolhida', (tester) async {
-    final api = await abrirLogado(tester, ajustarEstado: tutorialCom({}));
-    expect(find.text('Toque em Construir.'), findsOneWidget);
-    await tester.tap(find.text('Construir'));
-    await tester.pumpAndSettle();
-    expect(find.text('Toque em Construir.'), findsNothing); // a folha esconde o destaque da tela de baixo
-    expect(find.textContaining('Toque em Ver custo'), findsOneWidget);
-    await tester.tap(find.text('Ver custo'));
-    await tester.pumpAndSettle();
-    expect(api.previas.last, {'acao': 'construir', 'tipo': 'mina', 'n': 1});
-    expect(find.text('Tudo certo? Toque em Confirmar.'), findsOneWidget);
+    expect(api.pedidosTutorial.last['rota'], 'acao');
   });
 
   testWidgets('guia: governar em lote já abre com a quantidade do passo', (tester) async {
     final api = await abrirLogado(
       tester,
-      ajustarEstado: tutorialCom({'construir_mina', 'construir_fazenda_e_mercado', 'explorar'}),
+      ajustarEstado: guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar'}),
     );
     expect(find.textContaining('Toque em Governar'), findsOneWidget);
     await tester.tap(find.text('Governar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ver custo'));
-    await tester.pumpAndSettle();
+    await esperar(tester);
     expect(api.previas.last, {'acao': 'governar', 'n': 5});
+    expect(find.text('Governar 5 turnos'), findsOneWidget);
   });
 
-  testWidgets('guia: o passo de treinar leva à aba Exército e ao + da primeira tropa', (tester) async {
+  testWidgets('guia: o passo de treinar leva à aba Exército e ao + de uma tropa que o império não tem', (tester) async {
     await abrirLogado(
       tester,
-      ajustarEstado: tutorialCom({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'}),
+      ajustarEstado: guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'}),
     );
     expect(find.text('Toque em Exército.'), findsOneWidget);
     await tester.tap(find.text('Exército').last);

@@ -23,7 +23,9 @@ class ExercitoPainel extends StatelessWidget {
   });
 
   final EstadoImperio estado;
-  final String ultimaAcao;
+
+  /// Mensagem "Feito" da última ação, se houver.
+  final String? ultimaAcao;
   final void Function(TipoAcao tipo, {String? opcao}) abrirAcao;
   final VoidCallback comprarEstratagema;
   final void Function(String tipo) usarEstratagema;
@@ -38,7 +40,7 @@ class ExercitoPainel extends StatelessWidget {
     return ListView(
       padding: const .fromLTRB(20, 16, 20, 24),
       children: [
-        Text('Exército', style: estiloTitulo.copyWith(fontSize: 20)),
+        const Text('EXÉRCITO', style: estiloTituloTela),
         Text(
           '${inteiro(m.soldados)} soldados · limite ${inteiro(m.limiteExercito)} (fração da população) · '
           '${inteiro(espioes)} espiões',
@@ -49,7 +51,7 @@ class ExercitoPainel extends StatelessWidget {
         const SizedBox(height: 8),
         for (final tipo in m.tiposTropa) ...[
           _LinhaTropa(
-            guiado: guiaTreinar && tipo == m.tiposTropa.first,
+            guiado: guiaTreinar && tipo == _tipoDoTutorial(e),
             tipo: tipo,
             quantidade: e.tropas[tipo] ?? 0,
             // espiões ficam fora da conta do exército
@@ -60,7 +62,7 @@ class ExercitoPainel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         Text(
-          'Cada ${inteiro(m.treinoPorLote)} unidades gastam ${m.turnosPorLote} turno(s) de treino.',
+          'Cada ${inteiro(m.treinoPorLote)} unidades gastam ${m.turnosPorLote} ${m.turnosPorLote == 1 ? 'turno' : 'turnos'} de treino.',
           style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
         ),
         const SizedBox(height: 16),
@@ -72,13 +74,13 @@ class ExercitoPainel extends StatelessWidget {
               ? '${variacao(m.moralExercicio, casas: 0)} moral · '
                     '${inteiro((m.custoExercicio['ouro'] ?? 0).ceil())} ouro · '
                     '${inteiro(m.custoExercicio['turnos'] ?? 0)} turno · '
-                    '${m.exerciciosRestantesHoje} restante(s) hoje'
+                    '${m.exerciciosRestantesHoje} ${m.exerciciosRestantesHoje == 1 ? 'restante' : 'restantes'} hoje'
               : 'já feito hoje · volte amanhã',
           destaque: m.exerciciosRestantesHoje > 0,
           aoTocar: m.exerciciosRestantesHoje > 0 ? () => abrirAcao(.exercicio) : null,
         ),
         const SizedBox(height: 8),
-        Text(ultimaAcao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+        UltimaAcao(ultimaAcao),
         const SizedBox(height: 16),
         const Text('Formação de defesa', style: estiloTitulo),
         const SizedBox(height: 8),
@@ -195,4 +197,14 @@ class _LinhaTropa extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tropa que o guia do tutorial sugere treinar: a primeira que o império ainda não tem (sem contar os
+/// espiões), porque um passo seguinte pede dois tipos de tropa no mesmo ataque.
+String? _tipoDoTutorial(EstadoImperio e) {
+  final soldados = [
+    for (final t in e.militar.tiposTropa)
+      if (t != 'espioes') t,
+  ];
+  return soldados.where((t) => (e.tropas[t] ?? 0) == 0).firstOrNull ?? soldados.firstOrNull;
 }

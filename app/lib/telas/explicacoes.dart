@@ -9,7 +9,7 @@ import 'componentes.dart';
 import 'guia.dart';
 
 /// Quadros da aba Império que abrem uma explicação ao toque.
-enum Quadro { ouro, comida, pedra, ferro, populacao, moral, prestigio, riqueza, terreno, turnos }
+enum Quadro { ouro, comida, pedra, ferro, populacao, moral, prestigio, riqueza, turnos }
 
 /// O que um quadro é, como se ganha e como se perde: textos curtos (os detalhes ficam para o manual).
 /// Os números que aparecem vêm do servidor (config do round); nenhum número de regra fica no app.
@@ -34,7 +34,7 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     titulo: 'Pedra',
     valor: inteiro(e.recursos['pedra'] ?? 0),
     oQueE: 'Material de obra.',
-    ganha: ['Minas (rendem mais em alguns terrenos)', 'Províncias livres', 'Saques'],
+    ganha: ['Minas (rendem mais no dia de colina)', 'Províncias livres', 'Saques'],
     perde: [
       'Construir (cada obra sai mais cara)',
       'Reforçar a muralha',
@@ -82,16 +82,6 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     ganha: ['Mais construções e províncias'],
     perde: ['Perder províncias e construções'],
   ),
-  Quadro.terreno => (
-    titulo: 'Terreno',
-    valor: rotulo(e.terreno),
-    oQueE: 'Sorteado quando o império foi fundado; não muda.',
-    ganha: [
-      'Terrenos altos (colina, montanha) defendem melhor e têm minas mais produtivas',
-      'Floresta também ajuda a defesa',
-    ],
-    perde: ['Na planície, a cavalaria inimiga ataca mais forte'],
-  ),
   Quadro.turnos => (
     titulo: 'Turnos',
     valor: '${e.turnos}/${e.turnosMaximo}',
@@ -128,7 +118,7 @@ Future<void> mostrarExplicacao(
           children: [
             Row(
               children: [
-                Expanded(child: Text(x.titulo, style: estiloTitulo.copyWith(fontSize: 20))),
+                Expanded(child: Text(x.titulo.toUpperCase(), style: estiloTituloTela)),
                 Text(x.valor, style: estiloNumero.copyWith(fontSize: 22)),
               ],
             ),
@@ -326,7 +316,7 @@ class _FolhaImpostoState extends State<FolhaImposto> {
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            Text('Imposto', style: estiloTitulo.copyWith(fontSize: 20)),
+            const Text('IMPOSTO', style: estiloTituloTela),
             const SizedBox(height: 4),
             const Text(
               'Imposto alto rende mais ouro, mas tira moral e freia a população. Imposto baixo faz o contrário.',
@@ -366,10 +356,7 @@ class _FolhaImpostoState extends State<FolhaImposto> {
                 ),
               ],
             ),
-            if (_erro case final e?) ...[
-              const SizedBox(height: 8),
-              Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
+            if (_erro case final e?) ...[const SizedBox(height: 8), Mensagem(.falta, e)],
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _ocupado || _pontos == _emPontos(i.taxa) ? null : _confirmar,

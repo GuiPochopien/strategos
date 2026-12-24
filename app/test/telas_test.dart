@@ -5,7 +5,7 @@ import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
-import 'package:strategos/telas/clima_faixa.dart';
+import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/estratagemas_secao.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
@@ -39,19 +39,23 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Seu nome no jogo'), 'Ana');
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Império do Leste');
-    await tester.tap(find.text('Fundar império'));
     await tester.pump();
-    expect(find.text('Escolha uma civilização'), findsOneWidget);
+    expect(find.text('Até 24 letras. Os outros jogadores veem este nome.'), findsOneWidget);
+    await tester.tap(find.text('Fundar Império do Leste'));
+    await tester.pump();
+    expect(find.text('Falta escolher a civilização.'), findsOneWidget);
     expect(api.entradas, isEmpty);
-
-    // etiquetas de bônus, penalidade e formação montadas com os números do config
-    expect(find.text('+12% ouro dos mercados'), findsOneWidget);
-    expect(find.text('tropas 10% mais caras'), findsOneWidget);
-    expect(find.text('Mercenários'), findsOneWidget);
+    expect(find.text('VANTAGENS'), findsNothing); // os detalhes só aparecem na escolhida
 
     await tester.tap(find.text('CARTAGO'));
     await tester.pump();
-    await tester.tap(find.text('Fundar império · CARTAGO'));
+    // vantagens, desvantagens e formação montadas com os números do config
+    expect(find.text('Ouro dos mercados +12%'), findsOneWidget);
+    expect(find.text('Custo das tropas +10%'), findsOneWidget);
+    expect(find.text('FORMAÇÃO EXCLUSIVA'), findsOneWidget);
+    expect(find.text('Mercenários'), findsOneWidget);
+    expect(find.textContaining('Muralha até nível'), findsOneWidget);
+    await tester.tap(find.text('Fundar Império do Leste'));
     await esperar(tester);
     expect(api.entradas, [
       {'nomeExibicao': 'Ana', 'nomeImperio': 'Império do Leste', 'civilizacao': 'cartago'},
@@ -88,12 +92,13 @@ void main() {
     expect(find.text('Mudar imposto para 25%'), findsOneWidget);
   });
 
-  testWidgets('clima do dia: faixa no Império só com o de hoje; o toque mostra todos', (tester) async {
+  testWidgets('terreno do dia: quadro no Império só com o de hoje; o toque mostra todos', (tester) async {
     await abrirLogado(tester);
     final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
-    expect(find.text('Clima do dia: ${nomeClima(clima.hoje)}', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Amanhã'), findsNothing);
-    await tester.tap(find.textContaining('Clima do dia:', findRichText: true));
+    final quadro = find.byType(CartaoTerrenoDoDia);
+    expect(find.descendant(of: quadro, matching: find.text(nomeClima(clima.hoje))), findsOneWidget);
+    expect(find.descendant(of: quadro, matching: find.textContaining('Amanhã é surpresa')), findsOneWidget);
+    await tester.tap(quadro);
     await tester.pumpAndSettle();
     for (final nome in clima.efeitos.keys) {
       expect(find.text(nomeClima(nome)), findsWidgets);
@@ -139,28 +144,19 @@ void main() {
     }
   });
 
-  testWidgets('tutorial: receber a recompensa de um passo cumprido e pular', (tester) async {
-    final api = await abrirLogado(tester);
+  testWidgets('cartão do tutorial: o passo atual, a recompensa e o progresso', (tester) async {
+    await abrirLogado(
+      tester,
+      ajustarEstado: (e) {
+        tutorialCom({'construir_mina'})(e);
+        e['tutorial']['obrigatorio'] = true;
+      },
+    );
     final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
-    expect(find.text('${t.recebidos} de ${t.passos.length}'), findsOneWidget);
-    final treinar = t.atual!;
-    expect([treinar.passo, t.aReceber], ['treinar_tropas', isTrue]);
-    // um passo de cada vez: os outros cumpridos não aparecem
-    final formacao = t.passos.firstWhere((p) => p.passo == 'salvar_formacao');
-    expect(find.text('Receber ${textoRecompensa(formacao.recompensa)}'), findsNothing);
-    await tester.tap(find.text('Receber ${textoRecompensa(treinar.recompensa)}'));
-    await tester.pumpAndSettle();
-    expect(find.text('Você recebe'), findsOneWidget);
-    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'tutorial', 'passo': 'treinar_tropas'});
-    await tester.tap(find.text('Confirmar'));
-    await tester.pumpAndSettle();
-    expect(api.pedidosTutorial.last['rota'], 'acao');
-    expect(find.text('Tutorial: ${textoRecompensa(treinar.recompensa)}.'), findsOneWidget);
-
-    await tester.tap(find.text('Pular e receber tudo'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pular o tutorial'), findsOneWidget);
-    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
+    expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsWidgets); // cartão e pílula
+    expect(find.text('1 de ${t.passos.length} feitos'), findsOneWidget);
+    final segundo = t.passos[1];
+    expect(find.text(textoRecompensa(segundo.recompensa)), findsWidgets);
   });
 
   testWidgets('ausência: ao abrir, o resumo do que aconteceu e o atalho para os relatórios', (tester) async {
@@ -168,7 +164,7 @@ void main() {
     await tester.pumpAndSettle();
     final a = Ausencia.fromJson(respostaDemo('ausencia'));
     expect(a.temNovidade, isTrue);
-    expect(find.text('Enquanto você esteve fora'), findsOneWidget);
+    expect(find.text('ENQUANTO VOCÊ ESTEVE FORA'), findsOneWidget);
     for (final (texto, _) in linhasAusencia(a)) {
       expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(texto)), findsWidgets);
     }
@@ -182,35 +178,29 @@ void main() {
   testWidgets('ausência sem novidade não abre nada', (tester) async {
     await abrirLogado(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Enquanto você esteve fora'), findsNothing);
+    expect(find.text('ENQUANTO VOCÊ ESTEVE FORA'), findsNothing);
   });
 
-  testWidgets('ação em lote: prévia, confirmação e recarga', (tester) async {
+  testWidgets('ação em lote: custo automático, confirmação e recarga', (tester) async {
     final api = await abrirLogado(tester);
     final leituras = api.leiturasEstado;
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
 
     await tester.tap(find.text('Construir'));
     await esperar(tester);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Mercado'));
-    await tester.pump();
-    await tester.enterText(find.byKey(const Key('quantidade')), '5');
-    await tester.tap(find.text('Ver custo'));
+    expect(api.previas.last['acao'], 'construir'); // a folha já abre com o custo
+    await tester.tap(find.bySemanticsLabel('Mercado'));
     await esperar(tester);
-    expect(api.previas, [
-      {'acao': 'construir', 'tipo': 'mercado', 'n': 5},
-    ]);
-    // o custo vem do servidor (cresce com as construções do império do demo)
-    expect(find.textContaining(RegExp(r'^ouro \d+, pedra \d+$')), findsOneWidget);
-
-    // mudar a quantidade invalida a prévia
-    await tester.enterText(find.byKey(const Key('quantidade')), '6');
-    await tester.pump();
-    expect(find.text('Confirmar'), findsNothing);
-
     await tester.enterText(find.byKey(const Key('quantidade')), '5');
-    await tester.tap(find.text('Ver custo'));
     await esperar(tester);
-    await tester.tap(find.text('Confirmar'));
+    expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
+    // tabela de custo: Custa / Você tem / Fica, com o que o império tem agora
+    expect(find.text('Você tem'), findsOneWidget);
+    expect(find.text(inteiro(e.recursos['ouro']!)), findsWidgets);
+
+    await tester.tap(find.text('5').last); // atalho
+    await esperar(tester);
+    await tester.tap(find.text('Construir 5 mercados'));
     await esperar(tester);
     await tester.pump(const Duration(seconds: 1)); // animação de fechar a folha
     expect(api.acoes, [
@@ -218,10 +208,10 @@ void main() {
     ]);
     expect(api.leiturasEstado, greaterThan(leituras));
     expect(find.byKey(const Key('quantidade')), findsNothing); // a folha fechou
-    expect(find.textContaining('Construiu 5 mercado · 5 turnos'), findsOneWidget);
+    expect(find.text('Feito: 5 mercados construídos (5 turnos).'), findsOneWidget);
   });
 
-  testWidgets('lote recusado oferece o máximo possível', (tester) async {
+  testWidgets('lote recusado oferece o máximo possível; Máx. pergunta ao servidor', (tester) async {
     final api = await abrirLogado(tester);
     api.respostaPrevia = (p) => p.n > 3
         ? const AcaoRecusada(motivo: 'ouro_insuficiente', mensagem: 'falta ouro', maximoPossivel: 3)
@@ -230,16 +220,20 @@ void main() {
     await tester.tap(find.text('Explorar'));
     await esperar(tester);
     await tester.enterText(find.byKey(const Key('quantidade')), '10');
-    await tester.tap(find.text('Ver custo'));
     await esperar(tester);
-    expect(find.text('Não dá: falta ouro'), findsOneWidget);
+    expect(find.text('Não dá: falta ouro.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Explorar 10 províncias')).onPressed, isNull);
 
     await tester.tap(find.text('Usar o máximo: 3'));
-    await tester.pump();
-    await tester.tap(find.text('Ver custo'));
     await esperar(tester);
     expect(api.previas.last, {'acao': 'explorar', 'n': 3});
-    expect(find.text('Confirmar'), findsOneWidget);
+    expect(find.text('Explorar 3 províncias'), findsOneWidget);
+
+    await tester.tap(find.text('1'));
+    await esperar(tester);
+    await tester.tap(find.text('Máx.'));
+    await esperar(tester);
+    expect(api.previas.last, {'acao': 'explorar', 'n': 3}); // o servidor disse que cabem 3
   });
 
   testWidgets('aba Império mostra muralha e o desgaste da próxima virada', (tester) async {
@@ -268,23 +262,20 @@ void main() {
 
     await tester.tap(find.byTooltip('Treinar infantaria'));
     await esperar(tester);
-    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Infantaria')).selected, isTrue);
+    expect(api.previas.last, {'acao': 'treinar', 'tipo': 'infantaria', 'n': 1}); // já escolhida
     expect(find.textContaining('Cada unidade: 33 ouro, 5 ferro'), findsWidgets); // Cartago: 30 × 1,1
     await tester.enterText(find.byKey(const Key('quantidade')), '10');
-    await tester.tap(find.text('Ver custo'));
     await esperar(tester);
     expect(api.previas.last, {'acao': 'treinar', 'tipo': 'infantaria', 'n': 10});
-    await tester.tap(find.text('Confirmar'));
+    await tester.tap(find.text('Treinar 10 infantaria'));
     await esperar(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(api.acoes.last, {'acao': 'treinar', 'tipo': 'infantaria', 'n': 10});
-    expect(find.textContaining('Treinou 10 infantaria'), findsOneWidget);
+    expect(find.textContaining('Feito: treino de 10 infantaria concluído'), findsOneWidget);
 
     await tester.tap(find.text('Fazer exercício'));
     await esperar(tester);
-    expect(find.text('Exercício militar'), findsWidgets);
-    await tester.tap(find.text('Ver custo'));
-    await esperar(tester);
+    expect(find.text('EXERCÍCIO MILITAR'), findsOneWidget);
     expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
   });
 
@@ -304,7 +295,7 @@ void main() {
     await esperar(tester);
     expect(api.pedidosEstratagema.last, {'rota': 'previa', 'acao': 'estratagema', 'tipo': 'fortificar'});
     expect(find.text('Dura até'), findsOneWidget);
-    await tester.tap(find.text('Confirmar'));
+    await tester.tap(find.text('Usar Fortificar'));
     await esperar(tester);
     expect(api.pedidosEstratagema.last, {'rota': 'acao', 'acao': 'estratagema', 'tipo': 'fortificar'});
   });

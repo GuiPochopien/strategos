@@ -4,7 +4,7 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
-import 'clima_faixa.dart';
+import 'terreno_do_dia.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
 import 'explicacoes.dart';
@@ -32,7 +32,8 @@ class ImperioPainel extends StatelessWidget {
   final EstadoImperio estado;
 
   /// Resultado da última ação, na linha abaixo dos botões (como no protótipo).
-  final String ultimaAcao;
+  /// Mensagem "Feito" da última ação, se houver.
+  final String? ultimaAcao;
   final void Function(TipoAcao tipo) abrirAcao;
   final VoidCallback recarregar;
   final ValueChanged<Aba> abrirAba;
@@ -62,7 +63,6 @@ class ImperioPainel extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (e.clima case final clima?) ...[FaixaClima(clima: clima), const SizedBox(height: 12)],
           const _TituloGrade(
             titulo: 'Recursos',
             ajuda: 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
@@ -93,9 +93,13 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const _TituloGrade(titulo: 'Situação', ajuda: 'Sua fama, o tamanho da economia e onde fica o império.'),
+          const _TituloGrade(titulo: 'Situação', ajuda: 'O terreno de hoje, sua fama e o tamanho da economia.'),
+          if (e.clima case final clima?) ...[
+            CartaoTerrenoDoDia(clima: clima, inicioRound: e.roundInicio),
+            const SizedBox(height: 8),
+          ],
           Grade(
-            colunas: 3,
+            colunas: 2,
             filhos: [
               Indicador(
                 rotulo: 'Prestígio',
@@ -106,12 +110,6 @@ class ImperioPainel extends StatelessWidget {
                 rotulo: 'Riqueza/turno',
                 valor: inteiro(e.riquezaPorTurno),
                 aoTocar: () => _explicar(context, Quadro.riqueza),
-              ),
-              Indicador(
-                rotulo: 'Terreno',
-                valor: rotulo(e.terreno),
-                texto: true,
-                aoTocar: () => _explicar(context, Quadro.terreno),
               ),
             ],
           ),
@@ -205,7 +203,7 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(ultimaAcao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+          UltimaAcao(ultimaAcao),
           const SizedBox(height: 16),
           const Text('Construções', style: estiloTitulo),
           const SizedBox(height: 8),
@@ -220,7 +218,7 @@ class ImperioPainel extends StatelessWidget {
           Text(
             'Próxima construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).ceil())} ouro, '
             '${inteiro((e.custoConstruir['pedra'] ?? 0).ceil())} pedra, '
-            '${inteiro(e.custoConstruir['turnos'] ?? 0)} turno(s).',
+            '${inteiro(e.custoConstruir['turnos'] ?? 0)} ${(e.custoConstruir['turnos'] ?? 0) == 1 ? 'turno' : 'turnos'}.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
           const SizedBox(height: 16),

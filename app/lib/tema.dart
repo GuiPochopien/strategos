@@ -20,6 +20,12 @@ abstract final class Cores {
   static const avisoFundo = Color(0xFFFBF5E6);
   static const verde = Color(0xFF2F6B3F);
 
+  /// Mensagens do guia de estilo: "Feito" (fundo verde claro), "Atenção" (texto ouro escuro) e "Falta" (vermelho).
+  static const feitoFundo = Color(0xFFE7F0E8);
+  static const atencao = Color(0xFF7A5A12);
+  static const falta = Color(0xFFB3261E);
+  static const faltaFundo = Color(0xFFF9E4E1);
+
   /// Fundo da opção escolhida (formações no protótipo).
   static const selecionado = Color(0xFFF6E7E2);
 
@@ -57,6 +63,15 @@ const _tabular = [FontFeature.tabularFigures()];
 
 /// Estilo de título das seções (Cinzel), como "Ações" e "Notícias" no protótipo.
 const estiloTitulo = TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 14, color: Cores.texto);
+
+/// Título de seção do guia de estilo: Cinzel carmim, um pouco maior que o dos cartões.
+const estiloSecao = TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 16, color: Cores.carmim);
+
+/// Título da tela (Cinzel maiúsculo), um por tela.
+const estiloTituloTela = TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 22, color: Cores.texto);
+
+/// Nota de apoio, em cinza, embaixo do que explica.
+const estiloNota = TextStyle(fontSize: 13, color: Cores.textoSuave, height: 1.35);
 
 /// Rótulo pequeno acima dos números (ex.: "Ouro").
 const estiloRotulo = TextStyle(fontSize: 11, color: Cores.textoSuave);

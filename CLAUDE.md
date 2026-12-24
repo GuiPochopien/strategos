@@ -225,10 +225,15 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   espionagens), uma vez só; {acao: "pular_tutorial"} entrega tudo o que falta (linhas com `pulado`); /estado traz
   `tutorial` (passos, cumprido, recebido, estratagemas). Estratagemas ganhos ficam em `imperios.estratagemas`.
   App: cartão no topo do Império (a receber, próximo passo, pular), com prévia antes de confirmar.
-  Guia (telas/guia.dart): contorno dourado e balão com seta no botão do próximo passo, tela a tela (aba, botão,
-  "Ver custo", "Confirmar"; na folha a construção e a quantidade do passo já vêm escolhidas); recompensa a receber
-  vem antes do próximo passo; o × oculta o guia e "Mostrar o guia" no cartão traz de volta. `GuiaEscopo` fica no
-  `builder` do MaterialApp para alcançar folhas e páginas; o destaque só aparece na tela de cima.
+  Guia (telas/guia.dart, só com o tutorial obrigatório): a tela escurece e só o botão do próximo passo responde
+  (contorno dourado; `_Bloqueio` recusa os toques fora dele), com um balão (título do passo, o que fazer e a
+  recompensa) e a pílula "TUTORIAL · PASSO N DE 9" com "Pular o tutorial" no alto. Nas folhas o balão fica no alto
+  (`balaoNoTopo`) para não cobrir o custo; a construção e a quantidade do passo já vêm escolhidas; no passo de treinar,
+  o guia aponta uma tropa que o império ainda não tem (o passo da composição pede dois tipos). Quando o estado novo
+  traz passos recebidos (a recompensa vem sozinha com a ação), o app mostra o cartão "Passo concluído" (o que recebeu,
+  progresso, próximo passo) e, no fim, a tela "Tutorial concluído" ou "Tutorial pulado" (tutorial_conclusao.dart).
+  `GuiaEscopo` fica no `builder` do MaterialApp para alcançar folhas e páginas; o destaque só aparece na tela de cima.
+  Sem o tutorial obrigatório (modo demonstração), fica só o cartão no Império.
   Ordem (decisão do dono): o tutorial segue a ordem do config; só o passo atual (o primeiro não recebido, regras
   `passoAtual`) pode ser recebido (recusa `fora_de_ordem`); uma ação feita antes ainda conta para o passo quando
   ele chegar. O app mostra um passo de cada vez.
@@ -285,6 +290,17 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   cada civilização e `padroes` (nível máximo da muralha, turnos do ataque); textos em `civilizacao_textos.dart`.
   Quadros da aba Império: um toque abre uma folha simples (o que é, ganha com, perde com; `telas/explicacoes.dart`);
   os detalhes ficam para um manual. O imposto se ajusta pela folha do ouro (prévia do servidor com o ouro por turno).
+  Padrão de texto e estilo (canvas "Padrão de texto, folhas e tutorial", slug 058decc7-5c9a-4c59-b64e-9f551e69b596,
+  aprovado pelo dono): títulos de tela em Cinzel maiúsculo (`estiloTituloTela`), seções em Cinzel carmim
+  (`TituloSecao`), linhas "rótulo … valor" com o número à direita (`LinhaValor`, ganho verde, perda vermelha),
+  mensagens que começam com Feito/Atenção/Falta (`Mensagem`), botões com verbo e número ("Construir 5 minas",
+  "Espionar Roma"; nunca "OK" ou "Confirmar"). Folha de ação (painel_acao.dart): opções numa grade de quadros
+  iguais com ícone (`GradeOpcoes`), quantidade com − e + e atalhos 1/5/10/Máx. (Máx. pergunta ao servidor quantas
+  cabem), custo pedido sozinho ao servidor a cada mudança (sem "Ver custo") numa tabela Custa / Você tem / Fica
+  (`TabelaCusto`). Criação do império: o cartão da civilização escolhida abre com Vantagens, Desvantagens, a formação
+  exclusiva numa linha e as etiquetas (muralha máxima, turnos do ataque); botão "Fundar <nome>". Império: quadro
+  "Terreno do dia" (terreno_do_dia.dart: efeito para todos, "Muda em X h. Amanhã é surpresa.", o toque mostra os
+  quatro).
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

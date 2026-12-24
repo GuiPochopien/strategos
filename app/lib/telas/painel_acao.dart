@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/jogo_api.dart';
@@ -25,11 +27,13 @@ enum TipoAcao {
 }
 
 /// Abre a ação em lote numa folha inferior. Devolve o resumo da ação confirmada
-/// (para a linha "última ação"), ou null se o jogador fechou sem confirmar.
+/// (para a mensagem "Feito"), ou null se o jogador fechou sem confirmar.
 Future<String?> mostrarPainelAcao(
   BuildContext context, {
   required JogoApi api,
   required TipoAcao tipo,
+  required Map<String, int> recursos,
+  required int turnos,
   List<String> opcoes = const [],
   String? opcaoInicial,
   int quantidadeInicial = 1,
@@ -39,12 +43,15 @@ Future<String?> mostrarPainelAcao(
     context: context,
     isScrollControlled: true,
     backgroundColor: Cores.fundo,
-    shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
+    shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
+    showDragHandle: true,
     builder: (_) => Padding(
       padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: PainelAcao(
         api: api,
         tipo: tipo,
+        recursos: recursos,
+        turnos: turnos,
         opcoes: opcoes,
         opcaoInicial: opcaoInicial,
         quantidadeInicial: quantidadeInicial,
@@ -54,13 +61,15 @@ Future<String?> mostrarPainelAcao(
   );
 }
 
-/// Ação em lote: quantidade (e tipo de construção ou de tropa), custo calculado pelo
-/// servidor (prévia) e só então confirmação. Ao confirmar, fecha devolvendo o resumo.
+/// Ação em lote: o tipo (construção ou tropa) numa grade, a quantidade e o custo, que o servidor
+/// calcula sozinho a cada mudança (prévia). Um toque no botão confirma; a folha fecha com o resumo.
 class PainelAcao extends StatefulWidget {
   const PainelAcao({
     super.key,
     required this.api,
     required this.tipo,
+    this.recursos = const {},
+    this.turnos = 0,
     this.opcoes = const [],
     this.opcaoInicial,
     this.quantidadeInicial = 1,
@@ -69,6 +78,10 @@ class PainelAcao extends StatefulWidget {
 
   final JogoApi api;
   final TipoAcao tipo;
+
+  /// O que o império tem agora (para a coluna "Você tem").
+  final Map<String, int> recursos;
+  final int turnos;
 
   /// Tipos de construção ou de tropa, para construir e treinar.
   final List<String> opcoes;
@@ -83,23 +96,45 @@ class PainelAcao extends StatefulWidget {
 }
 
 class _PainelAcaoState extends State<PainelAcao> {
+  /// Espera depois da última mudança antes de pedir a prévia ao servidor.
+  static const _espera = Duration(milliseconds: 300);
+
+  /// Quantidade pedida pelo atalho "Máx.": o servidor recusa e diz quantas cabem.
+  static const _pedidoMaximo = 100000;
+
   late String? _opcao = widget.opcaoInicial ?? widget.opcoes.firstOrNull;
   late final _quantidade = TextEditingController(text: '${widget.quantidadeInicial}');
 
-  /// Prévia do pedido atual; some quando o pedido muda.
+  /// Prévia do pedido atual (null enquanto calcula ou se a quantidade é inválida).
   (PedidoAcao, ResultadoAcao)? _previa;
-  bool _ocupado = false;
+  bool _calculando = false;
+  bool _confirmando = false;
   String? _erro;
+  Timer? _timer;
+
+  /// Conta os pedidos de prévia: só vale a resposta do último.
+  int _geracao = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _calcular();
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _quantidade.dispose();
     super.dispose();
   }
 
-  PedidoAcao? get _pedido {
+  int? get _n {
     final n = int.tryParse(_quantidade.text);
-    if (n == null || n < 1) return null;
+    return n == null || n < 1 ? null : n;
+  }
+
+  PedidoAcao? _pedidoCom(int? n) {
+    if (n == null) return null;
     return switch (widget.tipo) {
       .governar => Governar(n),
       .construir => Construir(_opcao!, n),
@@ -110,139 +145,149 @@ class _PainelAcaoState extends State<PainelAcao> {
     };
   }
 
-  void _mudou(VoidCallback f) => setState(() {
-    f();
-    _previa = null;
-    _erro = null;
-  });
-
-  Future<void> _executar(Future<void> Function() f) async {
+  /// Algo mudou: a prévia antiga some e uma nova é pedida depois de [_espera].
+  void _mudou(VoidCallback f) {
     setState(() {
-      _ocupado = true;
+      f();
+      _previa = null;
       _erro = null;
     });
+    _timer?.cancel();
+    _timer = Timer(_espera, _calcular);
+  }
+
+  void _definirQuantidade(int n) => _mudou(() => _quantidade.text = '$n');
+
+  Future<void> _calcular() async {
+    final pedido = _pedidoCom(_n);
+    if (pedido == null) return;
+    final geracao = ++_geracao;
+    setState(() => _calculando = true);
     try {
-      await f();
+      final r = await widget.api.previa(pedido);
+      if (!mounted || geracao != _geracao) return;
+      setState(() => _previa = (pedido, r));
     } on ErroJogo catch (e) {
-      _erro = e.mensagem;
+      if (mounted && geracao == _geracao) setState(() => _erro = e.mensagem);
     } finally {
-      if (mounted) setState(() => _ocupado = false);
+      if (mounted && geracao == _geracao) setState(() => _calculando = false);
     }
   }
 
-  Future<void> _verCusto() => _executar(() async {
-    final pedido = _pedido!;
-    final r = await widget.api.previa(pedido);
-    _previa = (pedido, r);
-  });
-
-  Future<void> _confirmar(PedidoAcao pedido) => _executar(() async {
-    final r = await widget.api.acao(pedido);
-    _previa = null;
-    if (!mounted) return;
-    switch (r) {
-      case AcaoAceita():
-        Navigator.of(context).pop(_resumo(pedido, r));
-      case AcaoRecusada(:final mensagem):
-        _erro = mensagem;
+  /// "Máx.": pergunta ao servidor quantas cabem e usa esse número.
+  Future<void> _usarMaximo() async {
+    final pedido = _pedidoCom(_pedidoMaximo)!;
+    final geracao = ++_geracao;
+    setState(() => _calculando = true);
+    try {
+      final r = await widget.api.previa(pedido);
+      if (!mounted || geracao != _geracao) return;
+      switch (r) {
+        case AcaoRecusada(:final maximoPossivel) when maximoPossivel > 0:
+          _definirQuantidade(maximoPossivel);
+        case AcaoRecusada():
+          // nem um cabe: a recusa (com o motivo) aparece no lugar do custo
+          setState(() => _previa = (pedido, r));
+        case AcaoAceita():
+          _quantidade.text = '$_pedidoMaximo';
+          setState(() => _previa = (pedido, r));
+      }
+    } on ErroJogo catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted && geracao == _geracao) setState(() => _calculando = false);
     }
-  });
+  }
 
-  /// O que o passo do tutorial pede, em uma linha, no topo da folha.
-  String _dicaGuia() => switch (GuiaControlador.of(context)?.requisito) {
-    RequisitoConstruir(:final construcoes) when construcoes.length > 1 =>
-      'Tutorial: construa ${construcoes.map(rotulo).join(' e ')}, um de cada vez.',
-    RequisitoConstruir(:final construcoes) => 'Tutorial: construa ${construcoes.map(rotulo).join(' e ')}.',
-    RequisitoGovernarLote(:final n) => 'Tutorial: governe $n turnos de uma vez.',
-    RequisitoSimples(tipo: 'explorar') => 'Tutorial: explore uma província.',
-    RequisitoSimples(tipo: 'treinar') => 'Tutorial: treine algumas tropas.',
-    _ => 'Tutorial',
-  };
-
-  /// "Construiu 5 mercado: −400 ouro, −50 pedra · 5 turnos."
-  static String _resumo(PedidoAcao p, AcaoAceita r) {
-    final verbo = switch (p) {
-      Governar(:final n) => 'Governou $n turno(s)',
-      Construir(:final tipo, :final n) => 'Construiu $n ${rotulo(tipo)}',
-      Explorar(:final n) => 'Explorou $n província(s)',
-      Treinar(:final tipo, :final n) => 'Treinou $n ${rotulo(tipo)}',
-      ReforcarMuralha(:final n) => 'Reforçou a muralha em $n nível(is)',
-      Exercicio() => 'Fez exercício militar',
-      DefinirImposto(:final n) => 'Imposto agora em $n%',
-    };
-    final custo = listaRecursos(r.custo, (v) => '−${inteiro(v.ceil())}');
-    final producao = listaRecursos(r.producao, variacao);
-    return '$verbo · ${r.turnosGastos} turnos. Custo: $custo. Produção: $producao.';
+  Future<void> _confirmar(PedidoAcao pedido) async {
+    setState(() {
+      _confirmando = true;
+      _erro = null;
+    });
+    try {
+      final r = await widget.api.acao(pedido);
+      if (!mounted) return;
+      switch (r) {
+        case AcaoAceita():
+          Navigator.of(context).pop(resumoAcao(pedido, r));
+        case AcaoRecusada(:final mensagem):
+          setState(() => _erro = mensagem);
+      }
+    } on ErroJogo catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _confirmando = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final pedido = _pedido;
     final guiado = GuiaControlador.of(context)?.guiaAcao(widget.tipo) ?? false;
+    final n = _n;
+    final atual = _previa;
+    final aceita = atual != null && atual.$2 is AcaoAceita ? atual : null;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const .fromLTRB(20, 16, 20, 20),
+        padding: const .fromLTRB(20, 0, 20, 20),
         child: Column(
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            Text(widget.tipo.titulo, style: estiloTitulo.copyWith(fontSize: 18)),
-            if (guiado) ...[
-              const SizedBox(height: 4),
-              Text(_dicaGuia(), style: const TextStyle(fontSize: 13, color: Cores.carmim)),
-            ],
-            const SizedBox(height: 12),
+            Text(widget.tipo.titulo.toUpperCase(), style: estiloTituloTela),
+            const SizedBox(height: 14),
             if (widget.tipo.temOpcoes) ...[
-              Text(widget.tipo == .construir ? 'Construção' : 'Tropa', style: estiloRotulo),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in widget.opcoes)
-                    ChoiceChip(
-                      label: Text(rotuloRecurso(t)),
-                      selected: t == _opcao,
-                      onSelected: (_) => _mudou(() => _opcao = t),
-                    ),
-                ],
+              GradeOpcoes(
+                opcoes: widget.opcoes,
+                selecionada: _opcao,
+                aoEscolher: (t) => _mudou(() => _opcao = t),
+                colunas: widget.opcoes.length.clamp(1, 5),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
             if (widget.detalhe case final detalhe?) ...[
-              Text(detalhe(_opcao), style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
-              const SizedBox(height: 12),
+              Text(detalhe(_opcao), style: estiloNota),
+              const SizedBox(height: 14),
             ],
-            TextField(
-              key: const Key('quantidade'),
-              controller: _quantidade,
-              decoration: InputDecoration(labelText: widget.tipo.rotuloQuantidade),
-              keyboardType: .number,
-              onChanged: (_) => _mudou(() {}),
+            Text(
+              widget.tipo.rotuloQuantidade,
+              style: const TextStyle(fontSize: 13, fontWeight: .w600, color: Cores.textoMedio),
             ),
-            const SizedBox(height: 12),
-            if (_previa case (final pedidoPrevia, final resultado))
-              _CartaoPrevia(
-                resultado: resultado,
-                guiado: guiado,
-                ocupado: _ocupado,
-                confirmar: () => _confirmar(pedidoPrevia),
-                usarMaximo: (n) => _mudou(() => _quantidade.text = '$n'),
-              )
-            else
-              AlvoGuia(
-                ativo: guiado && pedido != null,
-                texto: 'Toque em Ver custo: o servidor mostra quanto vai gastar antes de você confirmar.',
-                child: OutlinedButton(
-                  onPressed: pedido == null || _ocupado ? null : _verCusto,
-                  child: const Text('Ver custo'),
-                ),
+            const SizedBox(height: 6),
+            _Quantidade(
+              controller: _quantidade,
+              aoMudar: () => _mudou(() {}),
+              menos: n != null && n > 1 ? () => _definirQuantidade(n - 1) : null,
+              mais: () => _definirQuantidade((n ?? 0) + 1),
+            ),
+            const SizedBox(height: 8),
+            Grade(
+              colunas: 4,
+              filhos: [
+                for (final q in const [1, 5, 10])
+                  _Atalho(texto: '$q', on: n == q, aoTocar: () => _definirQuantidade(q)),
+                _Atalho(texto: 'Máx.', on: false, aoTocar: _usarMaximo),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Custo(
+              previa: atual,
+              calculando: _calculando,
+              temErro: _erro != null,
+              recursos: widget.recursos,
+              turnos: widget.turnos,
+              usarMaximo: _definirQuantidade,
+            ),
+            if (_erro case final e?) ...[const SizedBox(height: 12), Mensagem(.falta, e)],
+            const SizedBox(height: 16),
+            AlvoGuia(
+              ativo: guiado && aceita != null,
+              balaoNoTopo: true,
+              texto: 'O custo já está na tabela. Toque no botão para confirmar.',
+              child: FilledButton(
+                onPressed: aceita == null || _confirmando || _calculando ? null : () => _confirmar(aceita.$1),
+                child: Text(textoBotao(_pedidoCom(n) ?? _pedidoCom(1)!)),
               ),
-            if (_erro case final e?)
-              Padding(
-                padding: const .only(top: 8),
-                child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
+            ),
           ],
         ),
       ),
@@ -250,50 +295,148 @@ class _PainelAcaoState extends State<PainelAcao> {
   }
 }
 
-class _CartaoPrevia extends StatelessWidget {
-  const _CartaoPrevia({
-    required this.resultado,
-    this.guiado = false,
-    required this.ocupado,
-    required this.confirmar,
+/// Campo da quantidade com − e + dos lados.
+class _Quantidade extends StatelessWidget {
+  const _Quantidade({required this.controller, required this.aoMudar, required this.menos, required this.mais});
+
+  final TextEditingController controller;
+  final VoidCallback aoMudar;
+  final VoidCallback? menos;
+  final VoidCallback mais;
+
+  Widget _botao(String texto, String rotulo, VoidCallback? aoTocar) => SizedBox(
+    width: 52,
+    height: 52,
+    child: Semantics(
+      label: rotulo,
+      button: true,
+      excludeSemantics: true,
+      child: OutlinedButton(
+        onPressed: aoTocar,
+        style: OutlinedButton.styleFrom(minimumSize: const Size(52, 52), padding: .zero, foregroundColor: Cores.carmim),
+        child: Text(texto, style: const TextStyle(fontSize: 22, fontWeight: .w600)),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _botao('−', 'Menos um', menos),
+      const SizedBox(width: 10),
+      Expanded(
+        child: TextField(
+          key: const Key('quantidade'),
+          controller: controller,
+          textAlign: .center,
+          keyboardType: .number,
+          style: const TextStyle(fontSize: 22, fontWeight: .w700, fontFeatures: [FontFeature.tabularFigures()]),
+          decoration: const InputDecoration(contentPadding: .symmetric(vertical: 12)),
+          onChanged: (_) => aoMudar(),
+        ),
+      ),
+      const SizedBox(width: 10),
+      _botao('+', 'Mais um', mais),
+    ],
+  );
+}
+
+/// Atalho de quantidade (1, 5, 10, Máx.), todos do mesmo tamanho.
+class _Atalho extends StatelessWidget {
+  const _Atalho({required this.texto, required this.on, required this.aoTocar});
+
+  final String texto;
+  final bool on;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: aoTocar,
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 40),
+      padding: .zero,
+      backgroundColor: on ? Cores.selecionado : Cores.cartao,
+      foregroundColor: on ? Cores.carmim : Cores.textoMedio,
+      side: BorderSide(color: on ? Cores.carmim : Cores.borda, width: on ? 1.5 : 1),
+      shape: RoundedRectangleBorder(borderRadius: .circular(20)),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: .w600),
+    ),
+    child: Text(texto),
+  );
+}
+
+/// O custo da prévia em tabela (Custa / Você tem / Fica) e o que muda depois; ou a recusa.
+class _Custo extends StatelessWidget {
+  const _Custo({
+    required this.previa,
+    required this.calculando,
+    this.temErro = false,
+    required this.recursos,
+    required this.turnos,
     required this.usarMaximo,
   });
 
-  final ResultadoAcao resultado;
-  final bool guiado;
-  final bool ocupado;
-  final VoidCallback confirmar;
+  final (PedidoAcao, ResultadoAcao)? previa;
+  final bool calculando;
+
+  /// O servidor respondeu com erro (a mensagem aparece embaixo): nada a mostrar aqui.
+  final bool temErro;
+  final Map<String, int> recursos;
+  final int turnos;
   final void Function(int) usarMaximo;
 
   @override
   Widget build(BuildContext context) {
-    return switch (resultado) {
+    final p = previa;
+    if (p == null && temErro && !calculando) return const SizedBox.shrink();
+    if (p == null) {
+      return SizedBox(
+        height: 120,
+        child: Center(
+          child: calculando
+              ? const CircularProgressIndicator(color: Cores.carmim)
+              : const Text('Escolha a quantidade.', style: estiloNota),
+        ),
+      );
+    }
+    return switch (p.$2) {
       AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
         crossAxisAlignment: .stretch,
         children: [
-          if (ouroPorTurnoDepois case final o? when o < 0) ...[
-            AvisoOuroNegativo(ouroPorTurno: o),
-            const SizedBox(height: 12),
-          ],
-          CaixaLinhas(
+          TabelaCusto(
             linhas: [
-              ('Custo', listaRecursos(custo, (v) => inteiro(v.ceil()))),
-              ('Turnos', '$turnosGastos'),
-              ('Produção nesses turnos', listaRecursos(producao, variacao)),
+              for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+                if ((custo[r] ?? 0) > 0)
+                  (
+                    rotulo: rotuloRecurso(r),
+                    custa: custo[r]!,
+                    tem: (recursos[r] ?? 0).toDouble(),
+                    fica: (recursos[r] ?? 0) - custo[r]! + (producao[r] ?? 0),
+                  ),
+              (
+                rotulo: 'Turnos',
+                custa: turnosGastos.toDouble(),
+                tem: turnos.toDouble(),
+                fica: (turnos - turnosGastos).toDouble(),
+              ),
+            ],
+            rodape: [
+              if (ouroPorTurnoDepois case final o?)
+                LinhaValor(rotulo: 'Ouro por turno depois', valor: variacao(o), cor: o < 0 ? Cores.falta : Cores.verde),
             ],
           ),
-          const SizedBox(height: 12),
-          AlvoGuia(
-            ativo: guiado,
-            texto: 'Tudo certo? Toque em Confirmar.',
-            child: FilledButton(onPressed: ocupado ? null : confirmar, child: const Text('Confirmar')),
-          ),
+          const SizedBox(height: 6),
+          const Text('"Fica" já conta o que o império produz nesses turnos.', style: estiloNota),
+          if (ouroPorTurnoDepois case final o? when o < 0) ...[
+            const SizedBox(height: 10),
+            AvisoOuroNegativo(ouroPorTurno: o),
+          ],
         ],
       ),
       AcaoRecusada(:final mensagem, :final maximoPossivel) => Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text('Não dá: $mensagem'),
+          Mensagem(.falta, 'Não dá: $mensagem.'),
           if (maximoPossivel > 0) ...[
             const SizedBox(height: 8),
             OutlinedButton(onPressed: () => usarMaximo(maximoPossivel), child: Text('Usar o máximo: $maximoPossivel')),
@@ -304,6 +447,66 @@ class _CartaoPrevia extends StatelessWidget {
   }
 }
 
+/// O que cada construção faz, em poucas palavras (os números ficam no config e nas prévias).
+String oQueConstrucaoFaz(String? tipo) => switch (tipo) {
+  'mina' => 'produz pedra e ferro a cada turno',
+  'fazenda' => 'produz comida a cada turno',
+  'mercado' => 'produz ouro a cada turno',
+  'casa' => 'aumenta a população máxima',
+  'quartel' => 'barateia o ouro das tropas',
+  _ => 'construção do império',
+};
+
+/// Texto do botão de confirmar: verbo e número ("Construir 5 minas", "Governar 1 turno").
+String textoBotao(PedidoAcao p) => switch (p) {
+  Governar(:final n) => 'Governar $n ${n == 1 ? 'turno' : 'turnos'}',
+  Construir(:final tipo, :final n) => 'Construir $n ${nomeTipo(tipo, n)}',
+  Explorar(:final n) => 'Explorar $n ${n == 1 ? 'província' : 'províncias'}',
+  Treinar(:final tipo, :final n) => 'Treinar $n ${nomeTipo(tipo, n)}',
+  ReforcarMuralha(:final n) => 'Reforçar a muralha em $n ${n == 1 ? 'nível' : 'níveis'}',
+  Exercicio(:final n) => n == 1 ? 'Fazer 1 exercício' : 'Fazer $n exercícios',
+  DefinirImposto(:final n) => 'Mudar imposto para $n%',
+};
+
+/// Nome de um tipo de construção ou de tropa com a quantidade ("1 mina", "5 minas", "3 quartéis").
+String nomeTipo(String tipo, int n) {
+  const plurais = {
+    'mina': 'minas',
+    'mercado': 'mercados',
+    'fazenda': 'fazendas',
+    'casa': 'casas',
+    'quartel': 'quartéis',
+    'cerco': 'unidades de cerco',
+  };
+  if (n != 1 && plurais[tipo] != null) return plurais[tipo]!;
+  if (tipo == 'cerco') return 'unidade de cerco';
+  return rotulo(tipo);
+}
+
+/// Mensagem "Feito" da ação confirmada: "Feito: 5 minas construídas (5 turnos)."
+String resumoAcao(PedidoAcao p, AcaoAceita r) {
+  final feito = switch (p) {
+    Governar(:final n) => '$n ${n == 1 ? 'turno governado' : 'turnos governados'}',
+    Construir(:final tipo, :final n) =>
+      '$n ${nomeTipo(tipo, n)} ${n == 1
+          ? _feminino(tipo)
+                ? 'construída'
+                : 'construído'
+          : _feminino(tipo)
+          ? 'construídas'
+          : 'construídos'}',
+    Explorar(:final n) => '$n ${n == 1 ? 'província explorada' : 'províncias exploradas'}',
+    Treinar(:final tipo, :final n) => 'treino de $n ${nomeTipo(tipo, n)} concluído',
+    ReforcarMuralha(:final n) => 'muralha reforçada em $n ${n == 1 ? 'nível' : 'níveis'}',
+    Exercicio() => 'exercício militar feito',
+    DefinirImposto(:final n) => 'imposto agora em $n%',
+  };
+  final turnos = r.turnosGastos == 0 ? '' : ' (${r.turnosGastos} ${r.turnosGastos == 1 ? 'turno' : 'turnos'})';
+  return 'Feito: $feito$turnos.';
+}
+
+bool _feminino(String tipo) => const {'mina', 'fazenda', 'casa'}.contains(tipo);
+
 /// Aviso de que, depois da ação, o exército custa mais ouro do que o império rende.
 class AvisoOuroNegativo extends StatelessWidget {
   const AvisoOuroNegativo({super.key, required this.ouroPorTurno});
@@ -311,11 +514,10 @@ class AvisoOuroNegativo extends StatelessWidget {
   final double ouroPorTurno;
 
   @override
-  Widget build(BuildContext context) => Aviso(
-    titulo: 'O ouro não vai fechar a conta',
-    texto:
-        'Depois disto, o ouro cai ${decimal(-ouroPorTurno)} por turno. Quando acabar, parte das tropas deserta '
-        'a cada turno. Construa mercados, suba o imposto ou treine menos.',
+  Widget build(BuildContext context) => Mensagem(
+    .atencao,
+    'Atenção: depois disto, o ouro cai ${decimal(-ouroPorTurno)} por turno. Quando acabar, parte das tropas '
+    'deserta a cada turno. Construa mercados, suba o imposto ou treine menos.',
   );
 }
 

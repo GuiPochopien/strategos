@@ -49,12 +49,12 @@ void main() {
 
     await tester.tap(find.text('Formação: Muralha de escudos'));
     await navegar(tester);
-    expect(find.text('Formação de defesa'), findsOneWidget);
+    expect(find.text('FORMAÇÃO DE DEFESA'), findsOneWidget);
     await tester.tap(find.text('Emboscada'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'formacao': 'emboscada'});
     expect(api.leiturasEstado, greaterThan(leituras));
-    expect(find.text('Formação de defesa trocada.'), findsOneWidget);
+    expect(find.text('Feito: formação de defesa trocada.'), findsOneWidget);
   });
 
   testWidgets('trégua: prévia do servidor e confirmação', (tester) async {
@@ -70,10 +70,10 @@ void main() {
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'tregua'});
     expect(find.text(listaRecursos(previa.custo, (v) => inteiro(v.ceil()))), findsOneWidget);
-    await tester.tap(find.text('Confirmar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'tregua'});
-    expect(find.textContaining('Trégua até'), findsOneWidget);
+    expect(find.textContaining('Feito: trégua até'), findsOneWidget);
   });
 
   testWidgets('oponente: relatório válido e espionar de novo', (tester) async {
@@ -97,7 +97,7 @@ void main() {
     await tester.tap(find.text('Espionar'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'espionar', 'alvo': espionado.id});
-    await tester.tap(find.text('Confirmar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Espionar ${espionado.nome}'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'espionar', 'alvo': espionado.id});
     expect(find.textContaining('Força de defesa estimada: 512 (margem ±10%)'), findsOneWidget);
@@ -120,9 +120,9 @@ void main() {
     await navegar(tester);
     await tester.tap(find.text('Sabotar'));
     await navegar(tester);
-    expect(find.text('Sabotar ${espionado.nome}'), findsOneWidget);
+    expect(find.text('SABOTAR ${espionado.nome.toUpperCase()}'), findsOneWidget);
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'sabotar', 'alvo': espionado.id});
-    await tester.tap(find.text('Confirmar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sabotar ${espionado.nome}'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'sabotar', 'alvo': espionado.id});
     expect(find.textContaining('Produção do alvo cortada −20%'), findsOneWidget);

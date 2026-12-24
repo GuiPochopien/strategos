@@ -3,20 +3,24 @@ import 'package:material_ui/material_ui.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
-import 'combate_textos.dart';
 
-/// "Cavalaria ataca 20% mais forte", "Minas produzem 50% mais"...: um texto por efeito do clima,
-/// montado com os números que o servidor mandou (config do round).
+/// "Cavalaria ataca +20%", "Defesa +10%", "Minas +50%", "Ataques +1 turno": um texto por efeito do
+/// terreno do dia, montado com os números que o servidor mandou (config do round).
 List<String> textosClima(EfeitoClima e) => [
   for (final MapEntry(key: tropa, value: m) in e.ataqueTropa.entries)
-    if (m != 1) '${rotuloRecurso(tropa)} ataca ${percentual((m - 1).abs())} ${m > 1 ? 'mais forte' : 'mais fraca'}',
-  if (e.defesa != 1) 'Defesas ${percentual((e.defesa - 1).abs())} ${e.defesa > 1 ? 'mais fortes' : 'mais fracas'}',
+    if (m != 1) '${rotuloRecurso(tropa)} ataca ${_pct(m)}',
+  if (e.defesa != 1) 'Defesa ${_pct(e.defesa)}',
   for (final MapEntry(key: tipo, value: m) in e.producaoConstrucao.entries)
-    if (m != 1) '${_plural(tipo)} produzem ${percentual((m - 1).abs())} ${m > 1 ? 'mais' : 'menos'}',
+    if (m != 1) '${_plural(tipo)} ${_pct(m)}',
   if (e.turnosAtaque != 0)
-    'Ataques gastam ${e.turnosAtaque.abs()} ${e.turnosAtaque.abs() == 1 ? 'turno' : 'turnos'} '
-        '${e.turnosAtaque > 0 ? 'a mais' : 'a menos'}',
+    'Ataques ${e.turnosAtaque > 0 ? '+' : '−'}${e.turnosAtaque.abs()} ${e.turnosAtaque.abs() == 1 ? 'turno' : 'turnos'}',
 ];
+
+/// 1,2 → "+20%"; 0,9 → "−10%".
+String _pct(double fator) {
+  final p = ((fator - 1) * 100).round();
+  return '${p >= 0 ? '+' : '−'}${p.abs()}%';
+}
 
 String _plural(String construcao) => rotuloRecurso(switch (construcao) {
   'quartel' => 'quarteis',
@@ -33,55 +37,76 @@ IconData _icone(String clima) => switch (clima) {
   _ => Icons.wb_sunny_outlined,
 };
 
-/// Faixa do clima do dia no topo do Império; o toque abre a explicação.
-class FaixaClima extends StatelessWidget {
-  const FaixaClima({super.key, required this.clima});
+/// Quanto falta para o terreno mudar: na próxima virada de dia do round (a cada 24 h desde o início).
+Duration ateMudarTerreno(DateTime inicioRound, DateTime agora) {
+  final passado = agora.difference(inicioRound);
+  if (passado.isNegative) return -passado;
+  const dia = Duration(hours: 24);
+  return dia * (passado.inMinutes ~/ dia.inMinutes + 1) - passado;
+}
+
+/// "14 h" ou "40 min".
+String _tempoCurto(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.clamp(1, 59)} min';
+
+/// Cartão "Terreno do dia" na aba Império: o terreno de hoje (o mesmo para todos), o efeito e quando
+/// muda. O toque mostra os quatro terrenos.
+class CartaoTerrenoDoDia extends StatelessWidget {
+  const CartaoTerrenoDoDia({super.key, required this.clima, required this.inicioRound, this.agora});
 
   final ClimaDoDia clima;
+  final DateTime inicioRound;
+
+  /// Relógio (para os testes); null = agora.
+  final DateTime? agora;
 
   @override
   Widget build(BuildContext context) {
     final efeitos = textosClima(clima.efeito(clima.hoje));
+    final falta = ateMudarTerreno(inicioRound, agora ?? DateTime.now());
     return Semantics(
       button: true,
-      label: 'Saber mais sobre o clima do dia',
-      child: InkWell(
-        onTap: () => mostrarClima(context, clima),
-        borderRadius: .circular(10),
-        child: Container(
-          padding: const .fromLTRB(12, 10, 12, 10),
-          decoration: BoxDecoration(
-            color: Cores.avisoFundo,
-            border: Border.all(color: Cores.ouroVelho),
-            borderRadius: .circular(10),
-          ),
-          child: Row(
-            children: [
-              Icon(_icone(clima.hoje), color: Cores.carmim),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(text: 'Clima do dia: '),
-                          TextSpan(
-                            text: nomeClima(clima.hoje),
-                            style: const TextStyle(fontWeight: .w700),
-                          ),
-                        ],
-                      ),
-                      style: const TextStyle(fontSize: 13.5),
-                    ),
-                    if (efeitos.isNotEmpty)
-                      Text(efeitos.join(' · '), style: const TextStyle(fontSize: 12.5, color: Cores.textoMedio)),
-                  ],
+      label: 'Terreno do dia: ${nomeClima(clima.hoje)}. Toque para ver os quatro terrenos.',
+      excludeSemantics: true,
+      child: Material(
+        color: Cores.cartao,
+        shape: RoundedRectangleBorder(
+          borderRadius: .circular(10),
+          side: const BorderSide(color: Cores.ouroVelho),
+        ),
+        child: InkWell(
+          onTap: () => mostrarClima(context, clima),
+          borderRadius: .circular(10),
+          child: Padding(
+            padding: const .fromLTRB(12, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: Cores.avisoFundo, borderRadius: .circular(10)),
+                  child: Icon(_icone(clima.hoje), color: Cores.carmim, size: 26),
                 ),
-              ),
-              const Icon(Icons.info_outline, size: 16, color: Cores.textoSuave),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Text('Terreno do dia', style: estiloRotulo),
+                      Text(
+                        nomeClima(clima.hoje),
+                        style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18),
+                      ),
+                      Text(
+                        efeitos.isEmpty ? 'Sem efeito hoje' : '${efeitos.join(' · ')} para todos',
+                        style: const TextStyle(fontSize: 13, fontWeight: .w600, color: Cores.verde),
+                      ),
+                      Text('Muda em ${_tempoCurto(falta)}. Amanhã é surpresa.', style: estiloNota),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Cores.textoSuave),
+              ],
+            ),
           ),
         ),
       ),
@@ -102,11 +127,11 @@ Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBo
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text('Clima do dia', style: estiloTitulo.copyWith(fontSize: 20)),
+          const Text('TERRENO DO DIA', style: estiloTituloTela),
           const SizedBox(height: 8),
           const Text(
-            'Todo dia o clima muda, e vale para todos os impérios ao mesmo tempo. '
-            'Ninguém sabe qual vem amanhã: aproveite o de hoje para atacar, se defender ou produzir.',
+            'Todo dia o terreno muda e vale para todos os impérios. Ninguém sabe qual vem amanhã: '
+            'aproveite o de hoje para atacar, se defender ou produzir.',
             style: TextStyle(fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 12),

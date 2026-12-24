@@ -6,7 +6,6 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
-import 'folhas_combate.dart';
 
 String nomeEstratagema(String tipo) => switch (tipo) {
   'marcha_forcada' => 'Marcha forçada',
@@ -184,22 +183,21 @@ class _ConfirmarState extends State<_Confirmar> {
       ComprarEstratagemas() => ('Comprar estratagema', 'O prestígio gasto sai do seu total (e do Domínio).'),
       UsarEstratagema(:final tipo) => (nomeEstratagema(tipo), 'Efeito: ${efeitoEstratagema(e, tipo)}.'),
     };
-    final erro = TextStyle(color: corErro(context));
     return Padding(
       padding: const .fromLTRB(20, 16, 20, 20),
       child: Column(
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(titulo, style: estiloTitulo.copyWith(fontSize: 18)),
+          Text(titulo.toUpperCase(), style: estiloTituloTela),
           const SizedBox(height: 8),
-          Text(texto, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+          Text(texto, style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35)),
           const SizedBox(height: 12),
           FutureBuilder(
             future: _previa,
             builder: (context, snap) => switch (snap) {
-              AsyncSnapshot(:final Object error) => Text('$error', style: erro),
-              AsyncSnapshot(data: EstratagemaRecusado(:final mensagem)) => Text('Não dá: $mensagem'),
+              AsyncSnapshot(:final Object error) => Mensagem(.falta, '$error'),
+              AsyncSnapshot(data: EstratagemaRecusado(:final mensagem)) => Mensagem(.falta, 'Não dá: $mensagem.'),
               AsyncSnapshot(data: final EstratagemaAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
@@ -217,17 +215,19 @@ class _ConfirmarState extends State<_Confirmar> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _ocupado ? null : _confirmar, child: const Text('Confirmar')),
+                  FilledButton(
+                    onPressed: _ocupado ? null : _confirmar,
+                    child: Text(switch (widget.pedido) {
+                      ComprarEstratagemas(:final n) => n == 1 ? 'Comprar 1 estratagema' : 'Comprar $n estratagemas',
+                      UsarEstratagema(:final tipo) => 'Usar ${nomeEstratagema(tipo)}',
+                    }),
+                  ),
                 ],
               ),
               _ => const Center(child: CircularProgressIndicator()),
             },
           ),
-          if (_erro case final m?)
-            Padding(
-              padding: const .only(top: 8),
-              child: Text(m, style: erro),
-            ),
+          if (_erro case final m?) ...[const SizedBox(height: 8), Mensagem(.falta, m)],
         ],
       ),
     );

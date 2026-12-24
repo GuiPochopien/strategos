@@ -87,8 +87,17 @@ class DemoJogoApi implements JogoApi {
     for (final p in gravadas) {
       if (_canonico(chave(p['pedido'] as Map)) == quero) return p['resposta'] as Map<String, dynamic>;
     }
-    final exemplos = [for (final p in gravadas) _descrever(p['pedido'] as Map)];
-    throw ErroJogo('demo', 'Modo demonstração: só há prévias de exemplo para ${exemplos.join('; ')}.');
+    // só os exemplos da mesma ação, para a mensagem caber na folha
+    final mesmos = [
+      for (final p in gravadas)
+        if ((p['pedido'] as Map)['acao'] == pedido['acao']) _descrever(p['pedido'] as Map),
+    ];
+    throw ErroJogo(
+      'demo',
+      mesmos.isEmpty
+          ? 'Falta esta prévia no modo demonstração.'
+          : 'Falta esta prévia no modo demonstração. Experimente: ${mesmos.join('; ')}.',
+    );
   }
 
   static String _canonico(Object? v) => jsonEncode(_ordenado(v));

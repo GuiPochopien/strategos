@@ -74,9 +74,14 @@ class ApiFalsa implements JogoApi {
   @override
   Future<EstadoImperio> estado() async {
     leiturasEstado++;
+    return EstadoImperio.fromJson(estadoJson());
+  }
+
+  /// O JSON do estado como a próxima leitura vai devolver.
+  Map<String, dynamic> estadoJson() {
     final j = respostaDemo('estado');
     ajustarEstado?.call(j);
-    return EstadoImperio.fromJson(j);
+    return j;
   }
 
   @override
@@ -161,8 +166,9 @@ class ApiFalsa implements JogoApi {
 }
 
 /// Espera os futures da API falsa sem pumpAndSettle (a contagem de turnos tem um timer periódico).
+/// Deixa passar respostas da API falsa e a espera da prévia automática (300 ms).
 Future<void> esperar(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
@@ -184,10 +190,26 @@ Future<ApiFalsa> abrirLogado(
   final api = ApiFalsa()
     ..temImperio = temImperio
     ..comAusencia = comAusencia
-    ..ajustarEstado = ajustarEstado;
+    ..ajustarEstado = ajustarEstado ?? tutorialCom(null);
   final sessao = DemoSessao();
   await sessao.entrar('a@b.c', 'senha123');
   await tester.pumpWidget(StrategosApp(sessao: sessao, api: api));
   await esperar(tester);
   return api;
 }
+
+/// Tutorial com os passos da lista já cumpridos e recebidos; os outros por fazer.
+/// Com null, o tutorial inteiro já foi recebido (o guia não aparece).
+void Function(Map<String, dynamic>) tutorialCom(Set<String>? feitos) => (estado) {
+  for (final p in (estado['tutorial']['passos'] as List).cast<Map<String, dynamic>>()) {
+    final feito = feitos == null || feitos.contains(p['passo']);
+    p['cumprido'] = feito;
+    p['recebido'] = feito;
+  }
+};
+
+/// Tutorial obrigatório (com o guia e a tela escurecida), com os passos da lista já recebidos.
+void Function(Map<String, dynamic>) guiado(Set<String> feitos) => (estado) {
+  tutorialCom(feitos)(estado);
+  estado['tutorial']['obrigatorio'] = true;
+};
