@@ -108,6 +108,8 @@ class RelatorioTela extends StatelessWidget {
                       if (r.tipo == 'saque') ...[
                         ('Ouro levado', inteiro(g.ouro.floor())),
                         ('Comida levada', inteiro(g.comida.floor())),
+                        ('Pedra levada', inteiro(g.pedra.floor())),
+                        ('Ferro levado', inteiro(g.ferro.floor())),
                       ] else ...[
                         ('Províncias tomadas', inteiro(g.provincias)),
                         ('Construções que mudaram de dono', _lista(g.construcoesRecebidas)),

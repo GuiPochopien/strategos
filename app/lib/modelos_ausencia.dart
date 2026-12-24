@@ -32,7 +32,7 @@ class AtaqueSofrido {
   /// Tropas perdidas por tipo.
   final Map<String, int> perdas;
 
-  /// O que o atacante levou: ouro, comida (saque) e províncias (invasão).
+  /// O que o atacante levou: recursos (saque) e províncias (invasão).
   final Map<String, double> levou;
   final double prestigio;
 

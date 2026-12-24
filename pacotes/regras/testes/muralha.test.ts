@@ -116,3 +116,15 @@ Deno.test("muralha: o defensor derrotado perde 1 nível; vencendo, não perde", 
   assert(!d.relatorio.atacanteVenceu);
   assertEquals(d.defensor.muralha, 6);
 });
+
+Deno.test("saque leva a mesma fração de ouro, comida, pedra e ferro", () => {
+  const forte = imperio("roma", { tropas: { infantaria: 3000, arqueiros: 2000 }, populacao: 20000 });
+  const alvo = imperio("egito", { recursos: { ouro: 1000, comida: 2000, pedra: 4000, ferro: 800 } });
+  const r = atacar(forte, alvo, { infantaria: 3000, arqueiros: 2000 });
+  assert(r.relatorio.atacanteVenceu);
+  const g = r.relatorio.ganhos;
+  assert(g.pedra > 0 && g.ferro > 0);
+  quase(g.pedra / 4000, g.ouro / 1000);
+  quase(g.ferro / 800, g.comida / 2000);
+  quase(r.defensor.recursos.pedra, 4000 - g.pedra);
+});

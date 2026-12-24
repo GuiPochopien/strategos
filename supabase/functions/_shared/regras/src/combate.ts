@@ -121,6 +121,8 @@ export interface RelatorioBatalha {
     construcoesDestruidas: Record<string, number>;
     ouro: number;
     comida: number;
+    pedra: number;
+    ferro: number;
   };
   moral: { atacante: number; defensor: number };
   /** Muralha do defensor: níveis derrubados pelo cerco antes da batalha e perdidos na derrota. */
@@ -503,6 +505,8 @@ export function resolverBatalha(
     construcoesDestruidas: {},
     ouro: 0,
     comida: 0,
+    pedra: 0,
+    ferro: 0,
   };
   if (venceu && pedido.tipo === "invasao") {
     const P = defensor.provincias;
@@ -524,12 +528,12 @@ export function resolverBatalha(
     }
   } else if (venceu) {
     const fr = Math.min(c.saque.max, c.saque.porR * razao) * fator;
-    ganhos.ouro = Math.max(0, defensor.recursos.ouro) * fr;
-    ganhos.comida = Math.max(0, defensor.recursos.comida) * fr;
-    defensor.recursos.ouro -= ganhos.ouro;
-    defensor.recursos.comida -= ganhos.comida;
-    atacante.recursos.ouro += ganhos.ouro;
-    atacante.recursos.comida += ganhos.comida;
+    for (const rec of c.saque.recursos) {
+      const levado = Math.max(0, defensor.recursos[rec]) * fr;
+      ganhos[rec] = levado;
+      defensor.recursos[rec] -= levado;
+      atacante.recursos[rec] += levado;
+    }
   }
 
   const moralAntes = { atacante: atacante.moral, defensor: defensor.moral };

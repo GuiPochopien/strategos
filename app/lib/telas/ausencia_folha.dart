@@ -15,7 +15,7 @@ String _umTipo(String tipo) => switch (tipo) {
 String _ataque(AtaqueSofrido a) {
   final perdas = a.perdas.entries.where((e) => e.value > 0).map((e) => '${inteiro(e.value)} ${rotulo(e.key)}');
   final levou = [
-    for (final r in ['ouro', 'comida'])
+    for (final r in ['ouro', 'comida', 'pedra', 'ferro'])
       if ((a.levou[r] ?? 0) >= 1) '${inteiro(a.levou[r]!.floor())} $r',
     if ((a.levou['provincias'] ?? 0) >= 1) '${inteiro(a.levou['provincias']!)} províncias',
   ];

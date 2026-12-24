@@ -88,7 +88,7 @@
     "moral_vitoria": 3, "moral_derrota": -5,
     "ganhos": {
       "invasao": { "por_R": 0.06, "max": 0.12, "construcoes_destruidas": 0.5, "provincias_minimas_defensor": 10 },
-      "saque": { "por_R": 0.12, "max": 0.25 },
+      "saque": { "por_R": 0.12, "max": 0.25, "recursos": ["ouro", "comida", "pedra", "ferro"] },
       "cerco": { "construcoes_por_R": 0.03, "muralha_max_niveis": 5 }
     },
     "comida_marcha_por_soldado": 0.2,

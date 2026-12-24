@@ -308,6 +308,8 @@ class Ganhos {
     required this.construcoesDestruidas,
     required this.ouro,
     required this.comida,
+    this.pedra = 0,
+    this.ferro = 0,
   });
 
   /// Menor que 1 se o alvo foi atacado há pouco (ou tem bônus de entrada tardia).
@@ -317,6 +319,8 @@ class Ganhos {
   final Map<String, int> construcoesDestruidas;
   final double ouro;
   final double comida;
+  final double pedra;
+  final double ferro;
 
   factory Ganhos.fromJson(Map<String, dynamic> j) => Ganhos(
     fator: _d(j['fator']),
@@ -325,6 +329,8 @@ class Ganhos {
     construcoesDestruidas: _inteiros(j['construcoesDestruidas']),
     ouro: _d(j['ouro']),
     comida: _d(j['comida']),
+    pedra: _d(j['pedra']),
+    ferro: _d(j['ferro']),
   );
 }
 

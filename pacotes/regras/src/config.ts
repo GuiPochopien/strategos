@@ -97,7 +97,8 @@ export interface ConfigCombate {
   moralVitoria: number;
   moralDerrota: number;
   invasao: { porR: number; max: number; construcoesDestruidas: number; provinciasMinimasDefensor: number };
-  saque: { porR: number; max: number };
+  /** O saque leva a mesma fração de cada um destes recursos do defensor. */
+  saque: { porR: number; max: number; recursos: (keyof Recursos)[] };
   comidaMarchaPorSoldado: number;
   alcance: { min: number; max: number };
   mesmoAlvoInvasaoHoras: number;
@@ -626,7 +627,18 @@ export function carregarConfig(json: unknown): Config {
         construcoesDestruidas: num(json, "combate.ganhos.invasao.construcoes_destruidas"),
         provinciasMinimasDefensor: num(json, "combate.ganhos.invasao.provincias_minimas_defensor"),
       },
-      saque: { porR: num(json, "combate.ganhos.saque.por_R"), max: num(json, "combate.ganhos.saque.max") },
+      saque: {
+        porR: num(json, "combate.ganhos.saque.por_R"),
+        max: num(json, "combate.ganhos.saque.max"),
+        recursos: textos(json, "combate.ganhos.saque.recursos").map((r) => {
+          exigir(
+            (RECURSOS as readonly string[]).includes(r),
+            "combate.ganhos.saque.recursos",
+            `recurso desconhecido: ${r}`,
+          );
+          return r as keyof Recursos;
+        }),
+      },
       comidaMarchaPorSoldado: num(json, "combate.comida_marcha_por_soldado"),
       alcance: { min: num(json, "combate.alcance.min"), max: num(json, "combate.alcance.max") },
       mesmoAlvoInvasaoHoras: num(json, "combate.mesmo_alvo_invasao_intervalo_horas"),

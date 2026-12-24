@@ -155,6 +155,7 @@ try {
     { acao: "treinar", tipo: "infantaria", n: 10 },
     { acao: "reforcar_muralha", n: 1 },
     { acao: "exercicio", n: 1 },
+    ...[5, 10, 15, 20, 25, 30, 35, 40].map((n) => ({ acao: "imposto", n })),
     { acao: "atacar", alvo: alvo("Treino 20"), tipo: "invasao", tropas: { infantaria: 10 }, formacao: null },
     { acao: "espionar", alvo: alvo("Treino 30") },
     { acao: "sabotar", alvo: alvo("Treino 30") },

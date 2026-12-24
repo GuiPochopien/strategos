@@ -93,6 +93,8 @@ export async function relatorioAusencia(sql: Sql, jogadorId: string, agora: Date
       levou: {
         ouro: Number(b.relatorio?.ganhos?.ouro ?? 0),
         comida: Number(b.relatorio?.ganhos?.comida ?? 0),
+        pedra: Number(b.relatorio?.ganhos?.pedra ?? 0),
+        ferro: Number(b.relatorio?.ganhos?.ferro ?? 0),
         provincias: Number(b.relatorio?.ganhos?.provincias ?? 0),
       },
       prestigio: Number(b.relatorio?.prestigio?.defensor ?? 0),

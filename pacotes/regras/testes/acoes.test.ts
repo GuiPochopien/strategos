@@ -123,13 +123,13 @@ Deno.test("ouro negativo não trava ações sem custo (governar)", () => {
   assertEquals(construir.ok ? null : construir.motivo, "ouro_insuficiente");
 });
 
-Deno.test("construções encarecem com as que o império já tem (ouro +1% e pedra +10% por construção)", () => {
+Deno.test("construções encarecem com as que o império já tem (ouro +1% e pedra +30% por construção)", () => {
   const cn = config();
   const e = { ...BASE, civilizacao: "roma", construcoes: { mercado: 30, fazenda: 20 } }; // 50 construções
   const custo = custoConstruir(cn, e);
   quase(custo.ouro, 80 * 0.9 * 1.5, "ouro"); // Roma constrói 10% mais barato
-  quase(custo.pedra, 10 * 6, "pedra");
+  quase(custo.pedra, 10 * 16, "pedra");
   // dentro do lote, cada passo paga o preço do momento
   const r = ok(executarLote(cn, { ...BASE, construcoes: {} }, CTX, { acao: "construir", tipo: "mina", n: 3 }));
-  quase(r.custo.pedra, 10 * (1 + 1.1 + 1.2), "pedra do lote");
+  quase(r.custo.pedra, 10 * (1 + 1.3 + 1.6), "pedra do lote");
 });

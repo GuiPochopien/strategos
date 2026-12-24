@@ -16,7 +16,7 @@ export function config(): Config {
 
 /**
  * Config com as regras que não existem no simulador desligadas (decididas pelo dono do projeto: muralha com
- * níveis altos valendo menos, manutenção em pedra, derrota e cerco derrubando níveis; construções que encarecem),
+ * níveis altos valendo menos, manutenção em pedra, derrota e cerco derrubando níveis; construções que encarecem; saque de pedra e ferro),
  * para os testes que comparam com o simulador.
  */
 export function configSimulador(): Config {
@@ -28,6 +28,8 @@ export function configSimulador(): Config {
   m.cerco_pontos_por_nivel = 1e12;
   const custo = (json.construcoes as Record<string, Record<string, unknown>>).custo;
   custo.crescimento = { ouro_por_construcao: 0, pedra_por_construcao: 0 };
+  const ganhos = (json.combate as Record<string, Record<string, Record<string, unknown>>>).ganhos;
+  ganhos.saque.recursos = ["ouro", "comida"];
   return carregarConfig(json);
 }
 
