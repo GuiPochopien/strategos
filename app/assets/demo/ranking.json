@@ -60,7 +60,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 391
+    "valor": 392
    },
    {
     "posicao": 6,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 255
+    "valor": 259
    },
    {
     "posicao": 8,
@@ -105,7 +105,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 391
+   "valor": 392
   }
  },
  "estratego": {

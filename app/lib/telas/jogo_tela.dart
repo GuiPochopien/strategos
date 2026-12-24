@@ -10,6 +10,7 @@ import 'atacar_tela.dart';
 import 'ausencia_folha.dart';
 import 'estratagemas_secao.dart';
 import 'exercito_tela.dart';
+import 'explicacoes.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
@@ -338,10 +339,29 @@ class _TurnosState extends State<_Turnos> {
   Widget build(BuildContext context) {
     final e = widget.estado;
     final proximo = _proximo;
+    return Semantics(
+      button: true,
+      label: 'Saber mais sobre os turnos',
+      child: InkWell(
+        onTap: () => mostrarExplicacao(context, Quadro.turnos, e),
+        borderRadius: .circular(6),
+        child: Padding(padding: const .symmetric(horizontal: 6, vertical: 2), child: _conteudo(e, proximo)),
+      ),
+    );
+  }
+
+  Widget _conteudo(EstadoImperio e, DateTime? proximo) {
     return Column(
       crossAxisAlignment: .end,
       children: [
-        const Text('TURNOS', style: TextStyle(fontSize: 11, color: Cores.textoSuave, letterSpacing: 0.7)),
+        const Row(
+          mainAxisSize: .min,
+          children: [
+            Text('TURNOS', style: TextStyle(fontSize: 11, color: Cores.textoSuave, letterSpacing: 0.7)),
+            SizedBox(width: 3),
+            Icon(Icons.info_outline, size: 12, color: Cores.textoSuave),
+          ],
+        ),
         Text.rich(
           TextSpan(
             children: [

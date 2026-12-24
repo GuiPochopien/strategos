@@ -160,6 +160,9 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     (`construcoes.custo.crescimento`), para o crescimento ficar mais difícil com o tempo. Números provisórios: nos
     jogadores automáticos a pedra ainda sobra (30 mil no dia 14) porque as minas rendem mais do que se gasta.
 
+23. O saque leva a mesma fração de ouro, comida, pedra e ferro (`combate.ganhos.saque.recursos`); no simulador, só ouro e
+    comida.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -252,6 +255,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   louros, Esparta Λ no hoplon, Mongóis soyombo), nomes das civilizações em maiúsculas (`civilizacaoExibida`), botão
   Fundar império fixo na área segura. Escolha da civilização no formato A (lista com etiquetas): /round manda `formacoes` exclusivas de
   cada civilização e `padroes` (nível máximo da muralha, turnos do ataque); textos em `civilizacao_textos.dart`.
+  Quadros da aba Império: um toque abre uma folha simples (o que é, ganha com, perde com; `telas/explicacoes.dart`);
+  os detalhes ficam para um manual. O imposto se ajusta pela folha do ouro (prévia do servidor com o ouro por turno).
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

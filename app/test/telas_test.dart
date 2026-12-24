@@ -70,6 +70,23 @@ void main() {
     expect(find.textContaining('${e.civilizacao.toUpperCase()} · Dia '), findsOneWidget);
   });
 
+  testWidgets('quadros: o toque explica o que é, como ganha e como perde; o ouro leva ao imposto', (tester) async {
+    final api = await abrirLogado(tester);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    await tester.tap(find.text(inteiro(e.recursos['ouro']!))); // o quadro do ouro
+    await tester.pumpAndSettle();
+    expect(find.text('A moeda do império.'), findsOneWidget);
+    expect(find.text('Ganha com'), findsOneWidget);
+    expect(find.text('Perde com'), findsOneWidget);
+    await tester.tap(find.text('Ajustar'));
+    await tester.pumpAndSettle();
+    expect(api.previas.last, {'acao': 'imposto', 'n': 15});
+    await tester.tap(find.text('25%'));
+    await tester.pumpAndSettle();
+    expect(api.previas.last, {'acao': 'imposto', 'n': 25});
+    expect(find.text('Mudar imposto para 25%'), findsOneWidget);
+  });
+
   testWidgets('ranking: Domínio e Estratego, com o próprio império em destaque', (tester) async {
     await abrirLogado(tester);
     final r = Ranking.fromJson(respostaDemo('ranking'));

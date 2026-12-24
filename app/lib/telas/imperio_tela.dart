@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'explicacoes.dart';
 import 'jogo_tela.dart';
 import 'noticias_tela.dart';
 import 'painel_acao.dart';
@@ -51,6 +52,10 @@ class ImperioPainel extends StatelessWidget {
             TutorialCartao(tutorial: e.tutorial, receber: receberTutorial, pular: pularTutorial),
             const SizedBox(height: 12),
           ],
+          const _TituloGrade(
+            titulo: 'Recursos',
+            ajuda: 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
+          ),
           Grade(
             colunas: 3,
             filhos: [
@@ -60,22 +65,43 @@ class ImperioPainel extends StatelessWidget {
                   valor: inteiro(e.recursos[r] ?? 0),
                   detalhe: '${variacao(e.producaoPorTurno[r] ?? 0)}/turno',
                   detalheNegativo: (e.producaoPorTurno[r] ?? 0) < 0,
+                  aoTocar: () => _explicar(context, Quadro.values.byName(r)),
                 ),
               Indicador(
                 rotulo: 'População',
                 valor: inteiro(e.populacao),
                 detalhe: 'máx. ${inteiro(e.capacidadePopulacao)}',
+                aoTocar: () => _explicar(context, Quadro.populacao),
               ),
-              Indicador(rotulo: 'Moral', valor: inteiro(e.moral), sufixo: '/${inteiro(e.moralMaximo)}'),
+              Indicador(
+                rotulo: 'Moral',
+                valor: inteiro(e.moral),
+                sufixo: '/${inteiro(e.moralMaximo)}',
+                aoTocar: () => _explicar(context, Quadro.moral),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          const _TituloGrade(titulo: 'Situação', ajuda: 'Sua fama, o tamanho da economia e onde fica o império.'),
           Grade(
             colunas: 3,
             filhos: [
-              Indicador(rotulo: 'Prestígio', valor: inteiro(e.prestigio)),
-              Indicador(rotulo: 'Riqueza/turno', valor: inteiro(e.riquezaPorTurno)),
-              Indicador(rotulo: 'Terreno', valor: rotulo(e.terreno), texto: true),
+              Indicador(
+                rotulo: 'Prestígio',
+                valor: inteiro(e.prestigio),
+                aoTocar: () => _explicar(context, Quadro.prestigio),
+              ),
+              Indicador(
+                rotulo: 'Riqueza/turno',
+                valor: inteiro(e.riquezaPorTurno),
+                aoTocar: () => _explicar(context, Quadro.riqueza),
+              ),
+              Indicador(
+                rotulo: 'Terreno',
+                valor: rotulo(e.terreno),
+                texto: true,
+                aoTocar: () => _explicar(context, Quadro.terreno),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -181,6 +207,9 @@ class ImperioPainel extends StatelessWidget {
     );
   }
 
+  void _explicar(BuildContext context, Quadro q) =>
+      mostrarExplicacao(context, q, estado, api: api, aoMudarImposto: recarregar);
+
   /// "Recolhe por turno: +42 ouro · +30 comida · +12 pedra · +6 ferro" (produção líquida de um turno gasto).
   static String _textoGovernar(EstadoImperio e) {
     final partes = [
@@ -201,6 +230,26 @@ class ImperioPainel extends StatelessWidget {
     ];
     return 'Na virada do dia, em ${duracao(Duration(milliseconds: d.msAteVirada))}: ${partes.join('; ')}.';
   }
+}
+
+/// Título de uma grade de quadros com uma linha de ajuda.
+class _TituloGrade extends StatelessWidget {
+  const _TituloGrade({required this.titulo, required this.ajuda});
+
+  final String titulo;
+  final String ajuda;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const .only(bottom: 8),
+    child: Column(
+      crossAxisAlignment: .start,
+      children: [
+        Text(titulo, style: estiloTitulo),
+        Text(ajuda, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+      ],
+    ),
+  );
 }
 
 /// Domínio (posição) e Estratego (ELO), como no protótipo; tocar abre a aba Ranking.

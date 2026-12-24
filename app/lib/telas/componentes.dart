@@ -45,6 +45,7 @@ class Indicador extends StatelessWidget {
     this.detalhe,
     this.detalheNegativo = false,
     this.texto = false,
+    this.aoTocar,
   });
 
   final String rotulo;
@@ -56,9 +57,12 @@ class Indicador extends StatelessWidget {
   /// Valor é uma palavra (ex.: terreno), não um número.
   final bool texto;
 
+  /// Toque no quadro (ex.: abrir a explicação); sem ele o quadro não reage.
+  final VoidCallback? aoTocar;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final quadro = Container(
       padding: const .all(10),
       decoration: BoxDecoration(
         color: Cores.cartao,
@@ -92,6 +96,12 @@ class Indicador extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (aoTocar == null) return quadro;
+    return Semantics(
+      button: true,
+      label: 'Saber mais sobre $rotulo',
+      child: InkWell(onTap: aoTocar, borderRadius: .circular(8), child: quadro),
     );
   }
 }
