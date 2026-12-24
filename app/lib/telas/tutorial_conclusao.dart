@@ -96,7 +96,7 @@ Future<void> mostrarPassoConcluido(
             const SizedBox(height: 4),
             Text(passoFeito(novos.last.requisito), textAlign: .center, style: estiloTituloTela.copyWith(fontSize: 20)),
             const SizedBox(height: 16),
-            _Recebido(recompensa: somarRecompensas(novos.map((p) => p.recompensa))),
+            CaixaRecompensa(recompensa: somarRecompensas(novos.map((p) => p.recompensa))),
             const SizedBox(height: 14),
             ClipRRect(
               borderRadius: .circular(3),
@@ -164,7 +164,7 @@ Future<void> mostrarTutorialConcluido(
                   style: TextStyle(fontSize: 15, color: Cores.textoMedio, height: 1.4),
                 ),
                 const SizedBox(height: 20),
-                _Recebido(recompensa: recompensa),
+                CaixaRecompensa(recompensa: recompensa),
                 const SizedBox(height: 24),
                 FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Começar a jogar')),
               ],
@@ -176,11 +176,12 @@ Future<void> mostrarTutorialConcluido(
   ),
 );
 
-/// "VOCÊ RECEBEU" e uma linha por item, com o número em verde.
-class _Recebido extends StatelessWidget {
-  const _Recebido({required this.recompensa});
+/// "VOCÊ RECEBEU" (ou outro [titulo]) e uma linha por item, com o número em verde.
+class CaixaRecompensa extends StatelessWidget {
+  const CaixaRecompensa({super.key, required this.recompensa, this.titulo = 'VOCÊ RECEBEU'});
 
   final RecompensaTutorial recompensa;
+  final String titulo;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +196,7 @@ class _Recebido extends StatelessWidget {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text('VOCÊ RECEBEU', style: estiloRotulo.copyWith(letterSpacing: 1)),
+          Text(titulo, style: estiloRotulo.copyWith(letterSpacing: 1)),
           if (linhas.isEmpty)
             const LinhaValor(rotulo: 'Nada desta vez', valor: '—', negrito: false)
           else

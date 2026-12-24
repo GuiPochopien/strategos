@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
 import 'guia.dart';
+import 'tutorial_conclusao.dart';
 
 /// O que fazer no passo e onde no app: ("Explore uma província", "Império → Explorar").
 (String, String?) instrucaoPasso(RequisitoTutorial r) => switch (r) {
@@ -134,7 +135,10 @@ class TutorialCartao extends StatelessWidget {
               (final o, final onde?) => '$o ($onde).',
               (final o, null) => '$o.',
             }, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
-            LinhaValor(rotulo: 'Recompensa', valor: textoRecompensa(atual.recompensa), cor: Cores.verde),
+            const SizedBox(height: 6),
+            Text('RECOMPENSA', style: estiloRotulo.copyWith(letterSpacing: 1)),
+            for (final (nome, n) in linhasRecompensa(atual.recompensa))
+              LinhaValor(rotulo: nome, valor: '+${inteiro(n)}', cor: Cores.verde),
           ],
           // em telas estreitas, os dois botões quebram a linha em vez de transbordar
           Wrap(
@@ -229,7 +233,7 @@ class _ConfirmarTutorialState extends State<_ConfirmarTutorial> {
               AsyncSnapshot(data: final TutorialAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  LinhaValor(rotulo: 'Você recebe', valor: textoRecompensa(r.recompensa), cor: Cores.verde),
+                  CaixaRecompensa(recompensa: r.recompensa, titulo: 'VOCÊ RECEBE'),
                   const SizedBox(height: 12),
                   AlvoGuia(
                     ativo: !pular && (GuiaControlador.of(context)?.emAndamento ?? false),

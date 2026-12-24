@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/guia.dart';
 import 'package:strategos/telas/painel_acao.dart';
-import 'package:strategos/telas/tutorial_cartao.dart';
+import 'package:strategos/telas/tutorial_conclusao.dart';
 
 import 'apoio.dart';
 
@@ -53,7 +53,11 @@ void main() {
     final t = EstadoImperio.fromJson(api.estadoJson()).tutorial;
     expect(find.text('TUTORIAL · PASSO 1 DE ${t.passos.length}'), findsWidgets); // pílula e cartão
     expect(find.text('Construa uma mina'), findsOneWidget); // título do balão
-    expect(find.text(textoRecompensa(t.atual!.recompensa)), findsWidgets); // a recompensa no balão
+    // a recompensa no balão, um item por linha
+    for (final (nome, n) in linhasRecompensa(t.atual!.recompensa)) {
+      expect(find.text(nome), findsWidgets);
+      expect(find.text('+$n'), findsWidgets);
+    }
     // fora do alvo, o toque não chega: a folha de Explorar não abre
     await tester.tap(find.text('Explorar'), warnIfMissed: false);
     await esperar(tester);

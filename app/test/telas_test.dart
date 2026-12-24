@@ -10,7 +10,7 @@ import 'package:strategos/telas/estratagemas_secao.dart';
 import 'package:strategos/telas/combate_textos.dart';
 
 import 'package:strategos/telas/noticias_tela.dart';
-import 'package:strategos/telas/tutorial_cartao.dart';
+import 'package:strategos/telas/tutorial_conclusao.dart';
 
 import 'apoio.dart';
 
@@ -156,7 +156,10 @@ void main() {
     expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsWidgets); // cartão e pílula
     expect(find.text('1 de ${t.passos.length} feitos'), findsOneWidget);
     final segundo = t.passos[1];
-    expect(find.text(textoRecompensa(segundo.recompensa)), findsWidgets);
+    for (final (nome, n) in linhasRecompensa(segundo.recompensa)) {
+      expect(find.text(nome), findsWidgets);
+      expect(find.text('+$n'), findsWidgets);
+    }
   });
 
   testWidgets('ausência: ao abrir, o resumo do que aconteceu e o atalho para os relatórios', (tester) async {

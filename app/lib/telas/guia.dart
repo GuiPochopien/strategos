@@ -4,6 +4,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'painel_acao.dart';
 import 'tutorial_cartao.dart';
+import 'tutorial_conclusao.dart';
 
 /// Guia do tutorial, como nos jogos de hoje: a tela escurece, só o botão do próximo passo fica aceso
 /// (com contorno dourado) e um balão diz o que fazer e o que o passo dá. Cada tela decide o que destacar a partir do passo guiado; o
@@ -382,10 +383,9 @@ class _AlvoGuiaState extends State<AlvoGuia> with SingleTickerProviderStateMixin
     };
   }
 
-  static String? _recompensaBalao(GuiaControlador? guia) {
+  static List<(String, int)> _recompensaBalao(GuiaControlador? guia) {
     final passo = guia?.tutorial?.atual;
-    if (passo == null || passo.recompensa.vazia) return null;
-    return textoRecompensa(passo.recompensa);
+    return passo == null ? const [] : linhasRecompensa(passo.recompensa);
   }
 }
 
@@ -510,7 +510,9 @@ class _Balao extends StatelessWidget {
 
   final String? titulo;
   final String texto;
-  final String? recompensa;
+
+  /// Itens da recompensa do passo ("Mina", 1), um por linha.
+  final List<(String, int)> recompensa;
 
   /// A seta sai de cima do balão (alvo acima dele), de baixo, ou não aparece (null);
   /// [setaX] de −1 (esquerda) a 1 (direita).
@@ -552,21 +554,27 @@ class _Balao extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 Text(texto, style: const TextStyle(fontSize: 14, color: Cores.texto, height: 1.35)),
-                if (recompensa case final r?) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Text('Recompensa', style: TextStyle(fontSize: 13, color: Cores.textoSuave)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          r,
-                          textAlign: .end,
-                          style: const TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.verde),
-                        ),
-                      ),
-                    ],
+                if (recompensa.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'RECOMPENSA',
+                    style: TextStyle(fontSize: 11, fontWeight: .w600, letterSpacing: 1, color: Cores.textoSuave),
                   ),
+                  for (final (nome, n) in recompensa)
+                    Padding(
+                      padding: const .only(top: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(nome, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+                          ),
+                          Text(
+                            '+$n',
+                            style: const TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.verde),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ],
             ),
