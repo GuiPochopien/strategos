@@ -217,6 +217,8 @@ export interface Config {
     validadeHoras: number;
     /** Sabotagem: chance como a da espionagem com outro peso do defensor; corta a produção do alvo. */
     sabotagem: { pesoDefensor: number; corteProducao: number; duracaoHoras: number };
+    /** Espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra treino). */
+    encerraProtecaoETregua: boolean;
   };
   /** Estratagemas: comprados com prestígio, usados sem gastar turnos, um de cada tipo ativo por vez. */
   estratagemas: {
@@ -634,6 +636,7 @@ export function carregarConfig(json: unknown): Config {
         corteProducao: num(json, "espionagem.sabotagem.corte_producao"),
         duracaoHoras: num(json, "espionagem.sabotagem.duracao_horas"),
       },
+      encerraProtecaoETregua: bool(json, "espionagem.encerra_protecao_e_tregua"),
     },
     estratagemas: {
       custoPrestigio: num(json, "estratagemas.custo_prestigio"),

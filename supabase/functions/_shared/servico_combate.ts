@@ -10,6 +10,7 @@ import {
   alcance,
   type Config,
   criarSorteio,
+  encerraAoEspionar,
   espionar,
   forcaAtaqueEstimada,
   formacoesDisponiveis,
@@ -47,6 +48,25 @@ function inicioDoDia(inicioRound: Date, agora: Date): Date {
 
 const protegido = (imp: Imperio, agora: Date) => agora < imp.protegidoAte;
 const emTregua = (imp: Imperio, agora: Date) => imp.treguaAte !== null && agora < imp.treguaAte;
+const situacaoDeQuemAge = (imp: Imperio, agora: Date) => ({
+  protegido: protegido(imp, agora),
+  emTregua: emTregua(imp, agora),
+});
+
+/** Para a prévia e a resposta de espionar e sabotar: o que a ação encerra de quem age. */
+const avisosEncerra = (e: { protecao: boolean; tregua: boolean }) => ({
+  encerraProtecao: e.protecao,
+  encerraTregua: e.tregua,
+});
+
+/** Espionar ou sabotar encerra agora a proteção de início e a trégua de quem age (regras: encerraAoEspionar). */
+async function salvarEncerramentos(tx: Sql, imperioId: string, e: { protecao: boolean; tregua: boolean }, agora: Date) {
+  if (!e.protecao && !e.tregua) return;
+  await salvarDadosCombate(tx, imperioId, {
+    ...(e.protecao ? { protegidoAte: agora } : {}),
+    ...(e.tregua ? { treguaAte: agora } : {}),
+  });
+}
 
 /** Sucesso de espionagem de `espiao` sobre `alvo` ainda válido em `agora`. */
 async function espionouComSucesso(sql: Sql, config: Config, espiao: string, alvo: string, agora: Date) {
@@ -95,6 +115,7 @@ async function situacaoDoAtaque(
     atacanteEmTregua: emTregua(atk, agora),
     defensorProtegido: protegido(def, agora),
     defensorEmTregua: emTregua(def, agora),
+    defensorTreino: def.treino,
     elo: {
       atacante: { elo: atk.elo, batalhas: atk.nBatalhas },
       defensor: { elo: def.elo, batalhas: def.nBatalhas },
@@ -313,12 +334,20 @@ async function espionarAlvo(
     if (confirmar) await registrar(tx, espiao, jogadorId, "espionar", corpo, resposta, 0, antes, null, agora);
     return resposta;
   }
-  // A prévia diz só o custo: o resultado depende do sorteio e do alvo.
-  if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos };
+  const encerra = encerraAoEspionar(config, situacaoDeQuemAge(espiao, agora), alvo.treino);
+  // A prévia diz só o custo (e o que encerra): o resultado depende do sorteio e do alvo.
+  if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos, ...avisosEncerra(encerra) };
 
   await salvarEstado(tx, espiao.id, r.espiao, e.relogio.calculadosEm);
   if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
-  const resposta = { ok: true as const, turnosGastos: r.turnosGastos, producao: r.producao, relatorio: r.relatorio };
+  await salvarEncerramentos(tx, espiao.id, encerra, agora);
+  const resposta = {
+    ok: true as const,
+    turnosGastos: r.turnosGastos,
+    ...avisosEncerra(encerra),
+    producao: r.producao,
+    relatorio: r.relatorio,
+  };
   const acaoId = await registrar(tx, espiao, jogadorId, "espionar", corpo, resposta, r.turnosGastos, antes, {
     estado: r.espiao,
     relogio: { ...e.relogio, turnos: r.espiao.turnos },
@@ -374,11 +403,13 @@ async function sabotarAlvo(
     if (confirmar) await registrar(tx, sab, jogadorId, "sabotar", corpo, resposta, 0, antes, null, agora);
     return resposta;
   }
-  // A prévia diz só o custo: o resultado depende do sorteio e do alvo.
-  if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos };
+  const encerra = encerraAoEspionar(config, situacaoDeQuemAge(sab, agora), alvo.treino);
+  // A prévia diz só o custo (e o que encerra): o resultado depende do sorteio e do alvo.
+  if (!confirmar) return { ok: true as const, turnosGastos: r.turnosGastos, ...avisosEncerra(encerra) };
 
   await salvarEstado(tx, sab.id, r.sabotador, s.relogio.calculadosEm);
   if (duplos) await salvarDadosCombate(tx, alvo.id, { espioesDuplos: false });
+  await salvarEncerramentos(tx, sab.id, encerra, agora);
   let sabotadaAte: string | null = null;
   if (r.relatorio.sucesso) {
     const fim = new Date(agora.getTime() + r.relatorio.duracaoHoras! * MS_POR_HORA);
@@ -390,6 +421,7 @@ async function sabotarAlvo(
   const resposta = {
     ok: true as const,
     turnosGastos: r.turnosGastos,
+    ...avisosEncerra(encerra),
     producao: r.producao,
     relatorio: { ...r.relatorio, sabotadaAte },
   };

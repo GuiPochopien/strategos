@@ -51,6 +51,8 @@ export interface Elo {
 
 /** O que o servidor sabe sobre os dois impérios no instante do ataque. */
 export interface SituacaoAtaque {
+  /** O defensor é um império de treino (sem dono): atacá-lo não encerra a proteção. */
+  defensorTreino?: boolean;
   /** Formação de defesa escolhida pelo defensor, ou null. */
   formacaoDefesa: string | null;
   /** O atacante espionou o alvo com sucesso nas últimas 24 h. */
@@ -389,7 +391,8 @@ export function prepararAtaque(
     custo,
     producao,
     turnosGastos: turnos,
-    encerraProtecao: situacao.atacanteProtegido,
+    // império de treino é alvo de treino: atacá-lo não encerra a proteção (decisão do dono)
+    encerraProtecao: situacao.atacanteProtegido && !situacao.defensorTreino,
   };
 }
 

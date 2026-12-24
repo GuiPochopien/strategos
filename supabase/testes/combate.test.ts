@@ -121,13 +121,13 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals(estado.derivados.combate.turnosAtaque, CONFIG_JSON.acoes_turnos.atacar);
     });
 
-    await t.step("ataque com proteção: alvo protegido recusado; atacar encerra a própria proteção", async () => {
+    await t.step("ataque com proteção: alvo protegido recusado; atacar treino não encerra a proteção", async () => {
       em(10);
       const recusa = await previa(ana, { acao: "atacar", alvo: biaId, tipo: "saque", tropas: { infantaria: 10 } });
       assertEquals(recusa.motivo, "alvo_protegido");
       const p = await previa(ana, { acao: "atacar", alvo: t12, tipo: "invasao", tropas: { infantaria: 150 } });
       assert(p.ok);
-      assertEquals(p.encerraProtecao, true);
+      assertEquals(p.encerraProtecao, false); // império de treino: a proteção continua
       assertEquals(p.relatorio, undefined); // a prévia não mostra nada da batalha
       assertEquals(p.turnosGastos, CONFIG_JSON.acoes_turnos.atacar);
       // a força estimada do próprio ataque não depende do alvo (sem espionagem, nada se sabe dele)
@@ -158,7 +158,7 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals(b.defensor_antes.estado.tropas, tropasT);
 
       const depoisAna = await imperio(anaId), depoisT = await imperio(t12);
-      assertEquals(depoisAna.protegido_ate.getTime(), agora.getTime()); // perdeu a proteção
+      assert(depoisAna.protegido_ate > agora); // atacou treino: continua protegida
       assertEquals(depoisAna.provincias + depoisT.provincias, antesAna.provincias + antesT.provincias);
       assertEquals(depoisAna.n_batalhas, 1);
       assertEquals(depoisT.n_batalhas, 1);
@@ -178,7 +178,14 @@ Deno.test("combate no servidor", async (t) => {
     await t.step("espionagem: a prévia só mostra o custo; sucesso aparece nos alvos", async () => {
       em(80); // proteções de início acabaram
       const p = await previa(ana, { acao: "espionar", alvo: t20 });
-      assertEquals(p, { confirmada: false, pedido: { acao: "espionar", alvo: t20 }, ok: true, turnosGastos: 1 });
+      assertEquals(p, {
+        confirmada: false,
+        pedido: { acao: "espionar", alvo: t20 },
+        ok: true,
+        turnosGastos: 1,
+        encerraProtecao: false,
+        encerraTregua: false,
+      });
       const ataque = { acao: "atacar", alvo: t20, tipo: "saque", tropas: { infantaria: 10 }, formacao: null };
       const antes = (await previa(ana, ataque)).forcaAtaqueEstimada;
       let r: Json = null;
@@ -270,6 +277,21 @@ Deno.test("combate no servidor", async (t) => {
       assert((await previa(bia, { acao: "tregua" })).ok);
     });
 
+    await t.step("espionar um jogador encerra a trégua de quem espiona; treino não", async () => {
+      assert((await acao(bia, { acao: "tregua" })).ok);
+      const fim = (await imperio(biaId)).tregua_ate;
+      assert(fim > agora);
+      const treino = await previa(bia, { acao: "espionar", alvo: t12 });
+      assertEquals([treino.encerraProtecao, treino.encerraTregua], [false, false]);
+      const p = await previa(bia, { acao: "espionar", alvo: anaId });
+      assertEquals([p.encerraProtecao, p.encerraTregua], [false, true]);
+      assertEquals((await imperio(biaId)).tregua_ate.getTime(), fim.getTime()); // a prévia não grava
+      const r = await acao(bia, { acao: "espionar", alvo: anaId });
+      assert(r.ok, JSON.stringify(r));
+      assertEquals(r.encerraTregua, true);
+      assertEquals((await imperio(biaId)).tregua_ate.getTime(), agora.getTime());
+    });
+
     await t.step("pedidos inválidos e alvos de fora", async () => {
       const r1 = await acao(ana, { acao: "atacar", alvo: "abc", tipo: "saque", tropas: {} });
       assertEquals([r1.ok, r1.motivo], [false, "pedido_invalido"]);
@@ -343,7 +365,7 @@ Deno.test("combate no servidor", async (t) => {
       assertFalse("relatorio" in paraBia || "ganhos" in paraBia || "perdas" in paraBia);
       // a espionagem fracassada de Ana: só Bia (o alvo) fica sabendo
       assert(daBia.some((n) => n.tipo === "espionagem_sofrida" && n.espiao.id === anaId));
-      assertFalse(daAna.some((n) => n.tipo === "espionagem_sofrida"));
+      assertFalse(daAna.some((n) => n.tipo === "espionagem_sofrida" && n.espiao.id === anaId));
       // trégua e entrada são públicas; impérios de treino não "entram"
       assert(daAna.some((n) => n.tipo === "tregua" && n.imperio.id === biaId));
       assert(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === biaId));

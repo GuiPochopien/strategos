@@ -132,3 +132,16 @@ export function espionar(
   }
   return { ok: true, espiao: e, relatorio, turnosGastos: turnos, producao };
 }
+
+/**
+ * Espionar ou sabotar encerra a proteção de início e a trégua de quem age (`encerra_protecao_e_tregua`),
+ * menos contra um império de treino, que é só treino (decisão do dono).
+ */
+export function encerraAoEspionar(
+  config: Config,
+  quemAge: { protegido: boolean; emTregua: boolean },
+  alvoTreino: boolean,
+): { protecao: boolean; tregua: boolean } {
+  const vale = config.espionagem.encerraProtecaoETregua && !alvoTreino;
+  return { protecao: vale && quemAge.protegido, tregua: vale && quemAge.emTregua };
+}

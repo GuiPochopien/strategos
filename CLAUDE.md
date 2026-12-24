@@ -173,6 +173,11 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     (24). Regras: `terrenoEfetivo`. Os testes que comparam com o simulador usam `configComTerreno()`/`configSimulador()`.
     App: o quadro Terreno mostra o terreno do dia.
 
+26. Império de treino não encerra a proteção: atacá-lo (o passo 9 do tutorial) não tira a proteção de início de quem
+    ataca (`SituacaoAtaque.defensorTreino`). Espionar ou sabotar um jogador encerra a proteção de início e a trégua de quem
+    age (`espionagem.encerra_protecao_e_tregua`, regras `encerraAoEspionar`); contra treino, nunca. A prévia e a resposta
+    trazem `encerraProtecao` e `encerraTregua`.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 

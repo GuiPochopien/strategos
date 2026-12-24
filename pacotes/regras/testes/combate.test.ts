@@ -10,6 +10,7 @@ import {
   type SituacaoAtaque,
 } from "../src/combate.ts";
 import { provinciasLivres } from "../src/economia.ts";
+import { encerraAoEspionar } from "../src/espionagem.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
 import { criarSorteio, SORTEIO_NEUTRO } from "../src/sorteio.ts";
 import { configSimulador, quase } from "./ajuda.ts";
@@ -201,6 +202,11 @@ Deno.test("prévia do ataque: custo e turnos, sem depender da força do alvo", (
   assertEquals(p1.atacante.turnos, a.turnos - 2);
   assertEquals(p1.encerraProtecao, false);
   assertEquals(preparar(caso(a, fraco, {}, { atacanteProtegido: true })).encerraProtecao, true);
+  // atacar um império de treino não encerra a proteção
+  assertEquals(
+    preparar(caso(a, fraco, {}, { atacanteProtegido: true, defensorTreino: true })).encerraProtecao,
+    false,
+  );
   assertEquals(preparar(caso(imperio("roma"), fraco)).turnosGastos, c.acoesTurnos.atacar);
 });
 
@@ -364,4 +370,13 @@ Deno.test("estratagemas no ataque: marcha forçada gasta menos turnos; fortifica
   const forte = resolverBatalha(c, p, CTX, d, situacao({ muralhaTemporariaDefensor: 3 }), cs.pedido, SORTEIO_NEUTRO);
   assert(forte.relatorio.forcaDefesa > semForte.relatorio.forcaDefesa);
   assertEquals(forte.defensor.muralha, semForte.defensor.muralha);
+});
+
+Deno.test("espionar ou sabotar encerra a proteção e a trégua de quem age, menos contra treino", () => {
+  const ambos = { protegido: true, emTregua: true };
+  assertEquals(encerraAoEspionar(c, ambos, false), { protecao: true, tregua: true });
+  assertEquals(encerraAoEspionar(c, ambos, true), { protecao: false, tregua: false });
+  assertEquals(encerraAoEspionar(c, { protegido: false, emTregua: true }, false), { protecao: false, tregua: true });
+  const desligado = { ...c, espionagem: { ...c.espionagem, encerraProtecaoETregua: false } };
+  assertEquals(encerraAoEspionar(desligado, ambos, false), { protecao: false, tregua: false });
 });

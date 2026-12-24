@@ -25,7 +25,6 @@ import {
   type EstadoImperio,
   executarLote,
   exerciciosRestantes,
-  fatorCiv,
   formacoesDisponiveis,
   limiteExercito,
   manutencao,
