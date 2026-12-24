@@ -77,11 +77,13 @@ try {
   await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
   await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 20 });
 
-  agora = new Date(T0.getTime() + 3 * 24 * H + 9 * H); // dia 3: há desgaste para mostrar
+  agora = new Date(T0.getTime() + 4 * 24 * H + 9 * H); // dia 4: há desgaste e a proteção de início acabou
   await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
   // Tutorial: recebe as recompensas dos primeiros passos; os outros ficam para o app mostrar.
+  // (a recompensa de um passo cumprido já vem sozinha com a ação; aqui só se recebe o que faltar)
   for (const passo of ["construir_mina", "construir_fazenda_e_mercado", "explorar", "governar_em_lote_5"]) {
-    await exigir(u.id, { acao: "tutorial", passo });
+    const r = await chamar("acao", u.id, { acao: "tutorial", passo });
+    if (!r.ok && r.motivo !== "ja_recebido") throw new Error(`tutorial ${passo}: ${r.mensagem}`);
   }
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
@@ -96,6 +98,7 @@ try {
     if (r.relatorio.sucesso) break;
   }
   agora = new Date(agora.getTime() + 20 * 60_000);
+  await exigir(u.id, { acao: "governar", n: 15 }); // ouro para a formação
   await exigir(u.id, {
     acao: "atacar",
     alvo: alvo("Treino 12"),
@@ -143,13 +146,25 @@ try {
   await exigir(rival.id, { acao: "tregua" });
 
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
+  salvar("ausencia", await chamar("ausencia", u.id));
+  // de volta ao jogo: um saque a um império de treino deixa um exército em marcha para a aba Exército mostrar
+  const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<string, number>;
+  const { espioes: _espioes, ...soldados } = emCasa;
+  soldados.infantaria -= 10; // dez ficam em casa (a prévia do ataque do demo usa 10)
+  await exigir(u.id, { acao: "atacar", alvo: alvo("Treino 20"), tipo: "saque", tropas: soldados, formacao: "cunha" });
+  // O demo mostra o tutorial pela metade (o cartão, a prévia de receber e a de pular), mas a recompensa automática
+  // já entregou os passos que o roteiro cumpriu. Só neste banco local: tira as entregas depois do 4º passo.
+  await sql`alter table imperio_tutorial disable trigger imperio_tutorial_so_inclusao`;
+  await sql`
+    delete from imperio_tutorial where imperio_id = ${imperioDemo.id}
+    and passo not in ('construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5')`;
+  await sql`alter table imperio_tutorial enable trigger imperio_tutorial_so_inclusao`;
   salvar("round", await chamar("round", u.id));
   salvar("estado", await chamar("estado", u.id));
   salvar("alvos", await chamar("alvos", u.id));
   salvar("relatorios", await chamar("relatorios", u.id));
   salvar("ranking", await chamar("ranking", u.id));
   salvar("noticias", await chamar("noticias", u.id));
-  salvar("ausencia", await chamar("ausencia", u.id));
   const historicos: Record<string, unknown> = {};
   for (const a of alvos) historicos[a.id] = await chamar("noticias", u.id, { imperio: a.id });
   salvar("noticias_imperios", { porImperio: historicos });

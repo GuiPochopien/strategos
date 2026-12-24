@@ -2,8 +2,30 @@
  "imperio": null,
  "noticias": [
   {
-   "id": "tregua-33",
-   "em": "2026-12-04T23:50:00.000Z",
+   "id": "batalha-4",
+   "em": "2026-12-06T08:50:00.000Z",
+   "tipo": "batalha",
+   "atacante": {
+    "id": "7",
+    "nome": "Império do Leste",
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago"
+   },
+   "defensor": {
+    "id": "2",
+    "nome": "Treino 20",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito"
+   },
+   "tipoAtaque": "saque",
+   "atacanteVenceu": true,
+   "provinciasTomadas": 0,
+   "papel": "ataque",
+   "prestigio": 11.525607588122913
+  },
+  {
+   "id": "tregua-41",
+   "em": "2026-12-05T23:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
     "id": "8",
@@ -14,14 +36,14 @@
   },
   {
    "id": "sabotagem-2",
-   "em": "2026-12-04T23:50:00.000Z",
+   "em": "2026-12-05T23:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
   },
   {
    "id": "batalha-3",
-   "em": "2026-12-04T23:20:00.000Z",
+   "em": "2026-12-05T23:20:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "8",
@@ -42,8 +64,8 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-4",
-   "em": "2026-12-04T22:30:00.000Z",
+   "id": "espionagem-2",
+   "em": "2026-12-05T22:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
     "id": "8",
@@ -54,7 +76,7 @@
   },
   {
    "id": "batalha-2",
-   "em": "2026-12-04T22:00:00.000Z",
+   "em": "2026-12-05T22:00:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "8",
@@ -76,7 +98,7 @@
   },
   {
    "id": "batalha-1",
-   "em": "2026-12-04T21:20:00.000Z",
+   "em": "2026-12-05T21:20:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "7",
@@ -94,7 +116,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.791744954997869
+   "prestigio": 12.168826793953937
   },
   {
    "id": "entrada-8",

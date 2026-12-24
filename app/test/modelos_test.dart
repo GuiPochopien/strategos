@@ -24,8 +24,13 @@ void main() {
     expect(e.militar.tiposTropa.first, 'infantaria');
     expect(e.militar.custoTreino['infantaria']!['ouro'], greaterThan(0));
     // as batalhas do demo são sorteadas: confere a soma, não um número fixo
-    expect(e.soldados, e.tropas.entries.where((t) => t.key != 'espioes').fold(0, (a, t) => a + t.value));
-    expect(e.muralha, 2);
+    // os soldados contam também os que estão em marcha
+    final todas = [...e.tropas.entries, ...e.tropasFora.entries].where((t) => t.key != 'espioes');
+    expect(e.soldados, todas.fold(0, (a, t) => a + t.value));
+    expect(e.marchas, hasLength(1));
+    expect(e.marchas.first.soldados, e.tropasFora.values.fold(0, (a, b) => a + b));
+    expect(e.marchas.first.saque['ouro'], greaterThan(0));
+    expect(e.muralha, inInclusiveRange(1, 2)); // reforçada a 2; perde 1 se o saque do rival (sorteado) vencer
     expect(e.desgaste.algumEfeito, isTrue);
 
     // regras de dezembro: imposto, conta da produção, quartel e muralha
@@ -39,7 +44,7 @@ void main() {
       expect(soma, closeTo(e.producaoPorTurno[r]!, 1e-6), reason: r);
     }
     expect(e.producaoDetalhada.linhas['ouro']!.map((l) => l.fonte), contains('imposto'));
-    expect(e.militar.muralhaBonus, closeTo(0.04, 1e-9)); // nível 2
+    expect(e.militar.muralhaBonus, closeTo(0.02 * e.muralha, 1e-9));
     expect(e.militar.muralhaManutencaoPedra, greaterThan(0));
     expect(e.militar.descontoComMaisUmQuartel, greaterThan(e.militar.descontoTropas));
 
@@ -224,12 +229,22 @@ void main() {
           'espiao': {'id': '9', 'nome': 'Esparta'},
         },
       ],
+      'exercitosVoltaram': [
+        {
+          'id': '3',
+          'em': '2026-12-01T21:00:00Z',
+          'alvo': {'id': '5', 'nome': 'Tebas'},
+          'tropas': {'cavalaria': 9, 'infantaria': 40},
+          'saque': {'ouro': 120.7, 'comida': 30.2, 'pedra': 0, 'ferro': 0},
+        },
+      ],
       'protecaoAcabou': true,
       'treguaAcabou': false,
     });
     expect(b.temNovidade, isTrue);
     expect(linhasAusencia(b).map((l) => l.$1), [
       'Esparta venceu uma invasão contra você. Levou 3 províncias. Você perdeu 12 infantaria. -5 prestígio.',
+      'Seu exército voltou do ataque a Tebas com 40 infantaria, 9 cavalaria, trazendo 120 ouro, 30 comida.',
       'Espiões de Esparta falharam ao espionar você (2 vezes).',
       'Sua proteção de iniciante acabou: agora podem atacar você.',
       'Você perdeu 12 turnos por estar no máximo. Volte antes para não desperdiçar.',

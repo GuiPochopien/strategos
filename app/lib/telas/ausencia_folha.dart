@@ -30,6 +30,20 @@ String _ataque(AtaqueSofrido a) {
   ].join(' ');
 }
 
+String _volta(Marcha m) {
+  final tropas = [
+    for (final t in ordemTropas)
+      if ((m.tropas[t] ?? 0) > 0) '${inteiro(m.tropas[t]!)} ${rotulo(t)}',
+  ];
+  final saque = listaCusto({for (final e in m.saque.entries) e.key: e.value.floorToDouble()});
+  return [
+    'Seu exército voltou${m.alvo == null ? '' : ' do ataque a ${m.alvo}'}',
+    if (tropas.isNotEmpty) ' com ${tropas.join(', ')}',
+    if (saque.isNotEmpty) ', trazendo $saque',
+    '.',
+  ].join();
+}
+
 /// As linhas do relatório, da mais importante para a menos.
 List<(String, Tom)> linhasAusencia(Ausencia a) {
   final d = a.desgaste;
@@ -48,6 +62,7 @@ List<(String, Tom)> linhasAusencia(Ausencia a) {
   }
   return [
     for (final at in a.ataques) (_ataque(at), at.venceu ? Tom.bom : Tom.ruim),
+    for (final m in a.voltas) (_volta(m), Tom.bom),
     for (final MapEntry(:key, :value) in espioes.entries)
       ('Espiões de $key falharam ao espionar você${value > 1 ? ' ($value vezes)' : ''}.', Tom.neutro),
     for (final s in a.sabotagens.where((s) => s.sucesso))

@@ -1,7 +1,7 @@
 {
  "round": {
   "nome": "Alfa 1",
-  "dia": 4,
+  "dia": 5,
   "dias": 14
  },
  "total": 8,
@@ -27,7 +27,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
-    "valor": 1048
+    "valor": 1023
    },
    {
     "posicao": 3,
@@ -49,7 +49,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 494
+    "valor": 511
    },
    {
     "posicao": 5,
@@ -60,7 +60,7 @@
     "civilizacao": "persia",
     "civilizacaoNome": "Pérsia",
     "proprio": false,
-    "valor": 451
+    "valor": 440
    },
    {
     "posicao": 6,
@@ -71,7 +71,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
-    "valor": 295
+    "valor": 293
    },
    {
     "posicao": 7,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 259
+    "valor": 254
    },
    {
     "posicao": 8,
@@ -93,7 +93,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 187
+    "valor": 183
    }
   ],
   "voce": {
@@ -105,7 +105,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 494
+   "valor": 511
   }
  },
  "estratego": {
@@ -119,7 +119,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 1231
+    "valor": 1246
    },
    {
     "posicao": 2,
@@ -134,17 +134,6 @@
    },
    {
     "posicao": 3,
-    "id": "2",
-    "nome": "Treino 20",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "egito",
-    "civilizacaoNome": "Egito",
-    "proprio": false,
-    "valor": 1200
-   },
-   {
-    "posicao": 4,
     "id": "3",
     "nome": "Treino 30",
     "dono": null,
@@ -155,7 +144,7 @@
     "valor": 1200
    },
    {
-    "posicao": 5,
+    "posicao": 4,
     "id": "4",
     "nome": "Treino 45",
     "dono": null,
@@ -166,7 +155,7 @@
     "valor": 1200
    },
    {
-    "posicao": 6,
+    "posicao": 5,
     "id": "5",
     "nome": "Treino 70",
     "dono": null,
@@ -177,7 +166,7 @@
     "valor": 1200
    },
    {
-    "posicao": 7,
+    "posicao": 6,
     "id": "6",
     "nome": "Treino 100",
     "dono": null,
@@ -186,6 +175,17 @@
     "civilizacaoNome": "Mongóis",
     "proprio": false,
     "valor": 1200
+   },
+   {
+    "posicao": 7,
+    "id": "2",
+    "nome": "Treino 20",
+    "dono": null,
+    "treino": true,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "valor": 1185
    },
    {
     "posicao": 8,
@@ -208,7 +208,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 1231
+   "valor": 1246
   }
  }
 }

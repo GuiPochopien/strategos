@@ -178,6 +178,16 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     age (`espionagem.encerra_protecao_e_tregua`, regras `encerraAoEspionar`); contra treino, nunca. A prévia e a resposta
     trazem `encerraProtecao` e `encerraTregua`.
 
+27. Retorno das tropas (`combate.retorno`, não existe no simulador): depois do ataque, os sobreviventes do que foi
+    enviado e o saque voltam em marcha; o exército anda no passo do tipo mais lento (cavalaria 10 min; infantaria,
+    lanceiros e arqueiros 20 min; cerco 40 min). Marcha forçada corta 25%; contra império de treino, metade do tempo.
+    As províncias da invasão ficam na hora. Em marcha, as tropas não defendem nem atacam, mas pagam manutenção e contam
+    no limite do exército e na força do ranking (`EstadoImperio.tropasFora`). Regras: `minutosDeRetorno`,
+    `separarMarcha`; o espião vê a fração em marcha (`emMarcha`). Servidor: tabela `marchas`; a chegada é somada pelo
+    relógio na leitura (`aplicarMarchas`) e gravada com a próxima ação (`salvarEstado` marca `entregue`). A prévia traz
+    `minutosRetorno`, a resposta `voltaEm`, /estado `marchas`, /ausencia `exercitosVoltaram`. App: seção "Em marcha"
+    no Exército. Ideia do dono para depois: prêmios de round como aceleradores de marcha.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -294,6 +304,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   histórico público (feito); 3. Tutorial em passos, com recompensas (feito); 4. Relatório de ausência (feito); 5. Sabotagem (feito);
   6. Estratagemas (feito); 7. Passada estética (com os prints do dono). Ao relatar progresso, terminar com
   "Faltam X passos para o teste definitivo".
+- Feito: Retorno das tropas (decisão 27), nas regras, no servidor e no app (Em marcha, aviso na prévia do ataque,
+  chegada no relatório da batalha e na ausência). O gerar_demo deixa um exército em marcha e o tutorial pela metade
+  (tira, só no banco local, as entregas automáticas depois do 4º passo); o modo demonstração faz a marcha chegar
+  sempre em 12 min.
 - Passada estética (em andamento, aprovada pelo dono no canvas "Strategos: logo, escudos e escolha da civilização",
   slug e3f75754-91e8-402d-ab51-10aaf6a4d8b2): logo A (escudo com Σ e lanças, `assets/logo/logo.svg`, ícones do app), um
   escudo por civilização (`assets/escudos/<id>.svg`, widget `Brasao(civilizacao:)` com flutter_svg; Roma gládio e

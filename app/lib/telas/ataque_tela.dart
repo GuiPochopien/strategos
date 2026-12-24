@@ -105,12 +105,17 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     final r = await widget.api.acaoCombate(pedido);
     if (!mounted) return;
     switch (r) {
-      case CombateAceito(batalha: final relatorio?):
+      case CombateAceito(batalha: final relatorio?, :final voltaEm):
         widget.aoMudar();
         await Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
-            builder: (_) =>
-                RelatorioTela(relatorio: relatorio, ataque: true, oponente: widget.alvo.nome, em: DateTime.now()),
+            builder: (_) => RelatorioTela(
+              relatorio: relatorio,
+              ataque: true,
+              oponente: widget.alvo.nome,
+              em: DateTime.now(),
+              voltaEm: voltaEm,
+            ),
           ),
         );
       case CombateAceito():
@@ -259,6 +264,14 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     const SizedBox(height: 8),
                   ],
                   CaixaLinhas(linhas: linhasPrevia(resultado)),
+                  if (resultado.minutosRetorno case final m? when m > 0) ...[
+                    const SizedBox(height: 8),
+                    Mensagem(
+                      .atencao,
+                      'Atenção: as tropas voltam em ${minutos(m)}, com o que conquistarem. '
+                      'Até lá, não defendem o império.',
+                    ),
+                  ],
                   if (resultado.encerraProtecao) ...[
                     const SizedBox(height: 8),
                     const Aviso(

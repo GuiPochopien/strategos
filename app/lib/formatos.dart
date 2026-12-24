@@ -27,6 +27,20 @@ String duracao(Duration d) {
   return '${d.inSeconds} s';
 }
 
+/// Tempo curto até um instante: "12 min", "1h05", "menos de 1 min".
+String faltaPara(DateTime quando, DateTime agora) {
+  final d = quando.difference(agora);
+  if (d.inMinutes < 1) return 'menos de 1 min';
+  if (d.inHours >= 1) return '${d.inHours}h${(d.inMinutes % 60).toString().padLeft(2, '0')}';
+  return '${d.inMinutes} min';
+}
+
+/// Minutos como texto: "20 min", "7,5 min", "1h10".
+String minutos(double m) {
+  if (m >= 60) return '${m ~/ 60}h${(m % 60).round().toString().padLeft(2, '0')}';
+  return '${numeroCurto(m)} min';
+}
+
 /// "ouro_mercados" → "ouro mercados", "espioes" → "espiões".
 String rotulo(String chave) => [for (final p in chave.split('_')) _comAcento[p] ?? p].join(' ');
 

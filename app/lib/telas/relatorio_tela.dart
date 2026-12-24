@@ -17,6 +17,7 @@ class RelatorioTela extends StatelessWidget {
     required this.ataque,
     required this.oponente,
     required this.em,
+    this.voltaEm,
   });
 
   final RelatorioBatalha relatorio;
@@ -25,6 +26,9 @@ class RelatorioTela extends StatelessWidget {
   final bool ataque;
   final String oponente;
   final DateTime em;
+
+  /// Logo depois de atacar: quando as tropas voltam (com o saque).
+  final DateTime? voltaEm;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +87,15 @@ class RelatorioTela extends StatelessWidget {
             child: ListView(
               padding: const .fromLTRB(20, 16, 20, 16),
               children: [
+                if (voltaEm case final v?) ...[
+                  Mensagem(
+                    .atencao,
+                    'Atenção: as tropas chegam ${dataHora(v)} (em ${faltaPara(v, DateTime.now())})'
+                    '${r.tipo == 'saque' && r.atacanteVenceu ? ', trazendo o saque' : ''}. '
+                    'Até lá, não defendem o império.',
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Grade(
                   colunas: 3,
                   filhos: [

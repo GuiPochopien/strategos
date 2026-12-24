@@ -142,6 +142,8 @@ class EstadoImperio {
     required this.combate,
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
     this.estratagemas = const Estratagemas(),
+    this.marchas = const [],
+    this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
     this.clima,
@@ -209,6 +211,12 @@ class EstadoImperio {
   /// Estratagemas guardados e em efeito.
   final Estratagemas estratagemas;
 
+  /// Exércitos voltando de ataques, do que chega antes ao que chega depois.
+  final List<Marcha> marchas;
+
+  /// Tropas fora de casa (em marcha), por tipo: não defendem nem podem ser enviadas.
+  final Map<String, int> tropasFora;
+
   /// Turnos que chegam por hora pelo relógio.
   final int turnosPorHora;
 
@@ -273,6 +281,8 @@ class EstadoImperio {
       combate: InfoCombate.fromJson(derivados['combate'] as Map<String, dynamic>),
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
       estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
+      marchas: [for (final m in j['marchas'] as List? ?? const []) Marcha.fromJson(m as Map<String, dynamic>)],
+      tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
       imposto: switch (derivados['imposto']) {
         final Map<String, dynamic> i => Imposto.fromJson(i),

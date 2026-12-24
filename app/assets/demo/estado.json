@@ -12,13 +12,13 @@
   "inicio": "2026-12-01T12:00:00.000Z",
   "fim": "2026-12-15T12:00:00.000Z"
  },
- "protegidoAte": "2026-12-04T21:20:00.000Z",
+ "protegidoAte": "2026-12-05T18:00:00.000Z",
  "treguaAte": null,
- "sabotadaAte": "2026-12-05T11:50:00.000Z",
+ "sabotadaAte": "2026-12-06T11:50:00.000Z",
  "formacaoDefesa": "muralha_de_escudos",
- "elo": 1231.263693206478,
+ "elo": 1245.8278203282016,
  "tutorial": {
-  "estratagemas": 1,
+  "estratagemas": 2,
   "obrigatorio": false,
   "passos": [
    {
@@ -184,7 +184,7 @@
   ]
  },
  "estratagemas": {
-  "disponiveis": 1,
+  "disponiveis": 2,
   "custoPrestigio": 50,
   "ativos": {
    "marchaForcada": false,
@@ -204,46 +204,74 @@
    }
   }
  },
+ "marchas": [
+  {
+   "id": "4",
+   "batalhaId": "4",
+   "tipo": "saque",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20"
+   },
+   "voltaEm": "2026-12-06T09:00:00.000Z",
+   "tropas": {
+    "arqueiros": 8,
+    "cavalaria": 13,
+    "infantaria": 69
+   },
+   "saque": {
+    "ouro": 276.6145821149499,
+    "ferro": 27.66145821149499,
+    "pedra": 27.66145821149499,
+    "comida": 207.4609365862124
+   }
+  }
+ ],
  "estado": {
   "civilizacao": "cartago",
   "terreno": "montanha",
   "provincias": 34,
   "provinciasMax": 34,
   "recursos": {
-   "ouro": 2364.6761953614905,
-   "comida": 7724.388591670113,
-   "pedra": 4071.6191112037072,
-   "ferro": 2652.1708670193684
+   "ouro": 1115.6128736800883,
+   "comida": 7489.926168589995,
+   "pedra": 3153.0397183349223,
+   "ferro": 1501.1002185072846
   },
   "populacao": 640,
-  "moral": 80,
-  "prestigio": 10.221744954997867,
+  "moral": 82,
+  "prestigio": 21.57153438207685,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
    "mina": 3
   },
   "tropas": {
-   "infantaria": 36,
-   "arqueiros": 9,
-   "cavalaria": 14,
-   "espioes": 15
+   "infantaria": 10,
+   "arqueiros": 0,
+   "espioes": 25,
+   "cavalaria": 0
   },
-  "turnos": 57,
+  "turnos": 37,
   "bonusTardio": false,
-  "muralha": 2,
-  "desgasteDia": 3,
-  "diaAcaoMilitar": 3,
-  "exercicios": null
+  "muralha": 1,
+  "desgasteDia": 4,
+  "diaAcaoMilitar": 4,
+  "exercicios": null,
+  "tropasFora": {
+   "arqueiros": 8,
+   "cavalaria": 13,
+   "infantaria": 69
+  }
  },
  "derivados": {
   "provinciasLivres": 22,
   "capacidadePopulacao": 640,
   "producaoPorTurno": {
-   "ouro": 57.48631029986963,
-   "comida": 50.13181225554108,
-   "pedra": 42.25147327249023,
-   "ferro": 26.40156453715776
+   "ouro": 40.386310299869635,
+   "comida": 41.23181225554109,
+   "pedra": 28.26393741851369,
+   "ferro": 11.734028683181227
   },
   "producaoDetalhada": {
    "fator": 0.7822685788787485,
@@ -263,7 +291,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -28
+      "valor": -45.099999999999994
      }
     ],
     "comida": [
@@ -277,7 +305,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -17.5
+      "valor": -26.4
      },
      {
       "fonte": "populacao",
@@ -287,7 +315,7 @@
     "pedra": [
      {
       "fonte": "mina",
-      "valor": 26.40156453715776
+      "valor": 11.734028683181227
      },
      {
       "fonte": "provincias_livres",
@@ -295,21 +323,21 @@
      },
      {
       "fonte": "muralha",
-      "valor": -1.36
+      "valor": -0.68
      }
     ],
     "ferro": [
      {
       "fonte": "mina",
-      "valor": 26.40156453715776
+      "valor": 11.734028683181227
      }
     ]
    }
   },
   "turnosPorHora": 3,
   "clima": {
-   "dia": 3,
-   "hoje": "colina",
+   "dia": 4,
+   "hoje": "floresta",
    "efeitos": {
     "colina": {
      "ataqueTropa": {},
@@ -372,16 +400,16 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 239.0440677966102,
+  "riquezaPorTurno": 217.04276401564536,
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -0.30665234864993707,
-   "muralha": -1,
+   "prestigio": -0.6471460314623059,
+   "muralha": 0,
    "moral": 0
   },
   "militar": {
-   "soldados": 59,
+   "soldados": 100,
    "limiteExercito": 256,
    "tiposTropa": [
     "cerco",
@@ -441,18 +469,18 @@
    "muralha": {
     "maximo": 20,
     "custoProximo": {
-     "pedra": 150,
+     "pedra": 100,
      "turnos": 1
     },
-    "bonus": 0.04,
-    "bonusProximo": 0.06,
-    "manutencaoPedra": 1.36,
+    "bonus": 0.02,
+    "bonusProximo": 0.04,
+    "manutencaoPedra": 0.68,
     "manutencaoPorNivel": 0.68,
     "derrotaPerdeNiveis": 1
    },
    "exercicio": {
     "custo": {
-     "ouro": 5.9,
+     "ouro": 10,
      "turnos": 1
     },
     "moral": 3,
@@ -529,7 +557,7 @@
    "tregua": {
     "custo": {
      "ouro": 808,
-     "comida": 59,
+     "comida": 100,
      "pedra": 0,
      "ferro": 0
     },
@@ -539,10 +567,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2364,
-   "comida": 7724,
-   "pedra": 4071,
-   "ferro": 2652
+   "ouro": 1115,
+   "comida": 7489,
+   "pedra": 3153,
+   "ferro": 1501
   },
   "populacao": 640
  }

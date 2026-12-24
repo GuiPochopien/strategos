@@ -25,7 +25,17 @@ class DemoJogoApi implements JogoApi {
   Future<InfoRound> round() async => InfoRound.fromJson(await _ler(_entrou ? 'round' : 'round_sem_imperio'));
 
   @override
-  Future<EstadoImperio> estado() async => EstadoImperio.fromJson(await _ler('estado'));
+  Future<EstadoImperio> estado() async {
+    final j = await _ler('estado');
+    // as respostas gravadas são de outra hora: os exércitos em marcha do demo chegam sempre daqui a 12 min
+    final chegada = DateTime.now().add(const Duration(minutes: 12)).toUtc().toIso8601String();
+    return EstadoImperio.fromJson({
+      ...j,
+      'marchas': [
+        for (final m in j['marchas'] as List? ?? const []) {...m as Map<String, dynamic>, 'voltaEm': chegada},
+      ],
+    });
+  }
 
   @override
   Future<ResultadoAcao> previa(PedidoAcao pedido) async =>

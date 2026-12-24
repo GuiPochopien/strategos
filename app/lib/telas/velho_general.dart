@@ -28,7 +28,7 @@ String? fraseDoGeneral(String passo) => switch (passo) {
   'salvar_formacao' => 'Invencível é quem se prepara antes que o inimigo chegue.',
   'espionar_imperio_treino' => 'Conheça o inimigo e a si mesmo, e não temerá cem batalhas.',
   'montar_composicao' => 'A infantaria segura, a cavalaria rompe. Quem mistura as forças decide a luta.',
-  'atacar_imperio_treino' => 'A vitória é de quem escolhe a hora. A hora é agora.',
+  'atacar_imperio_treino' => 'A vitória é de quem escolhe a hora. Mas quem vai à guerra demora a voltar: enquanto marcham, as tropas não guardam a sua casa.',
   _ => null,
 };
 

@@ -189,6 +189,7 @@ class RelatorioEspionagem {
     required this.composicao,
     required this.formacaoDefesa,
     required this.espioesPerdidos,
+    this.emMarcha,
   });
 
   final bool sucesso;
@@ -207,6 +208,9 @@ class RelatorioEspionagem {
   final String? formacaoDefesa;
   final int espioesPerdidos;
 
+  /// Só no sucesso: fração dos soldados do alvo fora de casa, voltando de um ataque.
+  final double? emMarcha;
+
   factory RelatorioEspionagem.fromJson(Map<String, dynamic> j) => RelatorioEspionagem(
     sucesso: j['sucesso'] as bool,
     chance: _d(j['chance']),
@@ -215,6 +219,7 @@ class RelatorioEspionagem {
     composicao: _numeros(j['composicao']),
     formacaoDefesa: j['formacaoDefesa'] as String?,
     espioesPerdidos: _i(j['espioesPerdidos']),
+    emMarcha: (j['emMarcha'] as num?)?.toDouble(),
   );
 }
 
@@ -584,6 +589,8 @@ sealed class ResultadoCombate {
           },
           treguaAte: _data(j['treguaAte']),
           duracaoTreguaHoras: (j['duracaoHoras'] as num?)?.toDouble(),
+          minutosRetorno: (j['minutosRetorno'] as num?)?.toDouble(),
+          voltaEm: _data(j['voltaEm']),
         )
       : CombateRecusado(motivo: j['motivo'] as String, mensagem: j['mensagem'] as String);
 }
@@ -601,6 +608,8 @@ class CombateAceito extends ResultadoCombate {
     this.sabotagem,
     this.treguaAte,
     this.duracaoTreguaHoras,
+    this.minutosRetorno,
+    this.voltaEm,
   });
 
   final Map<String, double> custo;
@@ -631,6 +640,46 @@ class CombateAceito extends ResultadoCombate {
   /// Só na trégua.
   final DateTime? treguaAte;
   final double? duracaoTreguaHoras;
+
+  /// Só no ataque: minutos até as tropas que sobreviverem voltarem para casa (com o saque).
+  final double? minutosRetorno;
+
+  /// Só no ataque confirmado: quando as tropas chegam.
+  final DateTime? voltaEm;
+}
+
+/// Tropas voltando de um ataque com o saque (de `/estado`).
+class Marcha {
+  const Marcha({
+    required this.id,
+    required this.voltaEm,
+    required this.tropas,
+    required this.saque,
+    this.alvo,
+    this.tipo,
+  });
+
+  final String id;
+  final DateTime voltaEm;
+  final Map<String, int> tropas;
+  final Map<String, double> saque;
+
+  /// Nome do império atacado.
+  final String? alvo;
+
+  /// "invasao" ou "saque".
+  final String? tipo;
+
+  int get soldados => tropas.values.fold(0, (a, b) => a + b);
+
+  factory Marcha.fromJson(Map<String, dynamic> j) => Marcha(
+    id: '${j['id']}',
+    voltaEm: DateTime.parse(j['voltaEm'] as String),
+    tropas: (j['tropas'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, _i(v))),
+    saque: _numeros(j['saque']),
+    alvo: (j['alvo'] as Map<String, dynamic>?)?['nome'] as String?,
+    tipo: j['tipo'] as String?,
+  );
 }
 
 class CombateRecusado extends ResultadoCombate {

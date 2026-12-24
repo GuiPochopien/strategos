@@ -63,6 +63,7 @@ class Ausencia {
     required this.ataques,
     required this.espioes,
     this.sabotagens = const [],
+    this.voltas = const [],
     required this.protecaoAcabou,
     required this.treguaAcabou,
   });
@@ -96,6 +97,9 @@ class Ausencia {
 
   /// Sabotagens sofridas (o nome de quem sabotou só nas que falharam).
   final List<SabotagemSofrida> sabotagens;
+
+  /// Exércitos que voltaram de ataques (com o saque que trouxeram).
+  final List<Marcha> voltas;
   final bool protecaoAcabou;
   final bool treguaAcabou;
 
@@ -104,6 +108,7 @@ class Ausencia {
       ataques.isNotEmpty ||
       espioes.isNotEmpty ||
       sabotagens.isNotEmpty ||
+      voltas.isNotEmpty ||
       turnosPerdidos > 0 ||
       diasDesgaste > 0 ||
       protecaoAcabou ||
@@ -128,6 +133,10 @@ class Ausencia {
       sabotagens: [
         for (final s in j['sabotagensSofridas'] as List? ?? const [])
           SabotagemSofrida.fromJson(s as Map<String, dynamic>),
+      ],
+      voltas: [
+        for (final m in j['exercitosVoltaram'] as List? ?? const [])
+          Marcha.fromJson({...m as Map<String, dynamic>, 'voltaEm': m['em']}),
       ],
       protecaoAcabou: j['protecaoAcabou'] as bool? ?? false,
       treguaAcabou: j['treguaAcabou'] as bool? ?? false,

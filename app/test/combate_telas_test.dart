@@ -132,7 +132,8 @@ void main() {
     final api = await abrirAtacar(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     final batalha = relatorios.batalhas.firstWhere((b) => b.ataque);
-    api.respostaAcaoCombate = (_) => CombateAceito(turnosGastos: 3, batalha: batalha.relatorio);
+    final chegada = DateTime.now().add(const Duration(minutes: 20));
+    api.respostaAcaoCombate = (_) => CombateAceito(turnosGastos: 3, batalha: batalha.relatorio, voltaEm: chegada);
 
     await tester.tap(find.text(espionado.nome));
     await navegar(tester);
@@ -166,6 +167,9 @@ void main() {
     expect(find.text(inteiro(forca.round())), findsOneWidget);
     expect(find.text('Ataque ÷ defesa'), findsOneWidget);
     expect(find.textContaining('O ataque vence acima de 1'), findsOneWidget);
+    // a volta das tropas, calculada pelo servidor
+    final volta = (previaCombateDemo('atacar') as CombateAceito).minutosRetorno!;
+    expect(find.textContaining('as tropas voltam em ${minutos(volta)}'), findsOneWidget);
 
     final total = tropas.values.fold(0, (a, b) => a + b);
     await tester.tap(find.text('Atacar com ${inteiro(total)}'));
@@ -173,6 +177,7 @@ void main() {
     expect(api.pedidosCombate.last['rota'], 'acao');
     expect(find.text(batalha.venceu ? 'Vitória' : 'Derrota'), findsOneWidget);
     expect(find.text('Forças'), findsOneWidget);
+    expect(find.textContaining('as tropas chegam ${dataHora(chegada)}'), findsOneWidget);
   });
 
   testWidgets('relatórios: batalhas de ataque e de defesa e espionagens', (tester) async {

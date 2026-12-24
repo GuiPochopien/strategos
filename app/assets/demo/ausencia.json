@@ -1,5 +1,5 @@
 {
- "desde": "2026-12-04T21:20:00.000Z",
+ "desde": "2026-12-05T21:20:00.000Z",
  "horas": 11.5,
  "turnos": {
   "ganhos": 34,
@@ -14,7 +14,7 @@
  "ataques": [
   {
    "id": "2",
-   "em": "2026-12-04T22:00:00.000Z",
+   "em": "2026-12-05T22:00:00.000Z",
    "atacante": {
     "id": "8",
     "nome": "Liga do Norte"
@@ -24,7 +24,7 @@
    "perdas": {
     "arqueiros": 0,
     "cavalaria": 0,
-    "infantaria": 1
+    "infantaria": 2
    },
    "levou": {
     "ouro": 0,
@@ -38,8 +38,8 @@
  ],
  "espionagensSofridas": [
   {
-   "id": "4",
-   "em": "2026-12-04T22:30:00.000Z",
+   "id": "2",
+   "em": "2026-12-05T22:30:00.000Z",
    "espiao": {
     "id": "8",
     "nome": "Liga do Norte"
@@ -49,10 +49,31 @@
  "sabotagensSofridas": [
   {
    "id": "2",
-   "em": "2026-12-04T23:50:00.000Z",
+   "em": "2026-12-05T23:50:00.000Z",
    "sucesso": true,
-   "sabotadaAte": "2026-12-05T11:50:00.000Z",
+   "sabotadaAte": "2026-12-06T11:50:00.000Z",
    "sabotador": null
+  }
+ ],
+ "exercitosVoltaram": [
+  {
+   "id": "1",
+   "em": "2026-12-05T21:30:00.000Z",
+   "alvo": {
+    "id": "1",
+    "nome": "Treino 12"
+   },
+   "tropas": {
+    "arqueiros": 9,
+    "cavalaria": 14,
+    "infantaria": 37
+   },
+   "saque": {
+    "ouro": 292.0518430548945,
+    "ferro": 29.20518430548945,
+    "pedra": 29.20518430548945,
+    "comida": 219.0388822911709
+   }
   }
  ],
  "protecaoAcabou": false,

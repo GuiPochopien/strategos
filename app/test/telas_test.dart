@@ -282,6 +282,30 @@ void main() {
     expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
   });
 
+  testWidgets('aba Exército: exército em marcha com o tempo que falta, as tropas e o saque', (tester) async {
+    final chegada = DateTime.now().add(const Duration(minutes: 15, seconds: 30));
+    await abrirLogado(
+      tester,
+      ajustarEstado: (j) {
+        tutorialCom(null)(j);
+        for (final m in j['marchas'] as List) {
+          (m as Map<String, dynamic>)['voltaEm'] = chegada.toUtc().toIso8601String();
+        }
+      },
+    );
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    final m = e.marchas.single;
+    await tester.tap(find.text('Exército').last);
+    await tester.pump();
+    expect(find.text('Em marcha'), findsOneWidget);
+    expect(find.text('Voltando: Saque a ${m.alvo}'), findsOneWidget);
+    expect(find.text('chega em 15 min'), findsOneWidget);
+    expect(find.text('Saque a caminho'), findsOneWidget);
+    expect(find.textContaining('${inteiro(m.saque['ouro']!.floor())} ouro'), findsOneWidget);
+    // na linha da tropa, as que estão fora
+    expect(find.textContaining('+ ${inteiro(e.tropasFora['infantaria']!)} em marcha'), findsOneWidget);
+  });
+
   testWidgets('aba Exército: estratagemas (comprar e usar com prévia)', (tester) async {
     final api = await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));

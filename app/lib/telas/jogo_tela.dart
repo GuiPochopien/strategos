@@ -284,6 +284,7 @@ class _JogoTelaState extends State<JogoTela> {
                         mudarFormacaoDefesa: _mudarFormacaoDefesa,
                         comprarEstratagema: () => _estratagema(e, const ComprarEstratagemas(1)),
                         usarEstratagema: (tipo) => _estratagema(e, UsarEstratagema(tipo)),
+                        recarregar: _recarregar,
                       ),
                       .atacar => AtacarPainel(
                         api: widget.api,

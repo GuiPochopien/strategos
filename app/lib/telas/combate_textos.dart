@@ -49,8 +49,9 @@ String descreverEspionagem(RelatorioEspionagem r) {
   }
   final forca = r.forcaDefesaEstimada == null ? '?' : inteiro(r.forcaDefesaEstimada!.round());
   final margem = r.margemErro == null ? '' : ' (margem ±${percentual(r.margemErro!)})';
+  final fora = (r.emMarcha ?? 0) > 0 ? ' ${percentual(r.emMarcha!)} do exército está fora, em marcha.' : '';
   return 'Força de defesa estimada: $forca$margem. ${descreverComposicao(r.composicao)}. '
-      'Formação: ${nomeFormacao(r.formacaoDefesa)}.';
+      'Formação: ${nomeFormacao(r.formacaoDefesa)}.$fora';
 }
 
 String descreverSabotagem(RelatorioSabotagem r) {

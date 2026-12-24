@@ -45,11 +45,12 @@
    "protegido": false,
    "emTregua": false,
    "espionagem": {
-    "em": "2026-12-04T21:00:00.000Z",
-    "validaAte": "2026-12-05T21:00:00.000Z",
+    "em": "2026-12-05T21:00:00.000Z",
+    "validaAte": "2026-12-06T21:00:00.000Z",
     "relatorio": {
-     "chance": 0.7225433526011561,
+     "chance": 0.812743823146944,
      "sucesso": true,
+     "emMarcha": 0,
      "composicao": {
       "cerco": 0,
       "arqueiros": 0.25,
@@ -57,10 +58,10 @@
       "lanceiros": 0.2,
       "infantaria": 0.4
      },
-     "margemErro": 0.17636480411046881,
+     "margemErro": 0.12625343158503105,
      "formacaoDefesa": "muralha_de_escudos",
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 376.4202333016963
+     "forcaDefesaEstimada": 385.92566577888863
     }
    }
   },
@@ -72,7 +73,7 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 4,
+   "prestigio": 0,
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,

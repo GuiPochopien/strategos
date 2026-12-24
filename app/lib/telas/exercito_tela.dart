@@ -8,6 +8,7 @@ import 'componentes.dart';
 import 'estratagemas_secao.dart';
 import 'painel_acao.dart';
 import 'guia.dart';
+import 'marchas_secao.dart';
 
 /// Aba Exército do protótipo: tropas atuais com a parte de cada tipo no exército,
 /// botão de treinar por tipo, o exercício militar e a formação de defesa.
@@ -20,6 +21,7 @@ class ExercitoPainel extends StatelessWidget {
     required this.mudarFormacaoDefesa,
     required this.comprarEstratagema,
     required this.usarEstratagema,
+    this.recarregar,
   });
 
   final EstadoImperio estado;
@@ -30,6 +32,9 @@ class ExercitoPainel extends StatelessWidget {
   final VoidCallback comprarEstratagema;
   final void Function(String tipo) usarEstratagema;
   final VoidCallback mudarFormacaoDefesa;
+
+  /// Pede o estado de novo ao servidor (quando um exército em marcha chega).
+  final VoidCallback? recarregar;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +54,7 @@ class ExercitoPainel extends StatelessWidget {
           style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
         ),
         const SizedBox(height: 16),
+        MarchasSecao(marchas: e.marchas, aoChegar: recarregar ?? () {}),
         const Text('Tropas', style: estiloTitulo),
         const SizedBox(height: 8),
         for (final tipo in m.tiposTropa) ...[
@@ -56,6 +62,7 @@ class ExercitoPainel extends StatelessWidget {
             guiado: guiaTreinar && tipo == _tipoDoTutorial(e),
             tipo: tipo,
             quantidade: e.tropas[tipo] ?? 0,
+            fora: e.tropasFora[tipo] ?? 0,
             // espiões ficam fora da conta do exército
             parte: tipo == 'espioes' || m.soldados == 0 ? null : (e.tropas[tipo] ?? 0) / m.soldados,
             custo: m.custoTreino[tipo] ?? const {},
@@ -118,6 +125,7 @@ class _LinhaTropa extends StatelessWidget {
     this.guiado = false,
     required this.tipo,
     required this.quantidade,
+    this.fora = 0,
     required this.parte,
     required this.custo,
     required this.treinar,
@@ -127,6 +135,9 @@ class _LinhaTropa extends StatelessWidget {
   final bool guiado;
   final String tipo;
   final int quantidade;
+
+  /// Unidades deste tipo fora de casa, voltando de um ataque.
+  final int fora;
 
   /// Fração do exército (0 a 1), ou null para espiões.
   final double? parte;
@@ -157,7 +168,8 @@ class _LinhaTropa extends StatelessWidget {
                     Text(
                       parte == null
                           ? inteiro(quantidade)
-                          : '${inteiro((parte * 100).round())}% · ${inteiro(quantidade)}',
+                          : '${inteiro((parte * 100).round())}% · ${inteiro(quantidade)}'
+                                '${fora > 0 ? ' + ${inteiro(fora)} em marcha' : ''}',
                       style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
                     ),
                   ],
