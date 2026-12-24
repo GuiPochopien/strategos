@@ -1,8 +1,8 @@
 import { dominio, forcaExercito } from "../src/ranking.ts";
-import { config, quase } from "./ajuda.ts";
+import { configComTerreno, quase } from "./ajuda.ts";
 import { REF } from "./referencia.ts";
 
-const c = config();
+const c = configComTerreno(); // o simulador usa o terreno de cada império
 
 Deno.test(`força do exército igual à força bruta do simulador (${REF.riqueza.length} casos)`, () => {
   for (const r of REF.riqueza) quase(forcaExercito(c, r.estado), r.forcaBruta, r.estado.civilizacao);

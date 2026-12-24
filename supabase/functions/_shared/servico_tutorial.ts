@@ -213,3 +213,41 @@ async function escolherPassos(
   }
   return { ok: true, passos: [passo.passo], recompensa: recompensa([passo]), pulado: false };
 }
+
+/** O que a entrega automática deu: os passos (em ordem), a soma das recompensas e se o tutorial acabou. */
+export interface EntregaAutomatica {
+  passos: string[];
+  recompensa: RecompensaTutorial;
+  concluido: boolean;
+}
+
+/**
+ * Depois de uma ação aceita, entrega sozinha a recompensa do passo atual se ele foi cumprido, e segue
+ * para os próximos já cumpridos (um mesmo ataque pode cumprir dois passos). Cada entrega é uma
+ * `acaoTutorial` confirmada (transação própria, histórico, uma vez só). Para no primeiro passo não
+ * cumprido ou na primeira recusa (ex.: sem província livre para a construção da recompensa: o app
+ * oferece receber depois). Devolve null se nada foi entregue.
+ */
+export async function entregarPassosCumpridos(
+  sql: Sql,
+  jogadorId: string,
+  agora: Date,
+): Promise<EntregaAutomatica | null> {
+  const imp = await imperioDoJogador(sql, jogadorId, false);
+  if (!imp) return null;
+  const config = await configPorId(sql, imp.configId);
+  const entregues: PassoTutorial[] = [];
+  for (let i = 0; i < config.tutorial.length; i++) {
+    const atual = passoAtual(config, await recebidos(sql, imp.id));
+    if (!atual || !passoCumprido(atual.requisito, await resumoTutorial(sql, imp.id))) break;
+    const r = await acaoTutorial(sql, jogadorId, { acao: "tutorial", passo: atual.passo }, agora, true);
+    if (!r.ok) break;
+    entregues.push(atual);
+  }
+  if (entregues.length === 0) return null;
+  return {
+    passos: entregues.map((p) => p.passo),
+    recompensa: somarRecompensas(entregues.map((p) => p.recompensa)),
+    concluido: passoAtual(config, await recebidos(sql, imp.id)) === undefined,
+  };
+}

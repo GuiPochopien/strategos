@@ -9,10 +9,10 @@ import {
   riquezaBruta,
 } from "../src/economia.ts";
 import type { EstadoImperio } from "../src/estado.ts";
-import { config, quase } from "./ajuda.ts";
+import { configComTerreno, quase } from "./ajuda.ts";
 import { conferirEstado, REF } from "./referencia.ts";
 
-const c = config();
+const c = configComTerreno(); // o simulador usa o terreno de cada império
 
 Deno.test("custo de explorar com 20, 300 e 700 províncias", () => {
   quase(custoExplorar(c, 20), 128.2582, "20", 1e-6);

@@ -8,6 +8,8 @@
     "protecao_horas": 72,
     "_nota": "Minas e tropas iniciais vem do tutorial (ver tutorial). Quem pula o tutorial recebe tudo de uma vez."
   },
+  "terreno_proprio": false,
+  "_nota_terreno_proprio": "false: o terreno sorteado de cada império não tem efeito; só vale o terreno do dia (clima_do_dia), igual para todos. true: como no simulador (defesa por terreno, minas em colina e montanha, cavalaria contra planície)",
   "tutorial_obrigatorio": true,
   "_nota_tutorial_obrigatorio": "enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita; governar fica sempre liberado para ninguém travar sem recursos",
   "tutorial": [

@@ -14,6 +14,11 @@ export function config(): Config {
   return carregarConfig(configJson());
 }
 
+/** O config com o terreno próprio de cada império valendo, como no simulador (divergência 25). */
+export function configComTerreno(): Config {
+  return carregarConfig({ ...configJson(), terreno_proprio: true });
+}
+
 /**
  * Config com as regras que não existem no simulador desligadas (decididas pelo dono do projeto: muralha com
  * níveis altos valendo menos, manutenção em pedra, derrota e cerco derrubando níveis; construções que encarecem; saque de pedra e ferro),
@@ -30,6 +35,7 @@ export function configSimulador(): Config {
   custo.crescimento = { ouro_por_construcao: 0, pedra_por_construcao: 0 };
   const ganhos = (json.combate as Record<string, Record<string, Record<string, unknown>>>).ganhos;
   ganhos.saque.recursos = ["ouro", "comida"];
+  json.terreno_proprio = true;
   return carregarConfig(json);
 }
 

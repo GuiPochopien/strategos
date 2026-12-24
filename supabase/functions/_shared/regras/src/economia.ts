@@ -5,7 +5,15 @@
  * A produção acontece quando o jogador gasta turnos: cada turno gasto (governando,
  * construindo, explorando...) rende uma rodada de produção e de crescimento.
  */
-import { BONUS_CIV_POR_CONSTRUCAO, civ, type Config, fatorCiv, RECURSOS, type Recursos } from "./config.ts";
+import {
+  BONUS_CIV_POR_CONSTRUCAO,
+  civ,
+  type Config,
+  fatorCiv,
+  RECURSOS,
+  type Recursos,
+  terrenoEfetivo,
+} from "./config.ts";
 import { efeitoClima } from "./clima.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 
@@ -67,7 +75,7 @@ export function producaoPorFonte(
     if (Object.keys(t.producao).length === 0) continue;
     const chaveCiv = BONUS_CIV_POR_CONSTRUCAO[tipo];
     const fCiv = chaveCiv ? fatorCiv(config, estado.civilizacao, chaveCiv) : 1;
-    const fTerreno = t.bonusTerreno[estado.terreno] ?? 1;
+    const fTerreno = t.bonusTerreno[terrenoEfetivo(config, estado.terreno) ?? ""] ?? 1;
     const r = zeroRecursos();
     const f = fCiv * fTerreno * (fClima[tipo] ?? 1);
     for (const rec of RECURSOS) r[rec] = q * (t.producao[rec] ?? 0) * f;

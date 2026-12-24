@@ -270,6 +270,8 @@ export interface Config {
   tutorial: PassoTutorial[];
   /** Enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita. */
   tutorialObrigatorio: boolean;
+  /** O terreno sorteado de cada império vale (como no simulador)? Senão, só o terreno do dia. */
+  terrenoProprio: boolean;
 }
 
 /** Efeitos de um clima do dia: valem para todos os impérios, o dia inteiro. Neutro = 1 (ou 0 turnos). */
@@ -413,6 +415,11 @@ function lerClimas(json: unknown, construcoes: string[], tropas: string[]): Reco
 
 /** Chaves de `construcoes` que não são tipos de construção. */
 const CONSTRUCOES_NAO_TIPO = new Set(["custo", "provincia_livre"]);
+
+/** O terreno do império que vale nas contas: o sorteado, se `terreno_proprio`; senão nenhum. */
+export function terrenoEfetivo(config: Config, terreno: string): string | null {
+  return config.terrenoProprio ? terreno : null;
+}
 
 export function carregarConfig(json: unknown): Config {
   exigir(ehObj(json), "(raiz)", "deveria ser um objeto");
@@ -739,6 +746,7 @@ export function carregarConfig(json: unknown): Config {
     civilizacoes,
     tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
     tutorialObrigatorio: bool(json, "tutorial_obrigatorio"),
+    terrenoProprio: bool(json, "terreno_proprio"),
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.

@@ -64,20 +64,17 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals(passo(e, "governar_em_lote_5").requisito, { tipo: "governar_lote", n: 5 });
     });
 
-    await t.step("recompensa só depois de cumprir, e uma vez só", async () => {
+    await t.step("recompensa automática: entra junto com a ação que cumpre o passo, uma vez só", async () => {
       assertEquals((await acao(ana, { acao: "tutorial", passo: "construir_mina" })).motivo, "nao_cumprido");
-      assert((await acao(ana, { acao: "construir", tipo: "mina", n: 1 })).ok);
-      const e = await chamar("estado", ana);
-      assertEquals([passo(e, "construir_mina").cumprido, passo(e, "construir_mina").recebido], [true, false]);
-      const p = await previa(ana, { acao: "tutorial", passo: "construir_mina" });
-      assert(p.ok);
-      assertEquals(p.recompensa.construcoes, { mina: 1 });
-      assertEquals((await chamar("estado", ana)).estado.construcoes.mina, 1); // a prévia não grava
-      const r = await acao(ana, { acao: "tutorial", passo: "construir_mina" });
+      assertEquals((await previa(ana, { acao: "construir", tipo: "mina", n: 1 })).tutorial, undefined); // a prévia não dá nada
+      const r = await acao(ana, { acao: "construir", tipo: "mina", n: 1 });
       assert(r.ok);
+      assertEquals(r.tutorial.passos, ["construir_mina"]);
+      assertEquals(r.tutorial.recompensa.construcoes, { mina: 1 });
+      assertFalse(r.tutorial.concluido);
       const depois = await chamar("estado", ana);
       assertEquals(depois.estado.construcoes.mina, 2);
-      assert(passo(depois, "construir_mina").recebido);
+      assertEquals([passo(depois, "construir_mina").cumprido, passo(depois, "construir_mina").recebido], [true, true]);
       assertEquals((await acao(ana, { acao: "tutorial", passo: "construir_mina" })).motivo, "ja_recebido");
       assertEquals((await acao(ana, { acao: "tutorial", passo: "voar" })).motivo, "passo_desconhecido");
       await assertRejects(() => acao(ana, { acao: "tutorial", passo: 7 }), Error, "400");
@@ -94,18 +91,14 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals((await previa(ana, { acao: "construir", tipo: "casa", n: 1 })).motivo, "tutorial");
       assertEquals((await previa(ana, { acao: "treinar", tipo: "infantaria", n: 1 })).motivo, "tutorial");
       assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "fora_de_ordem");
-      assert((await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 })).ok);
-      assert((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).ok);
-      // cumprido: falta receber antes de seguir
-      assertEquals((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).motivo, "tutorial");
-      assert((await acao(ana, { acao: "tutorial", passo: "construir_fazenda_e_mercado" })).ok);
-      assert((await acao(ana, { acao: "explorar", n: 1 })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "explorar" })).ok);
-      // agora é o passo de governar
-      assert((await acao(ana, { acao: "governar", n: 4 })).ok);
-      assertFalse(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido); // só um lote de 5 conta
-      assert((await acao(ana, { acao: "governar", n: 5 })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).ok);
+      const fazenda = await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 });
+      assertEquals([fazenda.ok, fazenda.tutorial], [true, undefined]); // falta o mercado
+      assertEquals((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).tutorial.passos, [
+        "construir_fazenda_e_mercado",
+      ]);
+      assertEquals((await acao(ana, { acao: "explorar", n: 1 })).tutorial.passos, ["explorar"]);
+      assertEquals((await acao(ana, { acao: "governar", n: 4 })).tutorial, undefined); // só um lote de 5 conta
+      assertEquals((await acao(ana, { acao: "governar", n: 5 })).tutorial.passos, ["governar_em_lote_5"]);
       const [h] = await sql`select count(*)::int as n from acoes where imperio_id = ${anaId} and tipo = 'explorar'`;
       assertEquals(h.n, 1); // a recusa do tutorial não chega a gravar no histórico
     });
@@ -114,55 +107,68 @@ Deno.test("tutorial no servidor", async (t) => {
       await sql`insert into imperio_tropas values (${anaId}, 'infantaria', 80), (${anaId}, 'arqueiros', 20),
                                                   (${anaId}, 'espioes', 20)`;
       await sql`update imperios set ouro = 20000, comida = 8000 where id = ${anaId}`;
-      assert((await acao(ana, { acao: "treinar", tipo: "infantaria", n: 5 })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "treinar_tropas" })).ok);
-      assert((await acao(ana, { acao: "formacao_defesa", formacao: "muralha_de_escudos" })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "salvar_formacao" })).ok);
+      assertEquals((await acao(ana, { acao: "treinar", tipo: "infantaria", n: 5 })).tutorial.passos, [
+        "treinar_tropas",
+      ]);
+      assertEquals(
+        (await acao(ana, { acao: "formacao_defesa", formacao: "muralha_de_escudos" })).tutorial.passos,
+        ["salvar_formacao"],
+      );
       assertEquals((await acao(ana, { acao: "sabotar", alvo: t12 })).motivo, "tutorial");
       agora = new Date(T0.getTime() + 3 * H);
-      await acao(ana, { acao: "espionar", alvo: t12 });
-      assert((await acao(ana, { acao: "tutorial", passo: "espionar_imperio_treino" })).ok);
-      // um tipo só não é composição
-      assert((await acao(ana, { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 10 } })).ok);
-      let e = await chamar("estado", ana);
+      assertEquals((await acao(ana, { acao: "espionar", alvo: t12 })).tutorial.passos, ["espionar_imperio_treino"]);
+      // um tipo só não é composição: o passo do ataque fica cumprido, mas espera a vez
+      const um = await acao(ana, { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 10 } });
+      assertEquals([um.ok, um.tutorial], [true, undefined]);
+      const e = await chamar("estado", ana);
       assertEquals([passo(e, "montar_composicao").cumprido, passo(e, "atacar_imperio_treino").cumprido], [false, true]);
       agora = new Date(T0.getTime() + 4 * H);
-      assert(
-        (await acao(ana, { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 10, arqueiros: 5 } })).ok,
-      );
-      e = await chamar("estado", ana);
-      assert(passo(e, "montar_composicao").cumprido);
-      assertEquals((await acao(ana, { acao: "tutorial", passo: "atacar_imperio_treino" })).motivo, "fora_de_ordem");
-      assert((await acao(ana, { acao: "tutorial", passo: "montar_composicao" })).ok);
-      assert((await acao(ana, { acao: "tutorial", passo: "atacar_imperio_treino" })).ok);
+      const dois = await acao(ana, {
+        acao: "atacar",
+        alvo: t12,
+        tipo: "saque",
+        tropas: { infantaria: 10, arqueiros: 5 },
+      });
+      assertEquals(dois.tutorial.passos, ["montar_composicao", "atacar_imperio_treino"]); // os dois de uma vez
+      assert(dois.tutorial.concluido);
+      assertEquals(dois.tutorial.recompensa.estratagemas, 1);
       assertEquals((await chamar("estado", ana)).tutorial.estratagemas, 1);
-      // tutorial acabou: tudo liberado
-      assert((await acao(ana, { acao: "construir", tipo: "casa", n: 1 })).ok);
+      // tutorial acabou: tudo liberado, e nada mais é entregue
+      const casa = await acao(ana, { acao: "construir", tipo: "casa", n: 1 });
+      assertEquals([casa.ok, casa.tutorial], [true, undefined]);
+    });
+
+    await t.step("sem província livre, a recompensa espera; explorar abre espaço e ela entra", async () => {
+      const eva = await novoUsuario("eva@teste");
+      const evaId = (await chamar("entrar", eva, { nomeExibicao: "Eva", nomeImperio: "Mileto", civilizacao: "roma" }))
+        .imperioId as string;
+      await sql`update imperios set pedra = 5000 where id = ${evaId}`;
+      const cheio = await acao(eva, { acao: "construir", tipo: "mina", n: 20 }); // todas as províncias
+      assertEquals([cheio.ok, cheio.tutorial], [true, undefined]);
+      const e = await chamar("estado", eva);
+      assertEquals([passo(e, "construir_mina").cumprido, passo(e, "construir_mina").recebido], [true, false]);
+      assertEquals((await acao(eva, { acao: "construir", tipo: "casa", n: 1 })).motivo, "tutorial");
+      assertEquals((await acao(eva, { acao: "explorar", n: 1 })).tutorial.passos, ["construir_mina"]);
+      assertEquals((await chamar("estado", eva)).estado.construcoes.mina, 21);
     });
 
     await t.step("obrigatório: um império novo faz o tutorial todo só com o que tem (sem governar)", async () => {
       const davi = await novoUsuario("davi@teste");
       await chamar("entrar", davi, { nomeExibicao: "Davi", nomeImperio: "Sardes", civilizacao: "persia" });
-      const fazer = async (pedido: Json, nome: string) => {
+      const fazer = async (pedido: Json) => {
         const r = await acao(davi, pedido);
         assert(r.ok, `${JSON.stringify(pedido)}: ${r.mensagem}`);
-        const t = await acao(davi, { acao: "tutorial", passo: nome });
-        assert(t.ok, `${nome}: ${t.mensagem}`);
       };
-      await fazer({ acao: "construir", tipo: "mina", n: 1 }, "construir_mina");
-      assert((await acao(davi, { acao: "construir", tipo: "fazenda", n: 1 })).ok);
-      await fazer({ acao: "construir", tipo: "mercado", n: 1 }, "construir_fazenda_e_mercado");
-      await fazer({ acao: "explorar", n: 1 }, "explorar");
-      await fazer({ acao: "governar", n: 5 }, "governar_em_lote_5");
-      await fazer({ acao: "treinar", tipo: "infantaria", n: 1 }, "treinar_tropas");
-      await fazer({ acao: "formacao_defesa", formacao: "muralha_de_escudos" }, "salvar_formacao");
-      await fazer({ acao: "espionar", alvo: t12 }, "espionar_imperio_treino");
-      assert((await acao(davi, { acao: "treinar", tipo: "arqueiros", n: 5 })).ok);
-      await fazer(
-        { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 20, arqueiros: 5 } },
-        "montar_composicao",
-      );
-      assert((await acao(davi, { acao: "tutorial", passo: "atacar_imperio_treino" })).ok); // o mesmo ataque cumpre
+      await fazer({ acao: "construir", tipo: "mina", n: 1 });
+      await fazer({ acao: "construir", tipo: "fazenda", n: 1 });
+      await fazer({ acao: "construir", tipo: "mercado", n: 1 });
+      await fazer({ acao: "explorar", n: 1 });
+      await fazer({ acao: "governar", n: 5 });
+      await fazer({ acao: "treinar", tipo: "infantaria", n: 1 });
+      await fazer({ acao: "formacao_defesa", formacao: "muralha_de_escudos" });
+      await fazer({ acao: "espionar", alvo: t12 });
+      await fazer({ acao: "treinar", tipo: "arqueiros", n: 5 });
+      await fazer({ acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 20, arqueiros: 5 } });
       const e = await chamar("estado", davi);
       assert(e.tutorial.passos.every((p: Json) => p.recebido), JSON.stringify(e.estado.recursos));
     });
@@ -187,8 +193,7 @@ Deno.test("tutorial no servidor", async (t) => {
       // quem já recebeu parte pula só o resto
       const cris = await novoUsuario("cris@teste");
       await chamar("entrar", cris, { nomeExibicao: "Cris", nomeImperio: "Delfos", civilizacao: "roma" });
-      assert((await acao(cris, { acao: "construir", tipo: "mina", n: 1 })).ok);
-      assert((await acao(cris, { acao: "tutorial", passo: "construir_mina" })).ok);
+      assertEquals((await acao(cris, { acao: "construir", tipo: "mina", n: 1 })).tutorial.passos, ["construir_mina"]);
       const resto = await acao(cris, { acao: "pular_tutorial" });
       assertFalse(resto.passos.includes("construir_mina"));
       assertEquals((await chamar("estado", cris)).estado.construcoes.mina, 2); // a mina do passo já tinha vindo

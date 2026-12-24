@@ -168,6 +168,11 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     floresta: defesa ×1,1; colina: minas ×1,5; montanha: ataques +1 turno. Entra no `Contexto.clima`; /estado traz só o de
     hoje (o de amanhã é surpresa, decisão do dono). App: faixa no topo do Império.
 
+25. Terreno próprio desligado (`terreno_proprio: false`, decisão do dono): o terreno sorteado de cada império não tem
+    efeito (defesa por terreno, minas em colina/montanha, cavalaria e carros contra planície); só vale o terreno do dia
+    (24). Regras: `terrenoEfetivo`. Os testes que comparam com o simulador usam `configComTerreno()`/`configSimulador()`.
+    App: o quadro Terreno mostra o terreno do dia.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -234,7 +239,11 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   espionar; no do ataque, espionar. O app avisa antes de abrir a folha (`GuiaControlador.permite`) e traz o guia
   de volta. Os testes das outras partes, o modo demonstração e os jogadores automáticos usam o config com a trava
   desligada.
-  Escolhas a confirmar com o dono: recompensa recebida com um toque (não automática);
+  Recompensa automática (decisão do dono): depois de uma ação aceita, /acao entrega sozinha a do passo atual cumprido
+  e dos seguintes já cumpridos (`entregarPassosCumpridos`, cada uma uma `acaoTutorial` com histórico) e a resposta traz
+  `tutorial {passos, recompensa, concluido}`. Se a entrega for recusada (sem província livre), o passo fica cumprido e
+  o app oferece receber; explorar continua liberado e entrega na ação seguinte.
+  Escolhas a confirmar com o dono:
   "montar composição" = atacar com mais de um tipo de tropa; pular dá só as recompensas (1 mina; o simulador
   começa com 2 minas e sem os 2 turnos do explorar).
 - Feito: Relatório de ausência. Servidor: /ausencia conta desde a última ação aceita do próprio império (ler não

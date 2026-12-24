@@ -11,7 +11,15 @@
  *   prévia: mostra só o custo, nunca a força do alvo.
  * - `resolverBatalha`: sorteia e aplica o resultado aos dois impérios.
  */
-import { type Config, type ConfigFormacao, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
+import {
+  type Config,
+  type ConfigFormacao,
+  fatorCiv,
+  RECURSOS,
+  type Recursos,
+  terrenoEfetivo,
+  TIPO_ESPIAO,
+} from "./config.ts";
 import { gastarTurnos, zeroRecursos } from "./economia.ts";
 import { efeitoClima } from "./clima.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
@@ -226,7 +234,7 @@ export function forca(
   const inimigoSemSoldados = tipos.every((t) => pInimigo[t] === 0);
   const f: ConfigFormacao | undefined = formacao ? config.formacoes[formacao] : undefined;
   const ef = f?.efeitos ?? {};
-  const emPlanicie = defensor.estado.terreno === PLANICIE;
+  const emPlanicie = terrenoEfetivo(config, defensor.estado.terreno) === PLANICIE;
   const clima = efeitoClima(config, info.clima);
 
   let total = 0;
@@ -268,7 +276,7 @@ export function forca(
     if (f && !f.soDefesa && "ataque" in ef) r *= ef["ataque"];
   } else {
     r *= fatorEu("defesa");
-    r *= c.terrenoDefesa[eu.estado.terreno] ?? 1;
+    r *= c.terrenoDefesa[terrenoEfetivo(config, eu.estado.terreno) ?? ""] ?? 1;
     r *= clima.defesa;
     r *= 1 + bonusMuralha(config, eu.estado.muralha) * fatorCiv(config, atacante.estado.civilizacao, "efeito_muralha");
     if ("defesa" in ef) {

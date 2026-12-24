@@ -116,3 +116,19 @@ Deno.test("clima planície: cavalaria ataca 20% mais; floresta: defesa 10% mais"
   quase(defesa("floresta"), 1.1 * defesa(null), "defesa", 1e-6);
   quase(defesa("montanha"), defesa(null), "montanha não muda a defesa", 1e-6);
 });
+
+Deno.test("terreno próprio desligado (divergência 25): o terreno sorteado do império não muda nada", () => {
+  assertEquals(c.terrenoProprio, false);
+  const comTerreno = carregarConfig({ ...configJson(), terreno_proprio: true });
+  const minas = (cfg: typeof c, terreno: string) => producaoPorFonte(cfg, imperio({ terreno })).mina.pedra;
+  // minas em colina: ×1,5 só com o terreno próprio
+  quase(minas(comTerreno, "colina"), minas(comTerreno, "planicie") * 1.5, "colina com terreno próprio");
+  quase(minas(c, "colina"), minas(c, "planicie"), "colina sem terreno próprio");
+  // defesa da montanha: +25% só com o terreno próprio
+  const a = { estado: imperio(), tropas: { infantaria: 100 } };
+  const info = { atacanteEspionouAlvo: true, defensorEspionouAtacante: false, clima: null };
+  const defesa = (cfg: typeof c, terreno: string) =>
+    forca(cfg, "defesa", a, { estado: imperio({ terreno }), tropas: { infantaria: 300 } }, null, info, SORTEIO_NEUTRO);
+  quase(defesa(comTerreno, "montanha"), defesa(comTerreno, "planicie") * 1.25, "montanha com terreno próprio");
+  quase(defesa(c, "montanha"), defesa(c, "planicie"), "montanha sem terreno próprio");
+});

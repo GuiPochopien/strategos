@@ -23,7 +23,7 @@ import { relatorioAusencia } from "./servico_ausencia.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
 import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
-import { acaoTutorial, ehPedidoTutorial, recusaDoTutorial } from "./servico_tutorial.ts";
+import { acaoTutorial, ehPedidoTutorial, entregarPassosCumpridos, recusaDoTutorial } from "./servico_tutorial.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -92,7 +92,13 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
             : ehPedidoCombate(corpo)
             ? acaoCombate
             : acaoEmLote;
-          return json(200, await executar(deps.sql, jogadorId, corpo, agora(), confirmar));
+          const resposta = await executar(deps.sql, jogadorId, corpo, agora(), confirmar);
+          // tutorial: a recompensa de um passo cumprido entra sozinha, logo depois da ação
+          if (confirmar && resposta.ok && !ehPedidoTutorial(corpo)) {
+            const tutorial = await entregarPassosCumpridos(deps.sql, jogadorId, agora());
+            if (tutorial) return json(200, { ...resposta, tutorial });
+          }
+          return json(200, resposta);
         }
         case "alvos":
           return json(200, await listarAlvos(deps.sql, jogadorId, agora()));
