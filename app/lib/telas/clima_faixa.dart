@@ -77,8 +77,6 @@ class FaixaClima extends StatelessWidget {
                     ),
                     if (efeitos.isNotEmpty)
                       Text(efeitos.join(' · '), style: const TextStyle(fontSize: 12.5, color: Cores.textoMedio)),
-                    if (clima.amanha case final a?)
-                      Text('Amanhã: ${nomeClima(a)}', style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
                   ],
                 ),
               ),
@@ -91,7 +89,7 @@ class FaixaClima extends StatelessWidget {
   }
 }
 
-/// Folha do clima: o que é, o de hoje, o de amanhã e todos os climas possíveis.
+/// Folha do clima: o que é, o de hoje e todos os climas possíveis (o de amanhã é surpresa).
 Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -108,7 +106,7 @@ Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBo
           const SizedBox(height: 8),
           const Text(
             'Todo dia o clima muda, e vale para todos os impérios ao mesmo tempo. '
-            'Use a seu favor: escolha o melhor dia para atacar, se defender ou produzir.',
+            'Ninguém sabe qual vem amanhã: aproveite o de hoje para atacar, se defender ou produzir.',
             style: TextStyle(fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 12),
@@ -116,15 +114,7 @@ Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBo
             _LinhaClima(
               nome: nome,
               efeitos: textosClima(clima.efeito(nome)),
-              etiqueta: nome == clima.hoje ? 'Hoje' : (nome == clima.amanha ? 'Amanhã' : null),
-            ),
-          if (clima.amanha == clima.hoje && clima.amanha != null)
-            const Padding(
-              padding: .only(top: 4),
-              child: Text(
-                'Amanhã o clima continua o mesmo.',
-                style: TextStyle(fontSize: 12.5, color: Cores.textoSuave),
-              ),
+              etiqueta: nome == clima.hoje ? 'Hoje' : null,
             ),
         ],
       ),

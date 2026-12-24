@@ -88,11 +88,11 @@ void main() {
     expect(find.text('Mudar imposto para 25%'), findsOneWidget);
   });
 
-  testWidgets('clima do dia: faixa no Império com o de hoje e o de amanhã; o toque mostra todos', (tester) async {
+  testWidgets('clima do dia: faixa no Império só com o de hoje; o toque mostra todos', (tester) async {
     await abrirLogado(tester);
     final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
     expect(find.text('Clima do dia: ${nomeClima(clima.hoje)}', findRichText: true), findsOneWidget);
-    expect(find.text('Amanhã: ${nomeClima(clima.amanha!)}'), findsOneWidget);
+    expect(find.textContaining('Amanhã'), findsNothing);
     await tester.tap(find.textContaining('Clima do dia:', findRichText: true));
     await tester.pumpAndSettle();
     for (final nome in clima.efeitos.keys) {

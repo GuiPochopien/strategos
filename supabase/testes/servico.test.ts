@@ -325,12 +325,12 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals([i.muralha, i.desgaste_dia, i.exercicios_dia], [1, 4, 4]);
     });
 
-    await t.step("clima do dia: o de hoje e o de amanhã, contados com o id do round e o dia", async () => {
+    await t.step("clima do dia: só o de hoje (amanhã é surpresa), contado com o id do round e o dia", async () => {
       const [, b] = await chamar("estado", ana);
       const config = carregarConfig(CONFIG_JSON);
       const { dia } = b.derivados.clima;
       assertEquals(b.derivados.clima.hoje, climaDoDia(config, Number(b.round.id), dia));
-      assertEquals(b.derivados.clima.amanha, climaDoDia(config, Number(b.round.id), dia + 1));
+      assertEquals(b.derivados.clima.amanha, undefined);
       assertEquals(Object.keys(b.derivados.clima.efeitos).sort(), Object.keys(config.climaDoDia).sort());
     });
 

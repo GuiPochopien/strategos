@@ -4,7 +4,7 @@
   "nome": "Reino do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "floresta"
+  "terreno": "planicie"
  },
  "round": {
   "id": "1",
@@ -205,18 +205,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "floresta",
+  "terreno": "planicie",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 2980.946832181819,
-   "comida": 6594.914360717939,
-   "pedra": 2406.5026437429974,
-   "ferro": 1284.8971923737902
+   "ouro": 2854.5632340814095,
+   "comida": 6529.831386552073,
+   "pedra": 2345.7313705471297,
+   "ferro": 1245.8279664220167
   },
   "populacao": 540,
   "moral": 80,
-  "prestigio": 38.57485435142159,
+  "prestigio": 40.75073461429824,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -226,9 +226,9 @@
    "infantaria": 36,
    "arqueiros": 9,
    "cavalaria": 14,
-   "espioes": 12
+   "espioes": 15
   },
-  "turnos": 75,
+  "turnos": 77,
   "bonusTardio": false,
   "muralha": 2,
   "desgasteDia": 3,
@@ -239,8 +239,8 @@
   "provinciasLivres": 12,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 42.38188976377954,
-   "comida": 30.379527559055123,
+   "ouro": 40.88188976377954,
+   "comida": 30.07952755905512,
    "pedra": 26.205354330708662,
    "ferro": 17.716535433070867
   },
@@ -262,7 +262,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -26.5
+      "valor": -28
      }
     ],
     "comida": [
@@ -276,7 +276,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -17.2
+      "valor": -17.5
      },
      {
       "fonte": "populacao",
@@ -309,7 +309,6 @@
   "clima": {
    "dia": 3,
    "hoje": "colina",
-   "amanha": "floresta",
    "efeitos": {
     "colina": {
      "ataqueTropa": {},
@@ -376,7 +375,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 11400000,
-   "prestigio": -1.157245630542647,
+   "prestigio": -1.2225220384289486,
    "muralha": -1,
    "moral": 0
   },
@@ -539,10 +538,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 2980,
-   "comida": 6594,
-   "pedra": 2406,
-   "ferro": 1284
+   "ouro": 2854,
+   "comida": 6529,
+   "pedra": 2345,
+   "ferro": 1245
   },
   "populacao": 540
  }

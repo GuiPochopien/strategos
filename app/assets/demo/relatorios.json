@@ -20,7 +20,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.2707667531879043,
+    "razao": 0.23816657641578576,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -33,7 +33,7 @@
     },
     "perdas": {
      "atacante": {
-      "infantaria": 5
+      "infantaria": 6
      },
      "defensor": {
       "arqueiros": 0,
@@ -54,8 +54,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 105.1398666714189,
-    "forcaDefesa": 388.3041970018191,
+    "forcaAtaque": 89.59846192194814,
+    "forcaDefesa": 376.2008224257681,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": "muralha_de_escudos"
@@ -81,13 +81,13 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.0144854351421593,
+    "razao": 1.2320734614298237,
     "ganhos": {
-     "ouro": 243.47650443411823,
+     "ouro": 295.6976307431577,
      "fator": 1,
-     "ferro": 24.347650443411823,
-     "pedra": 24.347650443411823,
-     "comida": 182.60737832558866,
+     "ferro": 29.56976307431577,
+     "pedra": 29.56976307431577,
+     "comida": 221.77322305736826,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -117,11 +117,11 @@
      "infantaria": 40
     },
     "prestigio": {
-     "atacante": 10.144854351421593,
+     "atacante": 12.320734614298237,
      "defensor": 0
     },
-    "forcaAtaque": 276.2039108618156,
-    "forcaDefesa": 272.26010477233837,
+    "forcaAtaque": 285.37199814193474,
+    "forcaDefesa": 231.6193044291044,
     "atacanteVenceu": true,
     "formacaoAtaque": "cunha",
     "formacaoDefesa": "muralha_de_escudos"
@@ -150,13 +150,13 @@
     "margemErro": 0.17636480411046881,
     "formacaoDefesa": "muralha_de_escudos",
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 440.03609912046323
+    "forcaDefesaEstimada": 404.41678786469936
    }
   }
  ],
  "espionagensSofridas": [
   {
-   "id": "2",
+   "id": "3",
    "em": "2026-12-04T22:30:00.000Z",
    "espiao": {
     "id": "8",
@@ -166,7 +166,7 @@
  ],
  "sabotagens": [
   {
-   "id": "2",
+   "id": "1",
    "em": "2026-12-04T21:20:00.000Z",
    "alvo": {
     "id": "2",
@@ -174,29 +174,12 @@
    },
    "sucesso": true,
    "relatorio": {
-    "chance": 0.625,
+    "chance": 0.6756756756756757,
     "sucesso": true,
     "sabotadaAte": "2026-12-05T09:20:00.000Z",
     "duracaoHoras": 12,
     "corteProducao": 0.2,
     "espioesPerdidos": 0
-   }
-  },
-  {
-   "id": "1",
-   "em": "2026-12-04T21:20:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": false,
-   "relatorio": {
-    "chance": 0.6756756756756757,
-    "sucesso": false,
-    "sabotadaAte": null,
-    "duracaoHoras": null,
-    "corteProducao": null,
-    "espioesPerdidos": 3
    }
   }
  ],
@@ -207,6 +190,16 @@
    "sucesso": true,
    "sabotadaAte": "2026-12-05T11:50:00.000Z",
    "sabotador": null
+  },
+  {
+   "id": "2",
+   "em": "2026-12-04T23:50:00.000Z",
+   "sucesso": false,
+   "sabotadaAte": null,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte"
+   }
   }
  ]
 }

@@ -215,7 +215,7 @@ class EstadoImperio {
   /// Taxa de imposto e seus limites (null se o servidor não mandou).
   final Imposto? imposto;
 
-  /// Clima de hoje e de amanhã (null se o round não tem climas).
+  /// Clima de hoje (null se o round não tem climas).
   final ClimaDoDia? clima;
 
   /// A conta da produção de um turno, linha por linha.
@@ -312,10 +312,10 @@ class EfeitoClima {
 
 /// Clima do dia: o mesmo para todos os impérios; muda a cada dia do round.
 class ClimaDoDia {
-  const ClimaDoDia({required this.hoje, required this.amanha, required this.efeitos});
+  const ClimaDoDia({required this.hoje, required this.efeitos});
 
+  /// Só o clima de hoje: o de amanhã é surpresa.
   final String hoje;
-  final String? amanha;
   final Map<String, EfeitoClima> efeitos;
 
   EfeitoClima efeito(String clima) => efeitos[clima] ?? const EfeitoClima();
@@ -326,7 +326,6 @@ class ClimaDoDia {
     if (j == null || hoje is! String) return null;
     return ClimaDoDia(
       hoje: hoje,
-      amanha: j['amanha'] as String?,
       efeitos: (j['efeitos'] as Map<String, dynamic>? ?? {}).map(
         (k, v) => MapEntry(k, EfeitoClima.fromJson(v as Map<String, dynamic>)),
       ),

@@ -165,8 +165,8 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
 
 24. Clima do dia (`clima_do_dia.climas`): um por dia do round, o mesmo para todos, sorteado com o id do round e o dia
     (`climaDoDia`, nomes em ordem alfabética porque o jsonb do banco não guarda a ordem). Planície: cavalaria ataca ×1,2;
-    floresta: defesa ×1,1; colina: minas ×1,5; montanha: ataques +1 turno. Entra no `Contexto.clima`; /estado traz o de
-    hoje e o de amanhã (escolha do código: amanhã visível para planejar). App: faixa no topo do Império.
+    floresta: defesa ×1,1; colina: minas ×1,5; montanha: ataques +1 turno. Entra no `Contexto.clima`; /estado traz só o de
+    hoje (o de amanhã é surpresa, decisão do dono). App: faixa no topo do Império.
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.

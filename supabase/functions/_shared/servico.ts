@@ -173,11 +173,10 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       /** A conta da produção de um turno, linha por linha (a soma de cada recurso é producaoPorTurno). */
       producaoDetalhada: producaoDetalhada(config, estado, ctx),
       turnosPorHora: config.turnos.porHora,
-      // clima de hoje e de amanhã (para planejar) e os efeitos de cada clima, para o app montar os textos
+      // só o clima de hoje (o de amanhã é surpresa) e os efeitos de cada clima, para o app montar os textos
       clima: {
         dia: ctx.diaDoRound,
         hoje: ctx.clima,
-        amanha: climaDoDia(config, Number(imp.roundId), ctx.diaDoRound + 1),
         efeitos: config.climaDoDia,
       },
       imposto: {
