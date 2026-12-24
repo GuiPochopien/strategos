@@ -1,4 +1,4 @@
-# Abre o app no navegador do celular, pela rede Wi-Fi de casa (o celular e o computador na mesma rede).
+﻿# Abre o app no navegador do celular, pela rede Wi-Fi de casa (o celular e o computador na mesma rede).
 # Opção 1 (modo demonstração): não usa o Supabase; mostra as telas com respostas de exemplo e não grava nada.
 # Opção 2: usa o Supabase, com a URL e a chave guardadas pelo rodar.bat (supabase.local.json).
 $ErrorActionPreference = 'Stop'
