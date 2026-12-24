@@ -229,8 +229,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   ele chegar. O app mostra um passo de cada vez.
   Obrigatório (decisão do dono, `tutorial_obrigatorio` no config): até terminar ou pular, o servidor só aceita a ação
   do passo atual (regras `acaoPermitidaNoTutorial`; recusa `tutorial` em /previa e /acao, antes de tudo, sem gravar).
-  Sempre valem: receber, pular e governar (escolha do código, para ninguém travar sem recursos); com o passo
-  cumprido, explorar também (a mina da recompensa precisa de província livre); no passo da composição, treinar e
+  Sempre valem: receber e pular; governar só no passo dele (decisão do dono; o teste confere que um império novo faz
+  o tutorial todo com o que tem); com o passo cumprido, explorar também (a mina da recompensa precisa de província livre); no passo da composição, treinar e
   espionar; no do ataque, espionar. O app avisa antes de abrir a folha (`GuiaControlador.permite`) e traz o guia
   de volta. Os testes das outras partes, o modo demonstração e os jogadores automáticos usam o config com a trava
   desligada.

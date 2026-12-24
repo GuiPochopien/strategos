@@ -46,7 +46,7 @@ Deno.test("tutorial: segue a ordem do config; o passo atual é o primeiro não r
   assertEquals(passoAtual(c, new Set(c.tutorial.map((p) => p.passo))), undefined);
 });
 
-Deno.test("tutorial obrigatório: só a ação do passo atual (e governar, receber e pular)", () => {
+Deno.test("tutorial obrigatório: só a ação do passo atual (e receber e pular)", () => {
   assert(c.tutorialObrigatorio);
   const passo = (nome: string) => c.tutorial.find((p) => p.passo === nome)!;
   const pode = (nome: string, acao: string, tipo?: string, cumprido = false) =>
@@ -54,7 +54,8 @@ Deno.test("tutorial obrigatório: só a ação do passo atual (e governar, receb
   assert(pode("construir_mina", "construir", "mina"));
   assertFalse(pode("construir_mina", "construir", "mercado"));
   assertFalse(pode("construir_mina", "explorar"));
-  assert(pode("construir_mina", "governar"));
+  assertFalse(pode("construir_mina", "governar"));
+  assert(pode("governar_em_lote_5", "governar"));
   assert(pode("construir_mina", "pular_tutorial"));
   assert(pode("construir_fazenda_e_mercado", "construir", "mercado"));
   assertFalse(pode("treinar_tropas", "reforcar_muralha"));
@@ -65,7 +66,7 @@ Deno.test("tutorial obrigatório: só a ação do passo atual (e governar, receb
   // cumprido: só receber (e governar, pular)
   assertFalse(pode("construir_mina", "construir", "mina", true));
   assert(pode("construir_mina", "tutorial", undefined, true));
-  assert(pode("construir_mina", "governar", undefined, true));
+  assertFalse(pode("construir_mina", "governar", undefined, true));
   assert(pode("construir_mina", "explorar", undefined, true)); // espaço para a mina da recompensa
   // sem passo atual (tutorial acabou), tudo vale
   assert(acaoPermitidaNoTutorial(undefined, false, "sabotar"));

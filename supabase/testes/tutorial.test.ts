@@ -86,28 +86,26 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals(h.n, 1);
     });
 
-    await t.step("obrigatório: só a ação do passo atual, em ordem (governar sempre vale)", async () => {
-      assert((await acao(ana, { acao: "governar", n: 4 })).ok);
-      assertFalse(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido); // só um lote de 5 conta
-      assert((await acao(ana, { acao: "governar", n: 5 })).ok);
-      // cumprido, mas ainda faltam fazenda e mercado e explorar
-      assert(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido);
-      assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "fora_de_ordem");
-      // fora do passo atual, nada (nem na prévia)
+    await t.step("obrigatório: só a ação do passo atual, em ordem", async () => {
+      // fora do passo atual, nada (nem na prévia, nem governar)
       const recusa = await acao(ana, { acao: "explorar", n: 1 });
       assertEquals([recusa.ok, recusa.motivo, recusa.passo], [false, "tutorial", "construir_fazenda_e_mercado"]);
+      assertEquals((await acao(ana, { acao: "governar", n: 5 })).motivo, "tutorial");
       assertEquals((await previa(ana, { acao: "construir", tipo: "casa", n: 1 })).motivo, "tutorial");
       assertEquals((await previa(ana, { acao: "treinar", tipo: "infantaria", n: 1 })).motivo, "tutorial");
+      assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "fora_de_ordem");
       assert((await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 })).ok);
       assert((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).ok);
       // cumprido: falta receber antes de seguir
       assertEquals((await acao(ana, { acao: "construir", tipo: "mercado", n: 1 })).motivo, "tutorial");
       assert((await acao(ana, { acao: "tutorial", passo: "construir_fazenda_e_mercado" })).ok);
       assert((await acao(ana, { acao: "explorar", n: 1 })).ok);
-      for (const p of ["explorar", "governar_em_lote_5"]) {
-        const r = await acao(ana, { acao: "tutorial", passo: p });
-        assert(r.ok, `${p}: ${r.mensagem}`);
-      }
+      assert((await acao(ana, { acao: "tutorial", passo: "explorar" })).ok);
+      // agora é o passo de governar
+      assert((await acao(ana, { acao: "governar", n: 4 })).ok);
+      assertFalse(passo(await chamar("estado", ana), "governar_em_lote_5").cumprido); // só um lote de 5 conta
+      assert((await acao(ana, { acao: "governar", n: 5 })).ok);
+      assert((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).ok);
       const [h] = await sql`select count(*)::int as n from acoes where imperio_id = ${anaId} and tipo = 'explorar'`;
       assertEquals(h.n, 1); // a recusa do tutorial não chega a gravar no histórico
     });
@@ -140,6 +138,33 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals((await chamar("estado", ana)).tutorial.estratagemas, 1);
       // tutorial acabou: tudo liberado
       assert((await acao(ana, { acao: "construir", tipo: "casa", n: 1 })).ok);
+    });
+
+    await t.step("obrigatório: um império novo faz o tutorial todo só com o que tem (sem governar)", async () => {
+      const davi = await novoUsuario("davi@teste");
+      await chamar("entrar", davi, { nomeExibicao: "Davi", nomeImperio: "Sardes", civilizacao: "persia" });
+      const fazer = async (pedido: Json, nome: string) => {
+        const r = await acao(davi, pedido);
+        assert(r.ok, `${JSON.stringify(pedido)}: ${r.mensagem}`);
+        const t = await acao(davi, { acao: "tutorial", passo: nome });
+        assert(t.ok, `${nome}: ${t.mensagem}`);
+      };
+      await fazer({ acao: "construir", tipo: "mina", n: 1 }, "construir_mina");
+      assert((await acao(davi, { acao: "construir", tipo: "fazenda", n: 1 })).ok);
+      await fazer({ acao: "construir", tipo: "mercado", n: 1 }, "construir_fazenda_e_mercado");
+      await fazer({ acao: "explorar", n: 1 }, "explorar");
+      await fazer({ acao: "governar", n: 5 }, "governar_em_lote_5");
+      await fazer({ acao: "treinar", tipo: "infantaria", n: 1 }, "treinar_tropas");
+      await fazer({ acao: "formacao_defesa", formacao: "muralha_de_escudos" }, "salvar_formacao");
+      await fazer({ acao: "espionar", alvo: t12 }, "espionar_imperio_treino");
+      assert((await acao(davi, { acao: "treinar", tipo: "arqueiros", n: 5 })).ok);
+      await fazer(
+        { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 20, arqueiros: 5 } },
+        "montar_composicao",
+      );
+      assert((await acao(davi, { acao: "tutorial", passo: "atacar_imperio_treino" })).ok); // o mesmo ataque cumpre
+      const e = await chamar("estado", davi);
+      assert(e.tutorial.passos.every((p: Json) => p.recebido), JSON.stringify(e.estado.recursos));
     });
 
     await t.step("pular: tudo o que falta de uma vez, marcado como pulado", async () => {

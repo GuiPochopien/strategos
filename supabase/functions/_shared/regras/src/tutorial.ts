@@ -78,8 +78,8 @@ export function passoAtual(config: Config, recebidos: ReadonlySet<string>): Pass
 /**
  * Tutorial obrigatório: a ação pedida vale agora? Com o passo atual por cumprir, só a ação dele (no ataque de
  * "montar composição", também treinar, para ter o segundo tipo de tropa; nos passos de espionar e atacar, também
- * espionar). Com o passo cumprido, só receber a recompensa (e explorar, se faltar província livre para ela). Pular vale sempre, e governar também (escolha do
- * código: sem ele, quem ficasse sem recursos no meio do tutorial travaria). Sem passo atual, tudo vale.
+ * espionar). Com o passo cumprido, só receber a recompensa (e explorar, se faltar província livre para ela). Receber e pular valem sempre (governar,
+ * só no passo dele: decisão do dono). Sem passo atual, tudo vale.
  */
 export function acaoPermitidaNoTutorial(
   atual: PassoTutorial | undefined,
@@ -87,7 +87,7 @@ export function acaoPermitidaNoTutorial(
   acao: string,
   tipo?: string,
 ): boolean {
-  if (!atual || acao === "tutorial" || acao === "pular_tutorial" || acao === "governar") return true;
+  if (!atual || acao === "tutorial" || acao === "pular_tutorial") return true;
   // cumprido: só receber; explorar também, para a construção da recompensa ter província livre
   if (cumprido) return acao === "explorar";
   const r = atual.requisito;
@@ -95,7 +95,7 @@ export function acaoPermitidaNoTutorial(
     case "construir":
       return acao === "construir" && tipo !== undefined && r.construcoes.includes(tipo);
     case "governar_lote":
-      return false; // governar já passou acima
+      return acao === "governar";
     case "explorar":
       return acao === "explorar";
     case "treinar":

@@ -35,7 +35,7 @@ void main() {
     expect(g.emAndamento, isTrue);
   });
 
-  test('tutorial obrigatório: só a ação do passo atual (governar, receber e pular sempre valem)', () {
+  test('tutorial obrigatório: só a ação do passo atual (receber e pular sempre valem)', () {
     final estado = respostaDemo('estado');
     tutorialCom({})(estado);
     final livre = Tutorial.fromJson(estado['tutorial'] as Map<String, dynamic>);
@@ -48,7 +48,7 @@ void main() {
     expect(t.permite('construir', tipo: 'casa'), isFalse);
     expect(t.permite('explorar'), isFalse);
     expect(t.permite('sabotar'), isFalse);
-    expect([t.permite('governar'), t.permite('pular_tutorial'), t.permite('tutorial')], [true, true, true]);
+    expect([t.permite('governar'), t.permite('pular_tutorial'), t.permite('tutorial')], [false, true, true]);
   });
 
   testWidgets('tutorial obrigatório: fora do passo, avisa e não abre a folha', (tester) async {

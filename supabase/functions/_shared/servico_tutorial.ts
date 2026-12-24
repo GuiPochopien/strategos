@@ -88,7 +88,7 @@ async function recebidos(sql: Sql, imperioId: string): Promise<Set<string>> {
 export async function recusaDoTutorial(sql: Sql, jogadorId: string, corpo: unknown) {
   if (typeof corpo !== "object" || corpo === null) return null;
   const { acao, tipo } = corpo as { acao?: unknown; tipo?: unknown };
-  if (typeof acao !== "string" || acao === "tutorial" || acao === "pular_tutorial" || acao === "governar") return null;
+  if (typeof acao !== "string" || acao === "tutorial" || acao === "pular_tutorial") return null;
   const imp = await imperioDoJogador(sql, jogadorId, false);
   if (!imp) return null; // a própria ação responde "sem império"
   const config = await configPorId(sql, imp.configId);

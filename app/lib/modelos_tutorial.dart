@@ -117,13 +117,11 @@ class Tutorial {
   /// `acaoPermitidaNoTutorial`). Sem [tipo] numa construção, vale se o passo pede alguma construção.
   bool permite(String acao, {String? tipo}) {
     final a = atual;
-    if (!obrigatorio || a == null || acao == 'tutorial' || acao == 'pular_tutorial' || acao == 'governar') {
-      return true;
-    }
+    if (!obrigatorio || a == null || acao == 'tutorial' || acao == 'pular_tutorial') return true;
     if (a.cumprido) return acao == 'explorar'; // espaço para a construção da recompensa
     return switch (a.requisito) {
       RequisitoConstruir(:final construcoes) => acao == 'construir' && (tipo == null || construcoes.contains(tipo)),
-      RequisitoGovernarLote() => false,
+      RequisitoGovernarLote() => acao == 'governar',
       RequisitoSimples(tipo: 'explorar') => acao == 'explorar',
       RequisitoSimples(tipo: 'treinar') => acao == 'treinar',
       RequisitoSimples(tipo: 'formacao_defesa') => acao == 'formacao_defesa',
