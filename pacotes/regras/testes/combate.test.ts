@@ -5,11 +5,15 @@ import {
   formacoesDisponiveis,
   minutosDeRetorno,
   type PedidoAtaque,
+  posicaoDaCivilizacao,
   prepararAtaque,
   type RecusaAtaque,
+  requisitosAtendidos,
   resolverBatalha,
   separarMarcha,
   type SituacaoAtaque,
+  tropasQueDefendem,
+  validarPredefinicao,
 } from "../src/combate.ts";
 import { manutencao, provinciasLivres } from "../src/economia.ts";
 import { encerraAoEspionar } from "../src/espionagem.ts";
@@ -17,7 +21,7 @@ import { soldados } from "../src/acoes.ts";
 import { forcaExercito } from "../src/ranking.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
 import { criarSorteio, SORTEIO_NEUTRO } from "../src/sorteio.ts";
-import { configSimulador, quase } from "./ajuda.ts";
+import { configJogo, configSimulador, quase } from "./ajuda.ts";
 import { type CasoBatalha, REF } from "./referencia.ts";
 
 // regras da muralha fora do simulador desligadas (ver muralha.test.ts)
@@ -423,4 +427,70 @@ Deno.test("tropas em marcha pagam manutenção, contam no limite do exército e 
   assertEquals(manutencao(c, fora).tropas, manutencao(c, a).tropas);
   assertEquals(soldados(fora), soldados(a));
   assertEquals(forcaExercito(c, fora), forcaExercito(c, a));
+});
+
+Deno.test("formações com requisitos: só valem com a fração mínima de cada tropa (decisão 31)", () => {
+  const cj = configJogo();
+  const a = imperio("roma");
+  const d = imperio("egito");
+  // cunha pede 30% de cavalaria: sem cavalaria é recusada
+  const sem = prepararAtaque(cj, a, CTX, d, situacao(), {
+    tipo: "saque",
+    tropas: { infantaria: 100 },
+    formacao: "cunha",
+  });
+  assert(!sem.ok);
+  assertEquals(sem.motivo, "formacao_indisponivel");
+  assert(
+    prepararAtaque(cj, a, CTX, d, situacao(), {
+      tipo: "saque",
+      tropas: { infantaria: 70, cavalaria: 30 },
+      formacao: "cunha",
+    }).ok,
+  );
+  assert(requisitosAtendidos(cj, "testudo", { infantaria: 60, arqueiros: 40 }));
+  assert(!requisitosAtendidos(cj, "testudo", { infantaria: 59, arqueiros: 41 }));
+});
+
+Deno.test("predefinição de defesa: só as tropas dela lutam e morrem; as outras ficam intactas", () => {
+  const a = imperio("roma");
+  const d = imperio("egito");
+  const pedido: PedidoAtaque = { tipo: "saque", tropas: { infantaria: 200, cavalaria: 50 }, formacao: null };
+  const p = prepararAtaque(c, a, CTX, d, situacao({ formacaoDefesa: null }), pedido);
+  assert(p.ok);
+  const parcial = resolverBatalha(
+    c,
+    p,
+    CTX,
+    d,
+    situacao({ formacaoDefesa: null, tropasDefesa: { lanceiros: 100 } }),
+    pedido,
+    SORTEIO_NEUTRO,
+  );
+  assertEquals(parcial.defensor.tropas.infantaria, 200); // não lutou
+  assertEquals(parcial.defensor.tropas.arqueiros, 100);
+  assert(parcial.defensor.tropas.lanceiros < 100);
+  const todas = resolverBatalha(c, p, CTX, d, situacao({ formacaoDefesa: null }), pedido, SORTEIO_NEUTRO);
+  assert(todas.defensor.tropas.infantaria < 200);
+  assert(todas.relatorio.forcaDefesa > parcial.relatorio.forcaDefesa);
+  // a formação de defesa não vale se as tropas que defendem não atendem aos requisitos dela
+  assertEquals(tropasQueDefendem(c, d, { infantaria: 500 }).infantaria, 200);
+});
+
+Deno.test("validar predefinição: posição da civilização, papel, requisitos e tropas", () => {
+  const cj = configJogo();
+  assertEquals(posicaoDaCivilizacao(cj, "roma"), { formacao: "testudo", papel: "defesa" });
+  const ok = {
+    nome: "Muralha",
+    papel: "defesa" as const,
+    tropas: { infantaria: 60, arqueiros: 40 },
+    formacao: "testudo",
+  };
+  assertEquals(validarPredefinicao(cj, "roma", 0, ok), null);
+  assert(validarPredefinicao(cj, "roma", 0, { ...ok, formacao: null })); // a primeira é da testudo
+  assert(validarPredefinicao(cj, "roma", 0, { ...ok, tropas: { infantaria: 10, arqueiros: 40 } })); // < 60%
+  assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: null }), null);
+  assert(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: "emboscada" })); // só defesa
+  assert(validarPredefinicao(cj, "roma", 3, ok)); // só 3 posições
+  assert(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null, tropas: { espioes: 5 } }));
 });

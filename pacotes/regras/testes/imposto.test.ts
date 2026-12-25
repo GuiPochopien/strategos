@@ -2,10 +2,10 @@
  * Imposto ajustável e deserção sem ouro (não existem no simulador; decididos pelo dono do projeto).
  */
 import { assert, assertEquals } from "@std/assert";
-import { executarLote, type Pedido, type Resultado, type ResultadoOk } from "../src/acoes.ts";
-import { gastarTurnos, producaoBase, producaoDetalhada, producaoTurno } from "../src/economia.ts";
+import { custoTreino, executarLote, type Pedido, type Resultado, type ResultadoOk } from "../src/acoes.ts";
+import { capacidadePopulacao, gastarTurnos, producaoBase, producaoDetalhada, producaoTurno } from "../src/economia.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
-import { config, quase } from "./ajuda.ts";
+import { config, configInteiros, quase } from "./ajuda.ts";
 import { REF } from "./referencia.ts";
 
 const c = config();
@@ -80,4 +80,27 @@ Deno.test("conta da produção: a soma das linhas é a produção líquida do tu
   assertEquals(linhas.ouro.map((l) => l.fonte), ["mercado", "provincias_livres", "imposto", "tropas"]);
   assertEquals(linhas.pedra.map((l) => l.fonte), ["mina", "provincias_livres", "muralha"]);
   assert(linhas.pedra.at(-1)!.valor < 0);
+});
+
+Deno.test("imposto acima do padrão: a população foge mesmo no máximo", () => {
+  const e = { ...BASE, populacao: capacidadePopulacao(c, BASE), moral: 80 }; // no máximo
+  const cap = gastarTurnos(c, e, CTX, 1).populacao; // no máximo, o padrão não muda
+  const alto = gastarTurnos(c, { ...e, taxa: 0.4 }, CTX, 1);
+  quase(alto.populacao, cap * (1 - 0.25 * c.populacao.efeitoTaxa.fugaPopulacaoPorPonto), "40%: foge 1%");
+  quase(alto.moral, 80 - 0.25 * c.populacao.efeitoTaxa.moralPorTurnoPorPonto, "40%: −1 de moral");
+});
+
+Deno.test("números inteiros: produção, custos e saque arredondados para baixo", () => {
+  const ci = configInteiros();
+  const e: EstadoImperio = { ...BASE, construcoes: { mercado: 3, fazenda: 2, mina: 2 }, tropas: { infantaria: 7 } };
+  const liquida = producaoTurno(ci, e, CTX).liquida;
+  const fracionada = producaoTurno(c, e, CTX).liquida;
+  for (const rec of ["ouro", "comida", "pedra", "ferro"] as const) {
+    assert(Number.isInteger(liquida[rec]), rec);
+    assertEquals(liquida[rec], Math.floor(fracionada[rec] + 1e-9), rec);
+  }
+  const cartago = { ...e, civilizacao: "cartago" };
+  assertEquals(custoTreino(ci, cartago, "arqueiros").ouro, Math.floor(custoTreino(c, cartago, "arqueiros").ouro));
+  const depois = gastarTurnos(ci, { ...e, recursos: { ouro: 100, comida: 100, pedra: 100, ferro: 100 } }, CTX, 5);
+  for (const rec of ["ouro", "comida", "pedra", "ferro"] as const) assert(Number.isInteger(depois.recursos[rec]), rec);
 });

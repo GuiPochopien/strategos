@@ -4,7 +4,7 @@
  * dia do round e uma espera depois do fim de cada trégua.
  */
 import { soldados } from "./acoes.ts";
-import type { Config, Recursos } from "./config.ts";
+import { arredondar, type Config, type Recursos } from "./config.ts";
 import { zeroRecursos } from "./economia.ts";
 import { clonar, type EstadoImperio } from "./estado.ts";
 
@@ -33,8 +33,8 @@ export type ResultadoTregua =
 export function custoTregua(config: Config, e: EstadoImperio): Recursos {
   const t = config.tregua;
   const custo = zeroRecursos();
-  custo.ouro = t.custoOuroBase + t.custoOuroPorProvincia * e.provincias;
-  custo.comida = t.custoComidaPorSoldado * soldados(e);
+  custo.ouro = arredondar(config, t.custoOuroBase + t.custoOuroPorProvincia * e.provincias);
+  custo.comida = arredondar(config, t.custoComidaPorSoldado * soldados(e));
   return custo;
 }
 

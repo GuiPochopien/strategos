@@ -27,12 +27,14 @@
     "capacidade_capital": 300, "capacidade_por_provincia": 10, "capacidade_por_casa": 25,
     "crescimento_por_turno": 0.02, "crescimento_fixo_por_turno": 2, "consumo_comida_por_habitante": 0.03,
     "imposto_fator": 0.12, "taxa_padrao": 0.15, "taxa_minima": 0.05, "taxa_maxima": 0.40, "taxa_passo": 0.05, "taxa_ajustavel": true,
-    "efeito_taxa": { "moral_por_turno_por_ponto": 1.0, "crescimento_por_ponto": 2.0,
-      "_formula": "d = taxa - taxa_padrao; a cada turno gasto: moral -= d × 1,0; crescimento da população × (1 - d × 2,0)" },
+    "efeito_taxa": { "moral_por_turno_por_ponto": 4.0, "crescimento_por_ponto": 2.0, "fuga_populacao_por_ponto": 0.04,
+      "_formula": "d = taxa - taxa_padrao; a cada turno gasto: moral -= d × 4,0; crescimento da população × (1 - d × 2,0); com d > 0, a população também encolhe d × 4% (fuga)" },
     "_nota_taxa": "imposto = populacao * taxa * imposto_fator. Taxa acima da padrão rende mais ouro, mas custa moral e freia a população; abaixo, o contrário.",
     "fome": { "encolhe_por_turno": 0.02, "moral_por_turno": -0.2, "forca_tropas": 0.7 }
   },
   "moral": { "minimo": 0, "maximo": 100 },
+  "_numeros_inteiros": "recursos sempre inteiros: a produção de cada turno, os custos e o saque são arredondados para baixo",
+  "numeros_inteiros": true,
   "eficiencia": { "_formula": "1 / (1 + provincias / divisor)", "divisor": 1500 },
   "construcoes": {
     "custo": { "ouro": 80, "pedra": 10, "turnos": 1,
@@ -72,10 +74,11 @@
     "vantagem": { "forte": 1.35, "fraca": 0.75 }
   },
   "formacoes": {
-    "muralha_de_escudos": { "defesa": 1.2, "ataque": 0.85 },
-    "cunha": { "ataque": 1.15, "custo_ouro_por_soldado": 5 },
-    "flanco": { "cavalaria": 1.3, "infantaria": 0.9 },
-    "emboscada": { "so_defesa": true, "defesa": 1.15, "espiao_ve": "sem_formacao", "revelada_se_chance_espionagem_acima": 0.8 },
+    "_requisitos": "fração mínima de cada tipo de tropa (entre as que lutam) para a formação valer; abaixo disso ela não pode ser usada",
+    "muralha_de_escudos": { "requisitos": { "infantaria": 0.5 }, "defesa": 1.2, "ataque": 0.85 },
+    "cunha": { "requisitos": { "cavalaria": 0.3 }, "ataque": 1.15, "custo_ouro_por_soldado": 5 },
+    "flanco": { "requisitos": { "cavalaria": 0.4 }, "cavalaria": 1.3, "infantaria": 0.9 },
+    "emboscada": { "requisitos": { "arqueiros": 0.3 }, "so_defesa": true, "defesa": 1.15, "espiao_ve": "sem_formacao", "revelada_se_chance_espionagem_acima": 0.8 },
     "slots_salvos": { "gratis": 5, "assinatura": 10 }
   },
   "combate": {
@@ -102,8 +105,8 @@
     "limite_ataques_sofridos_por_dia": 3,
     "atacar_encerra_protecao_com_aviso": true,
     "_retorno": "depois do ataque, os sobreviventes voltam em marcha (não defendem nem atacam) e trazem o saque; o exército anda no passo do tipo mais lento enviado",
-    "_predefinicoes_ataque": "quantas composições de ataque (tropas e formação) o jogador pode salvar",
-    "predefinicoes_ataque": 3,
+    "_predefinicoes": "quantas predefinições (ataque ou defesa: tropas e formação) o jogador pode salvar; a primeira é da formação própria da civilização, se houver",
+    "predefinicoes": 3,
     "retorno": {
       "minutos": { "cavalaria": 10, "infantaria": 20, "lanceiros": 20, "arqueiros": 20, "cerco": 40 },
       "marcha_forcada_reducao": 0.25,
@@ -157,14 +160,14 @@
     }
   },
   "civilizacoes": {
-    "cartago": { "nome": "Cartago", "bonus": { "ouro_mercados": 1.12 }, "penalidade": { "custo_tropas": 1.10 }, "formacao": { "mercenarios": { "ataque": 1.15, "custo_ouro_por_soldado": 10 } } },
-    "roma": { "nome": "Roma", "bonus": { "custo_construcoes": 0.90, "defesa_infantaria": 1.10 }, "penalidade": {}, "formacao": { "testudo": { "so_defesa": true, "contra_arqueiros": 1.3, "contra_cavalaria": 0.85 } } },
-    "egito": { "nome": "Egito", "bonus": { "custo_construcoes": 0.85 }, "penalidade": { "ataque": 0.90 }, "formacao": { "carros_de_guerra": { "arqueiros_em_planicie": 1.25 } } },
-    "china_han": { "nome": "China Han", "bonus": { "minas": 1.25, "fazendas": 1.10 }, "penalidade": { "producao_inicial": { "fator": 0.90, "horas": 72 } }, "formacao": { "besteiros": { "so_defesa": true, "arqueiros": 1.2, "ataque": 0.9 } } },
-    "bizancio": { "nome": "Bizâncio", "bonus": { "muralha_nivel_maximo": 25, "defesa": 1.15 }, "penalidade": { "ataque": 0.85 }, "formacao": { "fogo_grego": { "so_defesa": true, "destroi_cerco_inimigo": 0.15 } } },
-    "macedonia": { "nome": "Macedônia", "bonus": { "ataque_infantaria_lanceiros": 1.20 }, "penalidade": { "custo_construcoes": 1.10 }, "formacao": { "falange": { "infantaria_lanceiros": 1.3, "se_inimigo_cavalaria_acima": 0.30, "senao": 0.85 } } },
-    "esparta": { "nome": "Esparta", "bonus": { "moral": 15, "ataque": 1.05, "defesa": 1.05 }, "penalidade": { "capacidade_populacao": 0.90 }, "formacao": { "muralha_hoplita": { "so_defesa": true, "defesa": 1.35, "se_infantaria_lanceiros_ao_menos": 0.70 } } },
-    "persia": { "nome": "Pérsia", "bonus": { "espionagem": 1.40, "duracao_sabotagem": 1.50 }, "penalidade": { "defesa": 0.90 }, "formacao": { "imortais": { "perdas_no_ataque": 0.70 } } },
-    "mongois": { "nome": "Mongóis", "bonus": { "cavalaria": 1.20, "turnos_ataque": 2, "efeito_muralha": 0.70 }, "penalidade": { "cerco": 0.80 }, "formacao": { "retirada_fingida": { "cavalaria_se_defensor_nao_espionou_24h": 1.4, "senao": 0.9 } } }
+    "cartago": { "nome": "Cartago", "bonus": { "ouro_mercados": 1.12 }, "penalidade": { "custo_tropas": 1.10 }, "formacao": { "mercenarios": { "requisitos": {}, "ataque": 1.15, "custo_ouro_por_soldado": 10 } } },
+    "roma": { "nome": "Roma", "bonus": { "custo_construcoes": 0.90, "defesa_infantaria": 1.10 }, "penalidade": {}, "formacao": { "testudo": { "requisitos": { "infantaria": 0.6 }, "so_defesa": true, "contra_arqueiros": 1.3, "contra_cavalaria": 0.85 } } },
+    "egito": { "nome": "Egito", "bonus": { "custo_construcoes": 0.85 }, "penalidade": { "ataque": 0.90 }, "formacao": { "carros_de_guerra": { "requisitos": { "arqueiros": 0.4 }, "arqueiros_em_planicie": 1.25 } } },
+    "china_han": { "nome": "China Han", "bonus": { "minas": 1.25, "fazendas": 1.10 }, "penalidade": { "producao_inicial": { "fator": 0.90, "horas": 72 } }, "formacao": { "besteiros": { "requisitos": { "arqueiros": 0.5 }, "so_defesa": true, "arqueiros": 1.2, "ataque": 0.9 } } },
+    "bizancio": { "nome": "Bizâncio", "bonus": { "muralha_nivel_maximo": 25, "defesa": 1.15 }, "penalidade": { "ataque": 0.85 }, "formacao": { "fogo_grego": { "requisitos": {}, "so_defesa": true, "destroi_cerco_inimigo": 0.15 } } },
+    "macedonia": { "nome": "Macedônia", "bonus": { "ataque_infantaria_lanceiros": 1.20 }, "penalidade": { "custo_construcoes": 1.10 }, "formacao": { "falange": { "requisitos": { "lanceiros": 0.5 }, "infantaria_lanceiros": 1.3, "se_inimigo_cavalaria_acima": 0.30, "senao": 0.85 } } },
+    "esparta": { "nome": "Esparta", "bonus": { "moral": 15, "ataque": 1.05, "defesa": 1.05 }, "penalidade": { "capacidade_populacao": 0.90 }, "formacao": { "muralha_hoplita": { "requisitos": {}, "so_defesa": true, "defesa": 1.35, "se_infantaria_lanceiros_ao_menos": 0.70 } } },
+    "persia": { "nome": "Pérsia", "bonus": { "espionagem": 1.40, "duracao_sabotagem": 1.50 }, "penalidade": { "defesa": 0.90 }, "formacao": { "imortais": { "requisitos": { "infantaria": 0.5 }, "perdas_no_ataque": 0.70 } } },
+    "mongois": { "nome": "Mongóis", "bonus": { "cavalaria": 1.20, "turnos_ataque": 2, "efeito_muralha": 0.70 }, "penalidade": { "cerco": 0.80 }, "formacao": { "retirada_fingida": { "requisitos": { "cavalaria": 0.6 }, "cavalaria_se_defensor_nao_espionou_24h": 1.4, "senao": 0.9 } } }
   }
 }

@@ -13,7 +13,14 @@
  * e construções proporcionais às províncias, para haver alvos fracos e fortes.
  */
 import postgres from "npm:postgres@3.4.11";
-import { carregarConfig, criarImperio, formacoesDisponiveis, soldados } from "../pacotes/regras/mod.ts";
+import {
+  carregarConfig,
+  criarImperio,
+  formacoesDisponiveis,
+  posicaoDaCivilizacao,
+  requisitosAtendidos,
+  soldados,
+} from "../pacotes/regras/mod.ts";
 
 type Sql = postgres.Sql;
 
@@ -21,10 +28,10 @@ export const TAMANHOS_PADRAO = [12, 20, 30, 45, 70, 100];
 
 /** Composição dos impérios de treino, por província. */
 const SOLDADOS_POR_PROVINCIA: Record<string, number> = {
-  infantaria: 1.2,
-  lanceiros: 0.6,
-  arqueiros: 0.75,
-  cavalaria: 0.45,
+  infantaria: 1.35,
+  lanceiros: 0.45,
+  arqueiros: 0.6,
+  cavalaria: 0.3,
 };
 const ESPIOES_POR_PROVINCIA = 0.2;
 const CONSTRUCOES_POR_PROVINCIA: Record<string, number> = { mercado: 0.35, fazenda: 0.25, mina: 0.1, casa: 0.1 };
@@ -55,19 +62,28 @@ export async function criarImperiosDeTreino(sql: Sql, roundId: string, tamanhos 
         if (tipo in config.construcoes.tipos) e.construcoes[tipo] = Math.floor(provincias * f);
       }
       e.muralha = Math.floor(provincias / PROVINCIAS_POR_NIVEL_DE_MURALHA);
-      const formacao = formacoesDisponiveis(config, civilizacao, "defesa").includes(FORMACAO_DEFESA)
+      // defendem com tudo numa predefinição de defesa com a muralha de escudos (metade é infantaria)
+      const defesa = Object.fromEntries(Object.entries(e.tropas).filter(([t]) => t in SOLDADOS_POR_PROVINCIA));
+      const formacao = formacoesDisponiveis(config, civilizacao, "defesa").includes(FORMACAO_DEFESA) &&
+          requisitosAtendidos(config, FORMACAO_DEFESA, defesa)
         ? FORMACAO_DEFESA
         : null;
+      const posicao = posicaoDaCivilizacao(config, civilizacao) ? 1 : 0;
+      const predefinicoes = Array.from(
+        { length: config.combate.predefinicoes },
+        (_, i) => i === posicao ? { nome: "Defesa", papel: "defesa", tropas: defesa, formacao } : null,
+      );
 
       const [imp] = await tx`
         insert into imperios (round_id, jogador_id, treino, nome, civilizacao, terreno, provincias, provincias_max,
                               ouro, comida, pedra, ferro, populacao, moral, prestigio, elo, turnos,
                               turnos_calculados_em, entrada_em, protegido_ate, muralha, desgaste_dia,
-                              formacao_defesa)
+                              predefinicoes, defesa_ativa)
         values (${roundId}, null, true, ${`Treino ${provincias}`}, ${civilizacao}, ${terreno}, ${provincias},
                 ${provincias}, ${e.recursos.ouro}, ${e.recursos.comida}, ${e.recursos.pedra}, ${e.recursos.ferro},
                 ${e.populacao}, ${e.moral}, ${e.prestigio}, ${base.elo}, ${e.turnos}, ${round.inicio},
-                ${round.inicio}, ${round.inicio}, ${e.muralha}, ${e.desgasteDia}, ${formacao})
+                ${round.inicio}, ${round.inicio}, ${e.muralha}, ${e.desgasteDia},
+                ${tx.json(predefinicoes)}, ${posicao})
         returning id::text`;
       const linhas = (m: Record<string, number>) =>
         Object.entries(m).map(([tipo, quantidade]) => ({ imperio_id: imp.id, tipo, quantidade }));

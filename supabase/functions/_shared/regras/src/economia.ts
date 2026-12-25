@@ -6,6 +6,7 @@
  * construindo, explorando...) rende uma rodada de produção e de crescimento.
  */
 import {
+  arredondar,
   BONUS_CIV_POR_CONSTRUCAO,
   civ,
   type Config,
@@ -44,7 +45,7 @@ export function capacidadePopulacao(config: Config, estado: EstadoImperio): numb
 
 export function custoExplorar(config: Config, provinciasMax: number): number {
   const { base, a, b } = config.explorar;
-  return base + a * provinciasMax ** b;
+  return arredondar(config, base + a * provinciasMax ** b);
 }
 
 /** Províncias usadas no custo de explorar: o maior tamanho já alcançado, se o config mandar. */
@@ -159,7 +160,9 @@ export function producaoTurno(
   const m = manutencao(config, estado);
   if (ctx.celeirosCheios) m.tropas.comida *= 1 + config.estratagemas.celeirosCheios.manutencaoComida;
   const liquida = zeroRecursos();
-  for (const rec of RECURSOS) liquida[rec] = base[rec] * fator - m.tropas[rec] - m.populacao[rec] - m.muralha[rec];
+  for (const rec of RECURSOS) {
+    liquida[rec] = arredondar(config, base[rec] * fator - m.tropas[rec] - m.populacao[rec] - m.muralha[rec]);
+  }
   return { liquida, bonusTardio };
 }
 
@@ -242,6 +245,8 @@ export function gastarTurnos(config: Config, estado: EstadoImperio, ctx: Context
         capacidadePopulacao(config, e),
         e.populacao * (1 + crescimento) + p.crescimentoFixoPorTurno,
       );
+      // imposto acima do padrão: parte da população foge (vale também com a população no máximo)
+      if (d > 0) e.populacao *= 1 - d * p.efeitoTaxa.fugaPopulacaoPorPonto;
     }
   }
   e.turnos -= n;

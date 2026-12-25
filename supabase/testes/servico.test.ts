@@ -87,6 +87,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
           civilizacao: "cartago",
           custoOuroPorSoldado: 10,
           efeitos: { ataque: 1.15 },
+          requisitos: {},
         }],
       });
       assertEquals(b.padroes, { muralhaNivelMaximo: 20, turnosAtaque: 3 });
@@ -143,7 +144,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals(b.derivados.msAteProximoTurno, 10 * 60_000);
       assertEquals(b.derivados.capacidadePopulacao, 500);
       assertEquals(b.derivados.provinciasLivres, 20);
-      assertEquals(Math.round(b.derivados.custoExplorar.ouro * 100) / 100, 128.26);
+      assertEquals(b.derivados.custoExplorar.ouro, 128); // inteiro, arredondado para baixo (128,26)
       assertEquals(b.derivados.custoConstruir, { ouro: 80, pedra: 10, turnos: 1 });
       assertEquals(b.derivados.moralMaximo, CONFIG.moral.maximo);
       assertEquals(b.derivados.riquezaPorTurno, riquezaBruta(CONFIG, b.estado));
@@ -158,8 +159,9 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       assertEquals(s, 200);
       assertEquals([b.ok, b.confirmada, b.turnosGastos], [true, false, 5]);
       // cada construção encarece: ouro × (1 + 1% por construção) e pedra × (1 + 30%), de 0 a 4 já feitas
-      assertEquals(b.custo.ouro, 80 * (5 + 0.01 * 10));
-      assertAlmostEquals(b.custo.pedra, 10 * (5 + 0.3 * 10), 1e-9);
+      // cada uma arredondada para baixo: ouro 80, 80, 81, 82, 83; pedra 10, 13, 16, 19, 22
+      assertEquals(b.custo.ouro, 406);
+      assertEquals(b.custo.pedra, 80);
       assertEquals((await linhaImperio(ana)).ouro, 2000);
       assertEquals((await acoesDe(ana)).length, 1);
     });
@@ -194,7 +196,7 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const a = (await acoesDe(ana))[1];
       assertEquals([a.tipo, a.aceita, a.turnos_gastos], ["construir", true, 5]);
       assertEquals(a.pedido, pedido); // o pedido fica registrado como chegou
-      assertEquals(a.resultado.custo.ouro, 408); // mas o custo é o das regras
+      assertEquals(a.resultado.custo.ouro, 406); // mas o custo é o das regras
       assertEquals(a.estado_depois.estado.construcoes, { mercado: 5 });
     });
 
@@ -357,7 +359,11 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       ]);
       const turnos = b.estado.turnos;
       const somaOuro = (l: { valor: number }[]) => l.reduce((s, x) => s + x.valor, 0);
-      assertAlmostEquals(somaOuro(b.derivados.producaoDetalhada.linhas.ouro), b.derivados.producaoPorTurno.ouro, 1e-9);
+      // as linhas são frações; a produção do turno é a soma arredondada para baixo
+      assertEquals(
+        Math.floor(somaOuro(b.derivados.producaoDetalhada.linhas.ouro) + 1e-9),
+        b.derivados.producaoPorTurno.ouro,
+      );
 
       [, b] = await chamar("previa", ana, { acao: "imposto", n: 30 });
       assert(b.ok && typeof b.ouroPorTurnoDepois === "number");

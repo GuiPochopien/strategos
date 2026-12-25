@@ -2,7 +2,7 @@
  * Testes do relatório de ausência no servidor (o que aconteceu desde a última ação),
  * contra um Postgres local.
  */
-import { assert, assertEquals, assertFalse, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertFalse } from "@std/assert";
 import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";

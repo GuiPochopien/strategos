@@ -71,7 +71,15 @@ try {
     { acao: "treinar", tipo: "infantaria", n: 40 },
     { acao: "treinar", tipo: "arqueiros", n: 10 },
     { acao: "reforcar_muralha", n: 2 },
-    { acao: "formacao_defesa", formacao: "muralha_de_escudos" },
+    // predefinição de defesa (a primeira posição é a dos mercenários de Cartago): passa a defender sozinha
+    {
+      acao: "predefinicao",
+      posicao: 1,
+      nome: "Escudos",
+      papel: "defesa",
+      tropas: { infantaria: 40, arqueiros: 10 },
+      formacao: "muralha_de_escudos",
+    },
   ];
   for (const p of roteiro) await exigir(u.id, p);
   await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
@@ -87,7 +95,14 @@ try {
   }
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
-  await exigir(u.id, { acao: "predefinicao_ataque", posicao: 0, nome: "Cavalaria", tropas: { cavalaria: 10 } });
+  await exigir(u.id, {
+    acao: "predefinicao",
+    posicao: 2,
+    nome: "Cavalaria",
+    papel: "ataque",
+    tropas: { cavalaria: 10 },
+    formacao: "cunha",
+  });
 
   // Combate (a proteção inicial já acabou): espionar e saquear um império de treino,
   // e sofrer um saque do rival, para haver relatórios de ataque e de defesa.
@@ -104,7 +119,7 @@ try {
     acao: "atacar",
     alvo: alvo("Treino 12"),
     tipo: "saque",
-    tropas: { infantaria: 40, arqueiros: 10, cavalaria: 15 },
+    tropas: { infantaria: 30, arqueiros: 5, cavalaria: 15 }, // a cunha pede 30% de cavalaria
     formacao: "cunha",
   });
   // Sabotagem sorteada: tenta até dar certo, para o relatório mostrar uma de cada.
@@ -152,7 +167,7 @@ try {
   const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<string, number>;
   const { espioes: _espioes, ...soldados } = emCasa;
   soldados.infantaria -= 10; // dez ficam em casa (a prévia do ataque do demo usa 10)
-  await exigir(u.id, { acao: "atacar", alvo: alvo("Treino 20"), tipo: "saque", tropas: soldados, formacao: "cunha" });
+  await exigir(u.id, { acao: "atacar", alvo: alvo("Treino 20"), tipo: "saque", tropas: soldados, formacao: null });
   // O demo mostra o tutorial pela metade (o cartão, a prévia de receber e a de pular), mas a recompensa automática
   // já entregou os passos que o roteiro cumpriu. Só neste banco local: tira as entregas depois do 4º passo.
   await sql`alter table imperio_tutorial disable trigger imperio_tutorial_so_inclusao`;

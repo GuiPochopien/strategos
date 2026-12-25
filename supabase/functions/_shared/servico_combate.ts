@@ -13,7 +13,6 @@ import {
   encerraAoEspionar,
   espionar,
   forcaAtaqueEstimada,
-  formacoesDisponiveis,
   iniciarTregua,
   minutosDeRetorno,
   novaSemente,
@@ -23,7 +22,7 @@ import {
   separarMarcha,
   type SituacaoAtaque,
   type Sql,
-  validarPredefinicaoAtaque,
+  validarPredefinicao,
 } from "./deps.ts";
 import { ErroServico, roundEncerrado, semImperio } from "./erros.ts";
 import { lerPedidoCombate, type PedidoCombate } from "./pedidos.ts";
@@ -111,6 +110,7 @@ async function situacaoDoAtaque(
     where defensor_id = ${def.id} and criado_em >= ${inicioDoDia(atk.roundInicio, agora)} and criado_em <= ${agora}`;
   return {
     formacaoDefesa: def.formacaoDefesa,
+    tropasDefesa: def.tropasDefesa,
     atacanteEspionouAlvo: await espionouComSucesso(sql, config, atk.id, def.id, agora),
     defensorEspionouAtacante: await espionouComSucesso(sql, config, def.id, atk.id, agora),
     horasDesdeAtaqueAoDefensor: ultimo.em ? horasEntre(ultimo.em, agora) : null,
@@ -187,8 +187,8 @@ export async function acaoCombate(
         return { ...base, ...await tregua(tx, jogadorId, proprio, corpo, agora, confirmar) };
       case "formacao_defesa":
         return { ...base, ...await formacaoDefesa(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
-      case "predefinicao_ataque":
-        return { ...base, ...await predefinicaoAtaque(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
+      case "predefinicao":
+        return { ...base, ...await predefinicao(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
     }
   };
   if (!confirmar) return await executar(sql);
@@ -490,6 +490,7 @@ async function tregua(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unkno
   return resposta;
 }
 
+/** Escolhe a predefinição de defesa em uso, ou nenhuma (todas as tropas defendem, sem formação). Não gasta turnos. */
 async function formacaoDefesa(
   tx: Sql,
   jogadorId: string,
@@ -500,53 +501,75 @@ async function formacaoDefesa(
   confirmar: boolean,
 ) {
   const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
-  const config = await configPorId(tx, imp.configId);
-  const disponiveis = formacoesDisponiveis(config, imp.estado.civilizacao, "defesa");
-  const antes = { formacaoDefesa: imp.formacaoDefesa };
-  if (pedido.formacao !== null && !disponiveis.includes(pedido.formacao)) {
-    const r = recusa("formacao_indisponivel", `formação de defesa indisponível: ${pedido.formacao}`);
+  const antes = { defesaAtiva: imp.defesaAtiva };
+  if (pedido.posicao !== null && imp.predefinicoes[pedido.posicao]?.papel !== "defesa") {
+    const r = recusa("pedido_invalido", "escolha uma predefinição de defesa");
     if (confirmar) await registrar(tx, imp, jogadorId, "formacao_defesa", corpo, r, 0, antes, null, agora);
     return r;
   }
-  const resposta = { ok: true as const, formacao: pedido.formacao };
+  const resposta = { ok: true as const, defesaAtiva: pedido.posicao };
   if (!confirmar) return resposta;
-  await salvarDadosCombate(tx, imp.id, { formacaoDefesa: pedido.formacao });
-  await registrar(tx, imp, jogadorId, "formacao_defesa", corpo, resposta, 0, antes, {
-    formacaoDefesa: pedido.formacao,
-  }, agora);
+  await salvarDadosCombate(tx, imp.id, { defesaAtiva: pedido.posicao });
+  await registrar(
+    tx,
+    imp,
+    jogadorId,
+    "formacao_defesa",
+    corpo,
+    resposta,
+    0,
+    antes,
+    { defesaAtiva: pedido.posicao },
+    agora,
+  );
   return resposta;
 }
 
-/** Salva ou apaga uma composição de ataque (não gasta turnos). */
-async function predefinicaoAtaque(
+/**
+ * Salva ou apaga uma predefinição (não gasta turnos). A primeira de defesa salva passa a defender o império se
+ * nenhuma estiver em uso; apagar a que está em uso, ou mudá-la para ataque, volta a defesa para todas as tropas.
+ */
+async function predefinicao(
   tx: Sql,
   jogadorId: string,
   proprio: Imperio,
-  pedido: Extract<PedidoCombate, { acao: "predefinicao_ataque" }>,
+  pedido: Extract<PedidoCombate, { acao: "predefinicao" }>,
   corpo: unknown,
   agora: Date,
   confirmar: boolean,
 ) {
   const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
   const config = await configPorId(tx, imp.configId);
-  const antes = { predefinicoesAtaque: imp.predefinicoesAtaque };
+  const antes = { predefinicoes: imp.predefinicoes, defesaAtiva: imp.defesaAtiva };
   const p = pedido.predefinicao;
   const invalida = p === null
-    ? (pedido.posicao >= 0 && pedido.posicao < config.combate.predefinicoesAtaque ? null : "posição inválida")
-    : validarPredefinicaoAtaque(config, imp.estado.civilizacao, pedido.posicao, p);
+    ? (pedido.posicao >= 0 && pedido.posicao < config.combate.predefinicoes ? null : "posição inválida")
+    : validarPredefinicao(config, imp.estado.civilizacao, pedido.posicao, p);
   if (invalida) {
     const r = recusa("pedido_invalido", invalida);
-    if (confirmar) await registrar(tx, imp, jogadorId, "predefinicao_ataque", corpo, r, 0, antes, null, agora);
+    if (confirmar) await registrar(tx, imp, jogadorId, "predefinicao", corpo, r, 0, antes, null, agora);
     return r;
   }
   const lista = listaPredefinicoes(config, imp);
   lista[pedido.posicao] = p && { ...p, tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)) };
-  const resposta = { ok: true as const, predefinicoesAtaque: lista };
+  let defesaAtiva = imp.defesaAtiva;
+  if (defesaAtiva === pedido.posicao && p?.papel !== "defesa") defesaAtiva = null;
+  if (defesaAtiva === null && p?.papel === "defesa") defesaAtiva = pedido.posicao;
+  const resposta = { ok: true as const, predefinicoes: lista, defesaAtiva };
   if (!confirmar) return resposta;
-  await salvarDadosCombate(tx, imp.id, { predefinicoesAtaque: lista });
-  await registrar(tx, imp, jogadorId, "predefinicao_ataque", corpo, resposta, 0, antes, {
-    predefinicoesAtaque: lista,
-  }, agora);
+  await salvarDadosCombate(tx, imp.id, { predefinicoes: lista, defesaAtiva });
+  await registrar(
+    tx,
+    imp,
+    jogadorId,
+    "predefinicao",
+    corpo,
+    resposta,
+    0,
+    antes,
+    { predefinicoes: lista, defesaAtiva },
+    agora,
+  );
   return resposta;
 }
 

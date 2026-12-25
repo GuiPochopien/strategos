@@ -7,7 +7,7 @@ import {
   type Config,
   type EstadoImperio,
   type EstratagemasAtivos,
-  type PredefinicaoAtaque,
+  type Predefinicao,
   type Recursos,
   type RelogioTurnos,
   type Sql,
@@ -30,9 +30,14 @@ export interface Imperio {
   treguaAte: Date | null;
   /** Fim da sabotagem atual ou da última (null se nunca foi sabotado). */
   sabotadaAte: Date | null;
+  /** Formação da predefinição de defesa ativa (null sem ela ou sem formação). */
   formacaoDefesa: string | null;
-  /** Composições de ataque salvas pelo jogador (null = posição vazia). */
-  predefinicoesAtaque: (PredefinicaoAtaque | null)[];
+  /** Tropas da predefinição de defesa ativa: só elas defendem (null = todas). */
+  tropasDefesa: Record<string, number> | null;
+  /** Predefinições salvas pelo jogador, de ataque ou de defesa (null = posição vazia). */
+  predefinicoes: (Predefinicao | null)[];
+  /** Posição da predefinição de defesa em uso (null = todas as tropas defendem, sem formação). */
+  defesaAtiva: number | null;
   /** Estratagemas guardados (comprados ou ganhos e ainda não usados). */
   estratagemas: number;
   /** Estratagemas em efeito. */
@@ -84,9 +89,15 @@ export function aplicarMarchas(
   return { estado: { ...e, tropasFora: fora }, entregues, aCaminho };
 }
 
-/** As predefinições de ataque do império, sempre com o tamanho do config (null nas posições vazias). */
-export function listaPredefinicoes(config: Config, imp: Imperio): (PredefinicaoAtaque | null)[] {
-  return Array.from({ length: config.combate.predefinicoesAtaque }, (_, i) => imp.predefinicoesAtaque[i] ?? null);
+/** As predefinições do império, sempre com o tamanho do config (null nas posições vazias). */
+export function listaPredefinicoes(config: Config, imp: Imperio): (Predefinicao | null)[] {
+  return Array.from({ length: config.combate.predefinicoes }, (_, i) => imp.predefinicoes[i] ?? null);
+}
+
+/** A predefinição de defesa ativa, se for mesmo de defesa. */
+function defesaDe(predefinicoes: (Predefinicao | null)[], ativa: number | null): Predefinicao | null {
+  const p = ativa === null ? null : predefinicoes[ativa] ?? null;
+  return p?.papel === "defesa" ? p : null;
 }
 
 const cacheConfig = new Map<string, Config>();
@@ -176,8 +187,10 @@ async function carregarImperio(
     protegidoAte: l.protegido_ate,
     treguaAte: l.tregua_ate,
     sabotadaAte: l.sabotada_ate,
-    formacaoDefesa: l.formacao_defesa,
-    predefinicoesAtaque: l.predefinicoes_ataque ?? [],
+    formacaoDefesa: defesaDe(l.predefinicoes ?? [], l.defesa_ativa)?.formacao ?? null,
+    tropasDefesa: defesaDe(l.predefinicoes ?? [], l.defesa_ativa)?.tropas ?? null,
+    predefinicoes: l.predefinicoes ?? [],
+    defesaAtiva: l.defesa_ativa,
     estratagemas: l.estratagemas,
     ativos: {
       marchaForcada: l.marcha_forcada,
@@ -277,8 +290,8 @@ export interface DadosCombate {
   sabotadaAte?: Date;
   marchaForcada?: boolean;
   espioesDuplos?: boolean;
-  formacaoDefesa?: string | null;
-  predefinicoesAtaque?: (PredefinicaoAtaque | null)[];
+  predefinicoes?: (Predefinicao | null)[];
+  defesaAtiva?: number | null;
 }
 
 export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCombate): Promise<void> {
@@ -290,8 +303,8 @@ export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCo
   if (d.sabotadaAte !== undefined) colunas.sabotada_ate = d.sabotadaAte;
   if (d.marchaForcada !== undefined) colunas.marcha_forcada = d.marchaForcada;
   if (d.espioesDuplos !== undefined) colunas.espioes_duplos = d.espioesDuplos;
-  if (d.formacaoDefesa !== undefined) colunas.formacao_defesa = d.formacaoDefesa;
-  if (d.predefinicoesAtaque !== undefined) colunas.predefinicoes_ataque = sql.json(d.predefinicoesAtaque as never);
+  if (d.predefinicoes !== undefined) colunas.predefinicoes = sql.json(d.predefinicoes as never);
+  if (d.defesaAtiva !== undefined) colunas.defesa_ativa = d.defesaAtiva;
   if (Object.keys(colunas).length === 0) return;
   await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;
 }

@@ -111,7 +111,14 @@ Deno.test("tutorial no servidor", async (t) => {
         "treinar_tropas",
       ]);
       assertEquals(
-        (await acao(ana, { acao: "formacao_defesa", formacao: "muralha_de_escudos" })).tutorial.passos,
+        (await acao(ana, {
+          acao: "predefinicao",
+          posicao: 2,
+          nome: "Defesa",
+          papel: "defesa",
+          tropas: { infantaria: 10 },
+          formacao: "muralha_de_escudos",
+        })).tutorial.passos,
         ["salvar_formacao"],
       );
       assertEquals((await acao(ana, { acao: "sabotar", alvo: t12 })).motivo, "tutorial");
@@ -165,7 +172,14 @@ Deno.test("tutorial no servidor", async (t) => {
       await fazer({ acao: "explorar", n: 1 });
       await fazer({ acao: "governar", n: 5 });
       await fazer({ acao: "treinar", tipo: "infantaria", n: 1 });
-      await fazer({ acao: "formacao_defesa", formacao: "muralha_de_escudos" });
+      await fazer({
+        acao: "predefinicao",
+        posicao: 2,
+        nome: "Defesa",
+        papel: "defesa",
+        tropas: { infantaria: 10 },
+        formacao: "muralha_de_escudos",
+      });
       await fazer({ acao: "espionar", alvo: t12 });
       await fazer({ acao: "treinar", tipo: "arqueiros", n: 5 });
       await fazer({ acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 20, arqueiros: 5 } });

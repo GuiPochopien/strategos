@@ -14,7 +14,7 @@
  * rende produção (ver economia.ts). Por isso o custo de explorar sobe dentro do
  * próprio lote e os recursos disponíveis mudam de um passo para o outro.
  */
-import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
+import { arredondar, type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
 import {
   custoExplorar,
   gastarTurnos,
@@ -105,7 +105,7 @@ export function custoMuralha(config: Config, nivelAtual: number): number {
 
 /** Ouro de um exercício militar (por soldado do exército, sem espiões). */
 export function custoExercicio(config: Config, e: EstadoImperio): number {
-  return config.exercicio.ouroPorSoldado * soldados(e);
+  return arredondar(config, config.exercicio.ouroPorSoldado * soldados(e));
 }
 
 /** Máximo de soldados (sem espiões) para a população atual. */
@@ -150,8 +150,11 @@ export function custoConstruir(config: Config, e: EstadoImperio): { ouro: number
   let n = 0;
   for (const q of Object.values(e.construcoes)) n += q;
   return {
-    ouro: c.ouro * fatorCiv(config, e.civilizacao, "custo_construcoes") * (1 + n * c.crescimento.ouroPorConstrucao),
-    pedra: c.pedra * (1 + n * c.crescimento.pedraPorConstrucao),
+    ouro: arredondar(
+      config,
+      c.ouro * fatorCiv(config, e.civilizacao, "custo_construcoes") * (1 + n * c.crescimento.ouroPorConstrucao),
+    ),
+    pedra: arredondar(config, c.pedra * (1 + n * c.crescimento.pedraPorConstrucao)),
     turnos: c.turnos,
   };
 }
@@ -182,6 +185,7 @@ export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Rec
   if (tipo !== TIPO_ESPIAO) {
     custo.ouro *= fatorCiv(config, e.civilizacao, "custo_tropas") * (1 - descontoTropas(config, e));
   }
+  for (const rec of RECURSOS) custo[rec] = arredondar(config, custo[rec]);
   return custo;
 }
 

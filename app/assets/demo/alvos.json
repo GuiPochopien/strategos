@@ -53,15 +53,15 @@
      "emMarcha": 0,
      "composicao": {
       "cerco": 0,
-      "arqueiros": 0.25,
-      "cavalaria": 0.15,
-      "lanceiros": 0.2,
-      "infantaria": 0.4
+      "arqueiros": 0.2222222222222222,
+      "cavalaria": 0.1111111111111111,
+      "lanceiros": 0.16666666666666666,
+      "infantaria": 0.5
      },
      "margemErro": 0.12625343158503105,
      "formacaoDefesa": "muralha_de_escudos",
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 318.2946601791671
+     "forcaDefesaEstimada": 296.377799286643
     }
    }
   },

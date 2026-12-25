@@ -48,7 +48,7 @@ export async function resumoTutorial(sql: Sql, imperioId: string): Promise<Resum
       bool_or(tipo = 'explorar') as explorou,
       max((pedido->>'n')::int) filter (where tipo = 'governar') as maior_lote,
       bool_or(tipo = 'treinar') as treinou,
-      bool_or(tipo = 'formacao_defesa') as formacao
+      bool_or(tipo = 'formacao_defesa' or (tipo = 'predefinicao' and pedido->>'papel' = 'defesa')) as formacao
     from acoes where imperio_id = ${imperioId} and aceita`;
   const [espionagem] = await sql`
     select exists (

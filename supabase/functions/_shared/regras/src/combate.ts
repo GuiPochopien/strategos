@@ -12,6 +12,7 @@
  * - `resolverBatalha`: sorteia e aplica o resultado aos dois impérios.
  */
 import {
+  arredondar,
   type Config,
   type ConfigFormacao,
   fatorCiv,
@@ -55,6 +56,11 @@ export interface SituacaoAtaque {
   defensorTreino?: boolean;
   /** Formação de defesa escolhida pelo defensor, ou null. */
   formacaoDefesa: string | null;
+  /**
+   * Tropas da predefinição de defesa ativa (decisão 31): só elas lutam (até o que o defensor tem em casa); as outras
+   * não lutam nem morrem. Sem ela (null ou ausente), todas as tropas em casa defendem.
+   */
+  tropasDefesa?: Record<string, number> | null;
   /** O atacante espionou o alvo com sucesso nas últimas 24 h. */
   atacanteEspionouAlvo: boolean;
   /** O defensor espionou o atacante com sucesso nas últimas 24 h (retirada fingida). */
@@ -169,6 +175,30 @@ export function formacoesDisponiveis(config: Config, civilizacao: string, papel:
     .filter(([, f]) => f.civilizacao === null || f.civilizacao === civilizacao)
     .filter(([, f]) => papel === "ataque" ? !f.soDefesa : f.soDefesa || "defesa" in f.efeitos)
     .map(([nome]) => nome);
+}
+
+/** A formação vale para estas tropas: cada tipo pedido em `requisitos` tem ao menos a fração mínima. */
+export function requisitosAtendidos(config: Config, formacao: string, tropas: Record<string, number>): boolean {
+  const p = parcelas(config, tropas);
+  return Object.entries(config.formacoes[formacao].requisitos).every(([t, min]) => (p[t] ?? 0) + 1e-9 >= min);
+}
+
+/** "60% de infantaria" (o que falta para a formação valer), para as mensagens. */
+export function textoRequisitos(config: Config, formacao: string): string {
+  return Object.entries(config.formacoes[formacao].requisitos)
+    .map(([t, min]) => `${Math.round(min * 100)}% de ${t}`)
+    .join(" e ");
+}
+
+/** Tropas que defendem: as da predefinição de defesa ativa (até o que há em casa) ou todas. */
+export function tropasQueDefendem(
+  config: Config,
+  defensor: EstadoImperio,
+  tropasDefesa: Record<string, number> | null | undefined,
+): Record<string, number> {
+  const todas = soldadosPorTipo(config, defensor);
+  if (!tropasDefesa) return todas;
+  return Object.fromEntries(Object.entries(todas).map(([t, q]) => [t, Math.min(q, Math.max(0, tropasDefesa[t] ?? 0))]));
 }
 
 /** Províncias que um alvo pode ter para estar ao alcance do atacante. */
@@ -335,6 +365,12 @@ export function prepararAtaque(
   ) {
     return recusar("formacao_indisponivel", `formação indisponível para atacar: ${pedido.formacao}`);
   }
+  if (pedido.formacao !== null && !requisitosAtendidos(config, pedido.formacao, enviadas)) {
+    return recusar(
+      "formacao_indisponivel",
+      `a formação pede ao menos ${textoRequisitos(config, pedido.formacao)} entre as tropas enviadas`,
+    );
+  }
 
   if (situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante) {
     return recusar("em_tregua", "durante a trégua não se pode atacar");
@@ -371,8 +407,11 @@ export function prepararAtaque(
   }
   // Como no simulador: a marcha gasta os turnos (que rendem produção) e depois paga os custos.
   const custo = zeroRecursos();
-  custo.ouro = (pedido.formacao ? config.formacoes[pedido.formacao].custoOuroPorSoldado : 0) * nEnviados;
-  custo.comida = c.comidaMarchaPorSoldado * nEnviados;
+  custo.ouro = arredondar(
+    config,
+    (pedido.formacao ? config.formacoes[pedido.formacao].custoOuroPorSoldado : 0) * nEnviados,
+  );
+  custo.comida = arredondar(config, c.comidaMarchaPorSoldado * nEnviados);
   const e = gastarTurnos(config, atacante, ctx, turnos);
   if (e.recursos.ouro < custo.ouro) {
     return recusar("ouro_insuficiente", `falta ouro: a formação custa ${Math.ceil(custo.ouro)}`);
@@ -462,8 +501,11 @@ export function resolverBatalha(
   const c = config.combate;
   const atacante = clonar(preparado.atacante);
   const defensor = clonar(defensorAntes);
+  const defendem = tropasQueDefendem(config, defensor, situacao.tropasDefesa);
+  // a formação só vale se as tropas que defendem atendem aos requisitos dela
   const formacaoDefesa = situacao.formacaoDefesa !== null &&
-      formacoesDisponiveis(config, defensor.civilizacao, "defesa").includes(situacao.formacaoDefesa)
+      formacoesDisponiveis(config, defensor.civilizacao, "defesa").includes(situacao.formacaoDefesa) &&
+      requisitosAtendidos(config, situacao.formacaoDefesa, defendem)
     ? situacao.formacaoDefesa
     : null;
   const fDef = formacaoDefesa ? config.formacoes[formacaoDefesa] : undefined;
@@ -488,7 +530,7 @@ export function resolverBatalha(
   const temporaria = situacao.muralhaTemporariaDefensor ?? 0;
   const ladoD: LadoCombate = {
     estado: temporaria > 0 ? { ...defensor, muralha: defensor.muralha + temporaria } : defensor,
-    tropas: soldadosPorTipo(config, defensor),
+    tropas: defendem,
   };
   const info: InformacaoCombate = {
     atacanteEspionouAlvo: situacao.atacanteEspionouAlvo,
@@ -549,7 +591,7 @@ export function resolverBatalha(
   } else if (venceu) {
     const fr = Math.min(c.saque.max, c.saque.porR * razao) * fator;
     for (const rec of c.saque.recursos) {
-      const levado = Math.max(0, defensor.recursos[rec]) * fr;
+      const levado = arredondar(config, Math.max(0, defensor.recursos[rec]) * fr);
       ganhos[rec] = levado;
       defensor.recursos[rec] -= levado;
       atacante.recursos[rec] += levado;
@@ -696,37 +738,61 @@ export function separarMarcha(
   };
 }
 
-/** Composição de ataque salva pelo jogador: tropas por tipo e formação (null = nenhuma). */
-export interface PredefinicaoAtaque {
+/** Composição salva pelo jogador (decisão 31): para atacar ou para defender, com tropas por tipo e formação. */
+export interface Predefinicao {
   nome: string;
+  papel: "ataque" | "defesa";
   tropas: Record<string, number>;
   formacao: string | null;
 }
 
 /**
- * Confere uma predefinição de ataque antes de salvar: posição dentro do limite do config, tropas de soldado
- * (não espiões) em números inteiros, ao menos uma, e formação de ataque disponível para a civilização.
- * Não confere se o império tem as tropas agora: isso é conferido no ataque.
+ * A posição reservada à formação própria da civilização (a primeira), se ela tiver uma: o papel segue a formação
+ * (só de defesa → defesa; senão, ataque). Sem formação própria, todas as posições são livres.
  */
-export function validarPredefinicaoAtaque(
+export function posicaoDaCivilizacao(
+  config: Config,
+  civilizacao: string,
+): { formacao: string; papel: "ataque" | "defesa" } | null {
+  const propria = Object.entries(config.formacoes).find(([, f]) => f.civilizacao === civilizacao);
+  if (!propria) return null;
+  return { formacao: propria[0], papel: propria[1].soDefesa ? "defesa" : "ataque" };
+}
+
+/**
+ * Confere uma predefinição antes de salvar: posição dentro do limite do config; na posição da civilização, a formação
+ * e o papel dela; tropas de soldado (não espiões) em números inteiros, ao menos uma; formação disponível para o papel
+ * e com os requisitos atendidos pela composição. Não confere se o império tem as tropas agora.
+ */
+export function validarPredefinicao(
   config: Config,
   civilizacao: string,
   posicao: number,
-  p: PredefinicaoAtaque,
+  p: Predefinicao,
 ): string | null {
-  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= config.combate.predefinicoesAtaque) {
-    return `posição inválida: são ${config.combate.predefinicoesAtaque} predefinições`;
+  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= config.combate.predefinicoes) {
+    return `posição inválida: são ${config.combate.predefinicoes} predefinições`;
+  }
+  if (p.papel !== "ataque" && p.papel !== "defesa") return 'papel deve ser "ataque" ou "defesa"';
+  const civ = posicaoDaCivilizacao(config, civilizacao);
+  if (civ && posicao === 0 && (p.formacao !== civ.formacao || p.papel !== civ.papel)) {
+    return `a primeira posição é da formação ${civ.formacao}`;
   }
   const soldado = new Set(tiposSoldado(config));
   let total = 0;
   for (const [tipo, q] of Object.entries(p.tropas)) {
-    if (!soldado.has(tipo)) return `tropa que não ataca: ${tipo}`;
+    if (!soldado.has(tipo)) return `tropa que não luta: ${tipo}`;
     if (!Number.isInteger(q) || q < 0) return "a quantidade de cada tropa deve ser um inteiro não negativo";
     total += q;
   }
   if (total < 1) return "escolha ao menos uma tropa";
-  if (p.formacao !== null && !formacoesDisponiveis(config, civilizacao, "ataque").includes(p.formacao)) {
-    return `formação de ataque indisponível: ${p.formacao}`;
+  if (p.formacao !== null) {
+    if (!formacoesDisponiveis(config, civilizacao, p.papel).includes(p.formacao)) {
+      return `formação indisponível para ${p.papel === "ataque" ? "atacar" : "defender"}: ${p.formacao}`;
+    }
+    if (!requisitosAtendidos(config, p.formacao, p.tropas)) {
+      return `a formação pede ao menos ${textoRequisitos(config, p.formacao)}`;
+    }
   }
   return null;
 }

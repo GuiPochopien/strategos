@@ -16,7 +16,7 @@
     "civilizacao": "mongois",
     "civilizacaoNome": "Mongóis",
     "proprio": false,
-    "valor": 1456
+    "valor": 1443
    },
    {
     "posicao": 2,
@@ -27,7 +27,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
-    "valor": 1023
+    "valor": 1013
    },
    {
     "posicao": 3,
@@ -38,7 +38,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": false,
-    "valor": 665
+    "valor": 659
    },
    {
     "posicao": 4,
@@ -49,7 +49,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 509
+    "valor": 511
    },
    {
     "posicao": 5,
@@ -60,7 +60,7 @@
     "civilizacao": "persia",
     "civilizacaoNome": "Pérsia",
     "proprio": false,
-    "valor": 440
+    "valor": 436
    },
    {
     "posicao": 6,
@@ -71,7 +71,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
-    "valor": 293
+    "valor": 291
    },
    {
     "posicao": 7,
@@ -82,7 +82,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 254
+    "valor": 255
    },
    {
     "posicao": 8,
@@ -93,7 +93,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
-    "valor": 183
+    "valor": 182
    }
   ],
   "voce": {
@@ -105,7 +105,7 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 509
+   "valor": 511
   }
  },
  "estratego": {

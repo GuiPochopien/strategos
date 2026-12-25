@@ -59,6 +59,8 @@ export interface ConfigFormacao {
   efeitos: Record<string, number>;
   /** Efeitos não numéricos (ex.: emboscada: o que o espião vê). */
   textos: Record<string, string>;
+  /** Fração mínima de cada tipo de tropa (entre as que lutam) para a formação valer. */
+  requisitos: Record<string, number>;
 }
 
 /** Chaves de efeito de formação que o combate sabe aplicar. Outra chave no config é erro. */
@@ -111,8 +113,8 @@ export interface ConfigCombate {
   /** Volta das tropas depois do ataque: minutos por tipo (vale o mais lento enviado), menos com a marcha forçada,
    * e um fator contra impérios de treino. */
   retorno: { minutos: Record<string, number>; marchaForcadaReducao: number; fatorTreino: number };
-  /** Quantas predefinições de ataque (tropas e formação) o jogador pode salvar. */
-  predefinicoesAtaque: number;
+  /** Quantas predefinições (ataque ou defesa, com tropas e formação) o jogador pode salvar. */
+  predefinicoes: number;
 }
 
 export interface ConfigCivilizacao {
@@ -151,7 +153,7 @@ export interface Config {
      * Com d = taxa − padrão (em fração: 0,25 = 25 pontos), a cada turno gasto: moral −d × `moralPorTurnoPorPonto`;
      * crescimento da população × (1 − d × `crescimentoPorPonto`).
      */
-    efeitoTaxa: { moralPorTurnoPorPonto: number; crescimentoPorPonto: number };
+    efeitoTaxa: { moralPorTurnoPorPonto: number; crescimentoPorPonto: number; fugaPopulacaoPorPonto: number };
     fome: { encolhePorTurno: number; moralPorTurno: number };
   };
   eficiencia: { divisor: number };
@@ -279,6 +281,8 @@ export interface Config {
   tutorialObrigatorio: boolean;
   /** O terreno sorteado de cada império vale (como no simulador)? Senão, só o terreno do dia. */
   terrenoProprio: boolean;
+  /** Recursos inteiros: produção, custos e saque arredondados para baixo (decisão do dono). */
+  inteiros: boolean;
 }
 
 /** Efeitos de um clima do dia: valem para todos os impérios, o dia inteiro. Neutro = 1 (ou 0 turnos). */
@@ -423,6 +427,11 @@ function lerClimas(json: unknown, construcoes: string[], tropas: string[]): Reco
 /** Chaves de `construcoes` que não são tipos de construção. */
 const CONSTRUCOES_NAO_TIPO = new Set(["custo", "provincia_livre"]);
 
+/** Arredonda para baixo quando o config pede números inteiros (a folga evita 29,9999 virar 29). */
+export function arredondar(config: Config, v: number): number {
+  return config.inteiros ? Math.floor(v + 1e-9) : v;
+}
+
 /** O terreno do império que vale nas contas: o sorteado, se `terreno_proprio`; senão nenhum. */
 export function terrenoEfetivo(config: Config, terreno: string): string | null {
   return config.terrenoProprio ? terreno : null;
@@ -490,9 +499,20 @@ export function carregarConfig(json: unknown): Config {
     const txt: Record<string, string> = {};
     let soDefesa = false;
     let custoOuroPorSoldado = 0;
+    const requisitos: Record<string, number> = {};
     for (const [chave, v] of Object.entries(obj(json, caminho))) {
       if (chave.startsWith("_")) continue;
-      if (chave === "so_defesa") soDefesa = bool(json, `${caminho}.so_defesa`);
+      if (chave === "requisitos") {
+        for (const tipo of Object.keys(obj(json, `${caminho}.requisitos`))) {
+          exigir(tipo in tropas && tipo !== TIPO_ESPIAO, `${caminho}.requisitos.${tipo}`, "tipo de tropa desconhecido");
+          requisitos[tipo] = num(json, `${caminho}.requisitos.${tipo}`);
+          exigir(
+            requisitos[tipo] > 0 && requisitos[tipo] <= 1,
+            `${caminho}.requisitos.${tipo}`,
+            "deve estar entre 0 e 1",
+          );
+        }
+      } else if (chave === "so_defesa") soDefesa = bool(json, `${caminho}.so_defesa`);
       else if (chave === "custo_ouro_por_soldado") custoOuroPorSoldado = num(json, `${caminho}.${chave}`);
       else if (typeof v === "string") txt[chave] = v;
       else {
@@ -500,7 +520,7 @@ export function carregarConfig(json: unknown): Config {
         efeitos[chave] = num(json, `${caminho}.${chave}`);
       }
     }
-    formacoes[nome] = { civilizacao, soDefesa, custoOuroPorSoldado, efeitos, textos: txt };
+    formacoes[nome] = { civilizacao, soDefesa, custoOuroPorSoldado, efeitos, textos: txt, requisitos };
   };
   for (const nome of Object.keys(obj(json, "formacoes"))) {
     if (nome.startsWith("_") || nome === "slots_salvos") continue;
@@ -561,6 +581,7 @@ export function carregarConfig(json: unknown): Config {
       efeitoTaxa: {
         moralPorTurnoPorPonto: num(json, "populacao.efeito_taxa.moral_por_turno_por_ponto"),
         crescimentoPorPonto: num(json, "populacao.efeito_taxa.crescimento_por_ponto"),
+        fugaPopulacaoPorPonto: num(json, "populacao.efeito_taxa.fuga_populacao_por_ponto"),
       },
       fome: {
         encolhePorTurno: num(json, "populacao.fome.encolhe_por_turno"),
@@ -714,7 +735,7 @@ export function carregarConfig(json: unknown): Config {
         marchaForcadaReducao: num(json, "combate.retorno.marcha_forcada_reducao"),
         fatorTreino: num(json, "combate.retorno.fator_treino"),
       },
-      predefinicoesAtaque: num(json, "combate.predefinicoes_ataque"),
+      predefinicoes: num(json, "combate.predefinicoes"),
     },
     formacoes,
     elo: {
@@ -763,6 +784,7 @@ export function carregarConfig(json: unknown): Config {
     tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
     tutorialObrigatorio: bool(json, "tutorial_obrigatorio"),
     terrenoProprio: bool(json, "terreno_proprio"),
+    inteiros: bool(json, "numeros_inteiros"),
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.

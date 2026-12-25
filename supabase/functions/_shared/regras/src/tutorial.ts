@@ -101,13 +101,14 @@ export function acaoPermitidaNoTutorial(
     case "treinar":
       return acao === "treinar";
     case "formacao_defesa":
-      return acao === "formacao_defesa";
+      // salvar uma predefinição de defesa (que passa a defender) ou escolher a que defende
+      return acao === "formacao_defesa" || acao === "predefinicao";
     case "espionar_treino":
       return acao === "espionar";
     case "composicao":
-      return acao === "atacar" || acao === "espionar" || acao === "treinar";
+      return acao === "atacar" || acao === "espionar" || acao === "treinar" || acao === "predefinicao";
     case "atacar_treino":
-      return acao === "atacar" || acao === "espionar";
+      return acao === "atacar" || acao === "espionar" || acao === "predefinicao";
   }
 }
 

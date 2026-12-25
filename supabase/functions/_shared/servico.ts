@@ -31,6 +31,7 @@ import {
   msAteProximoTurno,
   muralhaMaxima,
   type Pedido,
+  posicaoDaCivilizacao,
   producaoDetalhada,
   producaoTurno,
   provinciasLivres,
@@ -104,6 +105,7 @@ function descreverFormacao(config: Config, nome: string) {
     civilizacao: f.civilizacao,
     custoOuroPorSoldado: f.custoOuroPorSoldado,
     efeitos: f.efeitos,
+    requisitos: f.requisitos,
   };
 }
 
@@ -192,7 +194,10 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     tutorial: await estadoTutorial(sql, config, imp.id),
     estratagemas: estadoEstratagemas(config, imp, agora),
     marchas: await marchasACaminho(sql, aCaminho),
-    predefinicoesAtaque: listaPredefinicoes(config, imp),
+    predefinicoes: listaPredefinicoes(config, imp),
+    defesaAtiva: imp.defesaAtiva,
+    // a posição reservada à formação própria da civilização (null se ela não tem)
+    posicaoCivilizacao: posicaoDaCivilizacao(config, imp.estado.civilizacao),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),

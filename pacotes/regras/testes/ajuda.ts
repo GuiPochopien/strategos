@@ -6,8 +6,28 @@ export function lerJson(caminhoDaRaiz: string): unknown {
   return JSON.parse(Deno.readTextFileSync(new URL(caminhoDaRaiz, RAIZ)));
 }
 
+/**
+ * O game_config.json com os números inteiros desligados (o simulador usa frações); os testes dos inteiros
+ * ligam de novo (`configInteiros`).
+ */
 export function configJson(): Record<string, unknown> {
-  return lerJson("game_config.json") as Record<string, unknown>;
+  const json = lerJson("game_config.json") as Record<string, Record<string, Record<string, unknown>>>;
+  // o simulador não tem requisitos de formação (decisão 31): os testes que comparam com ele os desligam
+  for (const f of Object.values(json.formacoes)) if (typeof f === "object") delete f.requisitos;
+  for (const civ of Object.values(json.civilizacoes)) {
+    for (const f of Object.values((civ.formacao ?? {}) as Record<string, Record<string, unknown>>)) delete f.requisitos;
+  }
+  return { ...json, numeros_inteiros: false };
+}
+
+/** O config como no jogo: recursos inteiros, arredondados para baixo. */
+export function configInteiros(): Config {
+  return carregarConfig({ ...configJson(), numeros_inteiros: true });
+}
+
+/** O game_config.json como está, com os requisitos de formação e os números inteiros. */
+export function configJogo(): Config {
+  return carregarConfig(lerJson("game_config.json"));
 }
 
 export function config(): Config {

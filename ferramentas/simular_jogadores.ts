@@ -98,7 +98,7 @@ async function sessao(j: Jogador, diaDoRound: number) {
     if (!p.cumprido) break;
     if (!(await acao(j, { acao: "tutorial", passo: p.passo })).ok) break; // ex.: sem província livre
   }
-  if (!e.formacaoDefesa) await acao(j, { acao: "formacao_defesa", formacao: "muralha_de_escudos" });
+  // sem predefinição de defesa: todas as tropas defendem, sem formação (decisão 31)
   await recarregar();
 
   // --- militar: um ataque por sessão, só com relatório de espião e vantagem estimada ---

@@ -3,7 +3,7 @@
  * só os campos esperados são lidos, com o tipo conferido; o resto é ignorado.
  * Custos, turnos e resultados nunca são aceitos do app.
  */
-import type { Pedido, PredefinicaoAtaque, TipoAtaque } from "./deps.ts";
+import type { Pedido, Predefinicao, TipoAtaque } from "./deps.ts";
 import { pedidoInvalido } from "./erros.ts";
 
 type Obj = Record<string, unknown>;
@@ -88,7 +88,7 @@ export const ACOES_COMBATE = [
   "sabotar",
   "tregua",
   "formacao_defesa",
-  "predefinicao_ataque",
+  "predefinicao",
 ] as const;
 
 export type PedidoCombate =
@@ -96,9 +96,10 @@ export type PedidoCombate =
   | { acao: "espionar"; alvo: string }
   | { acao: "sabotar"; alvo: string }
   | { acao: "tregua" }
-  | { acao: "formacao_defesa"; formacao: string | null }
-  /** Salva (ou apaga, sem `predefinicao`) a composição de ataque da posição `posicao`. */
-  | { acao: "predefinicao_ataque"; posicao: number; predefinicao: PredefinicaoAtaque | null };
+  /** Escolhe a predefinição de defesa em uso (posição), ou nenhuma (null: todas as tropas defendem). */
+  | { acao: "formacao_defesa"; posicao: number | null }
+  /** Salva (ou apaga, sem `predefinicao`) a predefinição da posição `posicao`. */
+  | { acao: "predefinicao"; posicao: number; predefinicao: Predefinicao | null };
 
 export function ehPedidoCombate(corpo: unknown): boolean {
   return typeof corpo === "object" && corpo !== null &&
@@ -133,6 +134,10 @@ function tropas(o: Obj): Record<string, number> {
   return r;
 }
 
+function papelInvalido(): never {
+  throw pedidoInvalido('campo "papel" deve ser "ataque" ou "defesa"');
+}
+
 export function lerPedidoCombate(corpo: unknown): PedidoCombate {
   const o = objeto(corpo);
   switch (o.acao) {
@@ -154,14 +159,20 @@ export function lerPedidoCombate(corpo: unknown): PedidoCombate {
     case "tregua":
       return { acao: "tregua" };
     case "formacao_defesa":
-      return { acao: "formacao_defesa", formacao: textoOuNulo(o, "formacao") };
-    case "predefinicao_ataque":
       return {
-        acao: "predefinicao_ataque",
+        acao: "formacao_defesa",
+        posicao: o.posicao === null || o.posicao === undefined ? null : inteiro(o, "posicao"),
+      };
+    case "predefinicao":
+      return {
+        acao: "predefinicao",
         posicao: inteiro(o, "posicao"),
-        predefinicao: o.apagar === true
-          ? null
-          : { nome: texto(o, "nome", 24), tropas: tropas(o), formacao: textoOuNulo(o, "formacao") },
+        predefinicao: o.apagar === true ? null : {
+          nome: texto(o, "nome", 24),
+          papel: o.papel === "defesa" ? "defesa" : o.papel === "ataque" ? "ataque" : papelInvalido(),
+          tropas: tropas(o),
+          formacao: textoOuNulo(o, "formacao"),
+        },
       };
     default:
       throw pedidoInvalido(`campo "acao" deve ser um de: ${ACOES_COMBATE.join(", ")}`);
