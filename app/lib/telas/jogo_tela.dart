@@ -9,6 +9,7 @@ import '../tema.dart';
 import 'atacar_tela.dart';
 import 'combate_textos.dart';
 import 'ausencia_folha.dart';
+import 'encerramento_tela.dart';
 import 'estratagemas_secao.dart';
 import 'exercito_tela.dart';
 import 'explicacoes.dart';
@@ -235,6 +236,40 @@ class _JogoTelaState extends State<JogoTela> {
     _recarregar();
   }
 
+  bool _encerramentoVisto = false;
+
+  bool _acabou(EstadoImperio e) => !DateTime.now().isBefore(e.roundFim);
+
+  /// O round acabou: o resultado abre sozinho uma vez por abertura do app (depois, pela faixa no topo).
+  void _verEncerramento(EstadoImperio e) {
+    if (_encerramentoVisto || !_acabou(e)) return;
+    _encerramentoVisto = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEncerramento());
+  }
+
+  Future<void> _abrirEncerramento({bool avisarSeNaoHouver = false}) async {
+    final Encerramento? r;
+    try {
+      r = await widget.api.encerramento();
+    } on Object {
+      return; // sem resultado, o império continua na tela
+    }
+    if (!mounted) return;
+    if (r == null) {
+      if (avisarSeNaoHouver) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nenhum round seu terminou ainda. O resultado aparece no fim do round.')),
+        );
+      }
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (c) => EncerramentoTela(encerramento: r!, voltar: ('Ver meu império', () => Navigator.of(c).pop())),
+      ),
+    );
+  }
+
   bool _boasVindasVistas = false;
 
   /// Boas-vindas do Velho General: uma vez por abertura do app, enquanto o império não recebeu nenhum
@@ -300,6 +335,7 @@ class _JogoTelaState extends State<JogoTela> {
             });
             if (_ultimo case final antes?) _verPassosRecebidos(antes.tutorial, e.tutorial);
             _verBoasVindas(e);
+            _verEncerramento(e);
           }
           _ultimo = e;
         }
@@ -319,7 +355,14 @@ class _JogoTelaState extends State<JogoTela> {
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                _Cabecalho(estado: e, aoGanharTurno: _recarregar, atualizar: _recarregar, sair: widget.sair),
+                _Cabecalho(
+                  estado: e,
+                  aoGanharTurno: _recarregar,
+                  atualizar: _recarregar,
+                  verResultado: () => _abrirEncerramento(avisarSeNaoHouver: true),
+                  sair: widget.sair,
+                ),
+                if (_acabou(e)) _FaixaFim(abrir: _abrirEncerramento),
                 if (snap.hasError)
                   _Erro(mensagem: '${snap.error}', tentar: _recarregar, sair: widget.sair)
                 else
@@ -375,11 +418,20 @@ class _JogoTelaState extends State<JogoTela> {
 
 /// Cabeçalho do protótipo: brasão, nome do império, civilização · dia · províncias, e turnos.
 class _Cabecalho extends StatelessWidget {
-  const _Cabecalho({required this.estado, required this.aoGanharTurno, required this.atualizar, required this.sair});
+  const _Cabecalho({
+    required this.estado,
+    required this.aoGanharTurno,
+    required this.atualizar,
+    required this.verResultado,
+    required this.sair,
+  });
 
   final EstadoImperio estado;
   final VoidCallback aoGanharTurno;
   final VoidCallback atualizar;
+
+  /// Resultado do último round terminado (fim do round).
+  final VoidCallback verResultado;
   final Future<void> Function() sair;
 
   @override
@@ -425,6 +477,7 @@ class _Cabecalho extends StatelessWidget {
             onSelected: (f) => f(),
             itemBuilder: (_) => [
               PopupMenuItem(value: atualizar, child: const Text('Atualizar')),
+              PopupMenuItem(value: verResultado, child: const Text('Último resultado')),
               PopupMenuItem(value: sair, child: const Text('Sair')),
             ],
           ),
@@ -432,6 +485,38 @@ class _Cabecalho extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Faixa no topo depois do fim do round: abre o resultado.
+class _FaixaFim extends StatelessWidget {
+  const _FaixaFim({required this.abrir});
+
+  final VoidCallback abrir;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Cores.carmim,
+    child: InkWell(
+      key: const Key('faixa_fim'),
+      onTap: abrir,
+      child: const Padding(
+        padding: .symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.emoji_events, color: Cores.ouroVelho, size: 20),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'O round acabou. Ver o resultado e as medalhas',
+                style: TextStyle(color: Cores.textoClaro, fontWeight: .w600),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: Cores.textoClaro),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// "TURNOS 56/108" e a contagem até o próximo; ao chegar a zero, pede o estado de novo.

@@ -6,6 +6,7 @@ import 'api/jogo_api.dart';
 import 'api/sessao.dart';
 import 'modelos.dart';
 import 'tema.dart';
+import 'telas/encerramento_tela.dart';
 import 'telas/entrada_tela.dart';
 import 'telas/jogo_tela.dart';
 import 'telas/login_tela.dart';
@@ -92,6 +93,7 @@ class _PortaoState extends State<Portao> {
   late final StreamSubscription<bool> _inscricao;
   late bool _logado = widget.sessao.logado;
   Future<InfoRound>? _round;
+  bool _resultadoVisto = false;
 
   @override
   void initState() {
@@ -123,6 +125,17 @@ class _PortaoState extends State<Portao> {
     return FutureBuilder<InfoRound>(
       future: _round,
       builder: (context, snap) {
+        if (snap.error case ErroJogo(codigo: 'sem_round_ativo')) {
+          // entre um round e outro: o resultado do último, se o jogador jogou
+          return _ResultadoAnterior(
+            api: widget.api,
+            alternativa: _Aviso(
+              mensagem: 'Nenhum round em andamento. Aguarde o próximo.',
+              acao: ('Tentar de novo', _recarregar),
+              sair: widget.sessao.sair,
+            ),
+          );
+        }
         if (snap.hasError) {
           return _Aviso(
             mensagem: snap.error.toString(),
@@ -133,14 +146,58 @@ class _PortaoState extends State<Portao> {
         final info = snap.data;
         if (info == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
         if (info.temImperio) return JogoTela(api: widget.api, sair: widget.sessao.sair);
-        if (info.podeEntrar) return EntradaTela(api: widget.api, info: info, aoEntrar: _recarregar);
-        return _Aviso(
-          mensagem: 'As inscrições do round "${info.nome}" estão encerradas. Aguarde o próximo round.',
-          sair: widget.sessao.sair,
+        final semImperio = info.podeEntrar
+            ? EntradaTela(api: widget.api, info: info, aoEntrar: _recarregar)
+            : _Aviso(
+                mensagem: 'As inscrições do round "${info.nome}" estão encerradas. Aguarde o próximo round.',
+                sair: widget.sessao.sair,
+              );
+        // round novo e ainda sem império: antes, o resultado do round anterior (uma vez por abertura do app)
+        if (_resultadoVisto) return semImperio;
+        return _ResultadoAnterior(
+          api: widget.api,
+          alternativa: semImperio,
+          entrar: info.podeEntrar ? () => setState(() => _resultadoVisto = true) : null,
+          continuar: () => setState(() => _resultadoVisto = true),
         );
       },
     );
   }
+}
+
+/// Resultado do último round do jogador (EncerramentoTela); sem nenhum, a [alternativa].
+class _ResultadoAnterior extends StatefulWidget {
+  const _ResultadoAnterior({required this.api, required this.alternativa, this.entrar, this.continuar});
+
+  final JogoApi api;
+  final Widget alternativa;
+  final VoidCallback? entrar;
+  final VoidCallback? continuar;
+
+  @override
+  State<_ResultadoAnterior> createState() => _ResultadoAnteriorState();
+}
+
+class _ResultadoAnteriorState extends State<_ResultadoAnterior> {
+  late final Future<Encerramento?> _resultado = widget.api.encerramento().then<Encerramento?>(
+    (r) => r,
+    onError: (Object _) => null,
+  );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Encerramento?>(
+    future: _resultado,
+    builder: (context, snap) {
+      if (snap.connectionState != .done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      final r = snap.data;
+      if (r == null) return widget.alternativa;
+      return EncerramentoTela(
+        encerramento: r,
+        entrarNoProximo: widget.entrar,
+        voltar: widget.continuar == null ? null : ('Continuar', widget.continuar!),
+      );
+    },
+  );
 }
 
 class _Aviso extends StatelessWidget {

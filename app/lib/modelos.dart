@@ -8,6 +8,7 @@ import 'modelos_combate.dart';
 
 export 'modelos_aliancas.dart';
 export 'modelos_ausencia.dart';
+export 'modelos_encerramento.dart';
 export 'modelos_combate.dart';
 export 'modelos_estratagemas.dart';
 export 'modelos_noticias.dart';

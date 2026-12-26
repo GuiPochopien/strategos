@@ -98,6 +98,8 @@ O que cada opção faz:
 - `--dias 3` faz o round durar 3 dias.
 - `--protecao-horas 2` deixa a proteção de quem entra em 2 h, em vez de 72 h.
 - `--treino` cria os impérios de treino, os alvos para jogar sozinho.
+- `--ativar` deixa este round ativo. Se já houver um round ativo, ele é encerrado na hora (o resultado com as
+  medalhas continua no app, em "Último resultado").
 
 Só a cópia do config **deste round** muda: o `game_config.json` fica igual, e a versão gravada
 aparece como `0.3-teste`. As viradas de dia continuam a cada 24 h: desgaste e o exercício militar

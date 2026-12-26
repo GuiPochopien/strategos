@@ -80,6 +80,8 @@ class ApiFalsa implements JogoApi {
   /// O JSON do estado como a próxima leitura vai devolver.
   Map<String, dynamic> estadoJson() {
     final j = respostaDemo('estado');
+    // as datas gravadas ficaram no passado: o round acaba daqui a 2 dias (como no modo demonstração)
+    (j['round'] as Map<String, dynamic>)['fim'] = DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String();
     ajustarEstado?.call(j);
     return j;
   }
@@ -159,6 +161,15 @@ class ApiFalsa implements JogoApi {
     return respostaAlianca(pedido);
   }
 
+  /// Resposta de /encerramento (null: nenhum round terminado).
+  Map<String, dynamic>? Function() respostaEncerramento = () => null;
+
+  @override
+  Future<Encerramento?> encerramento() async {
+    final j = respostaEncerramento();
+    return j == null ? null : Encerramento.doJson(j);
+  }
+
   @override
   Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(respostaDemo('alvos'));
 
@@ -208,9 +219,11 @@ Future<ApiFalsa> abrirLogado(
   bool temImperio = true,
   bool comAusencia = false,
   void Function(Map<String, dynamic> estado)? ajustarEstado,
+  Map<String, dynamic>? encerramento,
 }) async {
   telaGrande(tester);
   final api = ApiFalsa()
+    ..respostaEncerramento = (() => encerramento)
     ..temImperio = temImperio
     ..comAusencia = comAusencia
     ..ajustarEstado = ajustarEstado ?? tutorialCom(null);

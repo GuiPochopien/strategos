@@ -81,6 +81,9 @@ class SupabaseJogoApi implements JogoApi {
       ResultadoAlianca.fromJson(await _chamar('acao', pedido.toJson()));
 
   @override
+  Future<Encerramento?> encerramento() async => Encerramento.doJson(await _chamar('encerramento'));
+
+  @override
   Future<Ranking> ranking() async => Ranking.fromJson(await _chamar('ranking'));
 
   @override

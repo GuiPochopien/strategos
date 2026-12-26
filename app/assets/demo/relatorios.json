@@ -20,13 +20,13 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.6767817167620904,
+    "razao": 1.8366467064301344,
     "ganhos": {
-     "ouro": 402,
+     "ouro": 440,
      "fator": 1,
-     "ferro": 40,
-     "pedra": 40,
-     "comida": 301,
+     "ferro": 44,
+     "pedra": 44,
+     "comida": 330,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -56,11 +56,11 @@
      "infantaria": 77
     },
     "prestigio": {
-     "atacante": 16.767817167620905,
+     "atacante": 18.366467064301343,
      "defensor": 0
     },
-    "forcaAtaque": 452.73350988555364,
-    "forcaDefesa": 270.001458961393,
+    "forcaAtaque": 470.0672514970214,
+    "forcaDefesa": 255.93776410635056,
     "contraInimigo": false,
     "atacanteVenceu": true,
     "formacaoAtaque": "mercenarios",
@@ -87,7 +87,7 @@
      "atacante": -5,
      "defensor": 3
     },
-    "razao": 0.3257480290928208,
+    "razao": 0.3513208239158709,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -120,8 +120,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 98.24323605129709,
-    "forcaDefesa": 301.592725901967,
+    "forcaAtaque": 96.58634156999241,
+    "forcaDefesa": 274.9234744853083,
     "contraInimigo": false,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
@@ -148,13 +148,13 @@
      "atacante": 3,
      "defensor": -5
     },
-    "razao": 1.1409871146765127,
+    "razao": 1.1722254962100926,
     "ganhos": {
-     "ouro": 273,
+     "ouro": 281,
      "fator": 1,
-     "ferro": 27,
-     "pedra": 27,
-     "comida": 205,
+     "ferro": 28,
+     "pedra": 28,
+     "comida": 211,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -184,11 +184,11 @@
      "infantaria": 30
     },
     "prestigio": {
-     "atacante": 11.409871146765127,
+     "atacante": 11.722254962100926,
      "defensor": 0
     },
-    "forcaAtaque": 209.55358706148166,
-    "forcaDefesa": 183.65990672987863,
+    "forcaAtaque": 209.50317790500307,
+    "forcaDefesa": 178.72259098812057,
     "contraInimigo": false,
     "atacanteVenceu": true,
     "formacaoAtaque": "mercenarios",
@@ -219,7 +219,7 @@
     "margemErro": 0.12625343158503105,
     "formacaoDefesa": null,
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 274.3596323315689
+    "forcaDefesaEstimada": 294.12553149331836
    }
   }
  ],

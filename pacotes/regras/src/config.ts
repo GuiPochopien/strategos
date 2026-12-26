@@ -288,6 +288,8 @@ export interface Config {
   riquezaPesos: Recursos;
   /** Pesos do Domínio: províncias, riqueza bruta, força do exército e prestígio. */
   dominio: { provincias: number; riquezaBruta: number; forcaExercito: number; prestigio: number };
+  /** Fim do round: medalhas dos primeiros de cada ranking e o título de cada um. */
+  fimDoRound: { medalhas: string[]; mostradosPorRanking: number; titulos: Record<string, string> };
   /** Rankings de batalha: o que conta como vitória arrasadora e se batalhas contra treino contam. */
   rankingBatalhas: { arrasadoSoldadosMax: number; arrasadoRecursosMax: number; contraTreinoContam: boolean };
   inicio: {
@@ -425,6 +427,26 @@ function recursosParciais(raiz: unknown, caminho: string): Partial<Recursos> {
   const r: Partial<Recursos> = {};
   for (const rec of RECURSOS) if (rec in o) r[rec] = num(raiz, `${caminho}.${rec}`);
   return r;
+}
+
+function lerFimDoRound(json: unknown): Config["fimDoRound"] {
+  const medalhas = pegar(json, "fim_do_round.medalhas");
+  exigir(
+    Array.isArray(medalhas) && medalhas.length > 0 && medalhas.every((m) => typeof m === "string"),
+    "fim_do_round.medalhas",
+    "deve ser uma lista de nomes",
+  );
+  const titulos: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj(json, "fim_do_round.titulos"))) {
+    if (k.startsWith("_")) continue;
+    exigir(typeof v === "string" && v.length > 0, `fim_do_round.titulos.${k}`, "deve ser um texto");
+    titulos[k] = v as string;
+  }
+  return {
+    medalhas: medalhas as string[],
+    mostradosPorRanking: num(json, "fim_do_round.mostrados_por_ranking"),
+    titulos,
+  };
 }
 
 function lerAliancas(json: unknown): ConfigAliancas {
@@ -831,6 +853,7 @@ export function carregarConfig(json: unknown): Config {
       forcaExercito: num(json, "ranking.dominio.forca_exercito"),
       prestigio: num(json, "ranking.dominio.prestigio"),
     },
+    fimDoRound: lerFimDoRound(json),
     rankingBatalhas: {
       arrasadoSoldadosMax: num(json, "ranking.arrasado.soldados_max"),
       arrasadoRecursosMax: num(json, "ranking.arrasado.recursos_max"),

@@ -176,6 +176,20 @@
     "_contra_treino": "batalhas contra impérios de treino não contam nos rankings de batalha (Arrasados, Defesas, Saque, Conquista)",
     "batalhas_contra_treino_contam": false
   },
+  "fim_do_round": {
+    "_descricao": "resultado calculado com o estado no fim do round (sem tarefa agendada); os primeiros de cada ranking ganham medalha (só com valor acima de zero) e o título dele",
+    "medalhas": ["ouro", "prata", "bronze"],
+    "mostrados_por_ranking": 10,
+    "titulos": {
+      "dominio": "Senhor do Mundo Antigo",
+      "estratego": "Grande Estratego",
+      "alianca": "Aliança Soberana",
+      "arrasados": "Flagelo dos Reinos",
+      "defesas": "Muralha Inquebrável",
+      "saque": "Rei dos Saqueadores",
+      "conquista": "Conquistador"
+    }
+  },
   "entrada_tardia": {
     "turnos": { "base": 36, "por_dia_passado": 24, "max": 300 },
     "ouro": { "base": 2000, "por_dia_passado": 500 },

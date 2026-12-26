@@ -13,6 +13,7 @@
  *   /jogo/ranking  → Domínio e Estratego do round, com a posição do próprio império
  *   /jogo/noticias → notícias do round ({imperio}: só o histórico público desse império)
  *   /jogo/ausencia → o que aconteceu desde a última ação do jogador
+ *   /jogo/encerramento → resultado do último round terminado do jogador (rankings no fim, medalhas, próximo round)
  *   /jogo/alianca  → a aliança do jogador (membros, convites, pedidos, inimigos, mural) ou as do round
  */
 import type { Sql } from "./deps.ts";
@@ -23,6 +24,7 @@ import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts
 import { relatorioAusencia } from "./servico_ausencia.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
+import { encerramento } from "./servico_encerramento.ts";
 import { acaoAlianca, ehPedidoAlianca, painelAlianca } from "./servico_aliancas.ts";
 import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
 import { acaoTutorial, ehPedidoTutorial, entregarPassosCumpridos, recusaDoTutorial } from "./servico_tutorial.ts";
@@ -47,6 +49,7 @@ const ROTAS = [
   "noticias",
   "ausencia",
   "alianca",
+  "encerramento",
 ];
 
 const CORS = {
@@ -124,6 +127,8 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           return json(200, await listarRelatorios(deps.sql, jogadorId, agora()));
         case "ranking":
           return json(200, await listarRanking(deps.sql, jogadorId, agora()));
+        case "encerramento":
+          return json(200, await encerramento(deps.sql, jogadorId, agora()));
         case "alianca":
           return json(200, await painelAlianca(deps.sql, jogadorId, agora()));
         case "ausencia":

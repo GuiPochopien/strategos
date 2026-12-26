@@ -14,8 +14,11 @@ Deno.test("criar round: duração do config e reaproveitamento da versão do con
     assertEquals(b.fim.getTime() - inicio.getTime(), 30 * 24 * 3_600_000);
     assertEquals(b.configId, a.configId);
     assertEquals((await sql`select count(*)::int as n from config_regras`)[0].n, 1);
-    // segundo round ativo é recusado pelo banco
-    await assertRejects(() => criarRound(sql, CONFIG, { nome: "X", inicio, alfa: true, ativar: true }));
+    // ativar outro round encerra o ativo de antes (no banco, só um ativo por vez)
+    const x = await criarRound(sql, CONFIG, { nome: "X", inicio, alfa: true, ativar: true });
+    const estados = await sql`select id::text as id, estado from rounds order by id`;
+    assertEquals(estados.map((r) => r.estado), ["encerrado", "preparando", "ativo"]);
+    assertEquals(estados[2].id, x.roundId);
     // config inválido não é gravado
     await assertRejects(() =>
       criarRound(sql, { ...CONFIG, turnos: {} }, { nome: "Y", inicio, alfa: true, ativar: false })

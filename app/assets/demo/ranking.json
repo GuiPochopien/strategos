@@ -53,7 +53,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 517
+    "valor": 519
    },
    {
     "posicao": 5,
@@ -138,7 +138,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 517
+   "valor": 519
   }
  },
  "estratego": {
@@ -541,7 +541,7 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 762,
+    "valor": 764,
     "eloMedio": 1223,
     "propria": true
    },
@@ -562,7 +562,7 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 762,
+   "valor": 764,
    "eloMedio": 1223,
    "propria": true
   }

@@ -6,6 +6,7 @@
  *     --nome "Alfa 1" [--alfa] [--inicio 2027-01-10T12:00:00Z] [--ativar] [--treino]
  *
  * Com --treino, cria também os impérios de treino (ver criar_treino.ts).
+ * Com --ativar, o round ativo de antes (se houver) passa a "encerrado": o resultado dele continua em /encerramento.
  *
  * Round de teste acelerado (só a cópia do config deste round muda; versão vira "0.3-teste"):
  *   --turnos-por-hora 30 --dias 3 --protecao-horas 2
@@ -92,6 +93,12 @@ export async function criarRound(
   }
 
   return await sql.begin(async (tx) => {
+    // só um round ativo por vez: o anterior encerra (o fim dele fica como estava, ou agora se ainda corria)
+    if (op.ativar) {
+      await tx`
+        update rounds set estado = 'encerrado', fim = case when inicio < now() and fim > now() then now() else fim end
+        where estado = 'ativo'`;
+    }
     const [nova] = await tx`
       insert into config_regras (versao, conteudo) values (${
       String(configJson._versao)

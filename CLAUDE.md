@@ -34,13 +34,13 @@ ferramentas/            gerar_referencia.py (valores do simulador para os testes
                         copiar_regras.ts (cópia das regras para o deploy)
 pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, economia, ações em lote,
                         combate, espionagem, sabotagem, estratagemas, trégua, ranking,
-                        tutorial
+                        tutorial, alianças, fim do round
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
-                        /noticias, /ausencia, /alianca
+                        /noticias, /ausencia, /alianca, /encerramento
   functions/_shared/    deps.ts (único ponto de imports externos), regras/ (cópia gerada de pacotes/regras), http, servico, servico_combate,
                         servico_ranking, servico_noticias, servico_tutorial,
-                        servico_ausencia, servico_estratagemas, servico_aliancas, repositorio, pedidos
+                        servico_ausencia, servico_estratagemas, servico_aliancas, servico_encerramento, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -259,6 +259,20 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     `arrasados`, `defesas`, `saque`, `conquista` (mesmo formato) e `aliancas {lista, voce}`; cada linha traz `sigla`.
     App: chips das sete listas na aba Ranking.
 
+37. Fim do round (decisão do dono, números em `fim_do_round` no config): sem tarefa agendada e sem nada gravado; o
+    resultado é calculado com o estado no fim do round (depois dele nenhuma ação é aceita, então não muda). Os três
+    primeiros de cada um dos sete rankings ganham medalha (ouro, prata, bronze), só com valor acima de zero, e o título
+    do ranking (Domínio "Senhor do Mundo Antigo", Estratego "Grande Estratego", Alianças "Aliança Soberana", Arrasados
+    "Flagelo dos Reinos", Defesas "Muralha Inquebrável", Saque "Rei dos Saqueadores", Conquista "Conquistador"; títulos
+    escolhidos pelo código, a confirmar). Os impérios de treino ficam de fora do resultado (escolha do código). Regras:
+    `medalhasDoRound` (fim_do_round.ts). Servidor: /encerramento (servico_encerramento.ts, com `calcularRanking` de
+    servico_ranking.ts em `agora` = fim e `soJogadores`) traz o último round terminado do jogador: rankings (top
+    `mostrados_por_ranking`), `medalhas`, `minhas` e `proximo` (o round ativo seguinte, com `temImperio`); `null` sem
+    round terminado. `criar_round --ativar` encerra o round ativo de antes (estado `encerrado`; o fim vira agora se
+    ainda corria). App (encerramento_tela.dart): abre sozinho uma vez por abertura depois do fim, faixa carmim "O round
+    acabou" no topo e "Último resultado" no menu; sem império no round novo, o resultado do anterior vem antes da
+    entrada, com "Entrar no <round>".
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -422,9 +436,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   todas as telas e folhas); nome do império inteiro no topo (a letra diminui se não couber); títulos de tela e de folha
   numa linha só (`TituloTela`, em tema.dart); a nota das construções explica que todas custam o mesmo e encarecem.
   Falta o login com Google.
-- Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder; novos rankings (decisão 36).
-  Próximo (aprovado pelo dono): o fim do round (tela de
-  encerramento com medalhas). Ideias aprovadas para depois: painel de admin, dispensar tropas, mensagens entre
+- Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder; novos rankings (decisão 36);
+  fim do round com medalhas (decisão 37). Ideias aprovadas para depois: painel de admin, dispensar tropas, mensagens entre
   jogadores, login com Google, notificações, manual; tradução automática do mural.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

@@ -70,5 +70,8 @@ abstract interface class JogoApi {
   /// Executa a ação de aliança (o servidor confere cargo, limites e espera).
   Future<ResultadoAlianca> acaoAlianca(PedidoAlianca pedido);
 
+  /// Resultado do último round terminado em que o jogador teve império; null se ainda não houve.
+  Future<Encerramento?> encerramento();
+
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao});
 }

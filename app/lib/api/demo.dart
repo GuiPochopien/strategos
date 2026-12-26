@@ -85,6 +85,10 @@ class DemoJogoApi implements JogoApi {
   Future<ResultadoAlianca> acaoAlianca(PedidoAlianca pedido) async => throw const ErroJogo('demo', _avisoAcao);
 
   @override
+  // antes de fundar o império, nada de resultado (no demo o round "anterior" é o mesmo)
+  Future<Encerramento?> encerramento() async => _entrou ? Encerramento.doJson(await _ler('encerramento')) : null;
+
+  @override
   Future<Ranking> ranking() async => Ranking.fromJson(await _ler('ranking'));
 
   @override

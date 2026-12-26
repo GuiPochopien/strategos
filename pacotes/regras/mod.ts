@@ -15,3 +15,4 @@ export * from "./src/ranking.ts";
 export * from "./src/tutorial.ts";
 export * from "./src/clima.ts";
 export * from "./src/aliancas.ts";
+export * from "./src/fim_do_round.ts";

@@ -41,6 +41,15 @@ Deno.test("alianças no servidor", async (t) => {
     if (r.status !== 200 && r.status !== 201) throw new Error(`${rota}: ${r.status} ${JSON.stringify(b)}`);
     return b;
   };
+  const assertRejectsRota = async (f: () => Promise<unknown>) => {
+    let erro = "";
+    try {
+      await f();
+    } catch (e) {
+      erro = String(e);
+    }
+    assert(erro.includes("round_encerrado"), erro);
+  };
   const al = (u: string, corpo: Record<string, unknown>) => chamar("acao", u, { acao: "alianca", ...corpo });
   const novoUsuario = async (email: string) =>
     (await sql`insert into auth.users (email) values (${email}) returning id`)[0].id as string;
@@ -222,6 +231,41 @@ Deno.test("alianças no servidor", async (t) => {
       assertEquals((await chamar("alianca", caio)).pedidos.length, 0); // o pedido aberto foi cancelado
       em(4 * 24 + 1 + 2 * CONFIG_JSON.aliancas.espera_apos_sair_horas + 2);
       assert((await al(bia, { op: "criar", nome: "Nova Legião", sigla: "LEG" })).ok);
+    });
+    await t.step("fim do round: resultado com medalhas e o próximo round", async () => {
+      assertEquals((await chamar("encerramento", ana)).encerrado, null); // o round ainda corre
+      em(14 * 24 + 1);
+      const fim = (await chamar("encerramento", ana)).encerrado;
+      assertEquals(fim.round.nome, "Alfa 1");
+      assertEquals(fim.imperio.id, anaId);
+      const ouro = CONFIG_JSON.fim_do_round.medalhas[0];
+      const primeiro = fim.rankings.dominio.lista[0];
+      const m = fim.medalhas.find((x: Json) => x.ranking === "dominio" && x.posicao === 1);
+      assertEquals([m.id, m.medalha, m.titulo, m.nome], [
+        primeiro.id,
+        ouro,
+        CONFIG_JSON.fim_do_round.titulos.dominio,
+        primeiro.nome,
+      ]);
+      // os impérios de treino ficam de fora do resultado
+      assertFalse(fim.rankings.dominio.lista.some((l: Json) => l.treino));
+      // sem medalha para quem tem zero
+      assertFalse(fim.medalhas.some((x: Json) => x.valor <= 0));
+      for (const x of fim.minhas) assert(x.id === anaId || x.ranking === "alianca");
+      assert(fim.rankings.dominio.lista.length <= CONFIG_JSON.fim_do_round.mostrados_por_ranking);
+      assertEquals(fim.proximo, null);
+      // depois do fim, nada é aceito
+      await assertRejectsRota(() => al(ana, { op: "mural", texto: "tarde demais" }));
+
+      // o administrador abre o próximo round: o resultado continua e aponta para ele
+      await sql`update rounds set estado = 'encerrado'`;
+      await sql`
+        insert into rounds (nome, config_id, inicio, fim, estado)
+        select 'Alfa 2', config_id, ${agora}, ${new Date(agora.getTime() + 14 * 24 * H)}, 'ativo' from rounds limit 1`;
+      const depois = (await chamar("encerramento", ana)).encerrado;
+      assertEquals(depois.round.nome, "Alfa 1");
+      assertEquals([depois.proximo.nome, depois.proximo.temImperio], ["Alfa 2", false]);
+      assertEquals((await chamar("round", ana)).temImperio, false);
     });
   } finally {
     await sql.end();

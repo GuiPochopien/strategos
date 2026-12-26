@@ -314,6 +314,10 @@ try {
       ),
     },
   );
+  // fim do round: o resultado com o estado no fim (o app do modo demonstração abre pelo menu "Último resultado")
+  const [{ fim }] = await sql`select fim from rounds where estado = 'ativo'`;
+  agora = new Date((fim as Date).getTime() + H);
+  salvar("encerramento", await chamar("encerramento", u.id));
   console.log("gravado em app/assets/demo/");
 } finally {
   await sql.end();

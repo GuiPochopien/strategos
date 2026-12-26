@@ -39,15 +39,38 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
   const proprio = await imperioDoJogador(sql, jogadorId, false);
   if (!proprio) throw semImperio();
   const config = await configPorId(sql, proprio.configId);
-  const horas = (agora.getTime() - proprio.roundInicio.getTime()) / MS_POR_HORA;
+  const round = { id: proprio.roundId, nome: proprio.roundNome, inicio: proprio.roundInicio, fim: proprio.roundFim };
+  return await calcularRanking(sql, config, round, proprio.id, agora);
+}
+
+export interface RoundDoRanking {
+  id: string;
+  nome: string;
+  inicio: Date;
+  fim: Date;
+}
+
+/**
+ * Todos os rankings de um round em `agora`, com a linha de `proprioId`. O fim do round usa `agora` = fim e
+ * `soJogadores` (os impérios de treino ficam de fora de todas as listas: não ganham medalha nem ocupam posição).
+ */
+export async function calcularRanking(
+  sql: Sql,
+  config: Awaited<ReturnType<typeof configPorId>>,
+  round: RoundDoRanking,
+  proprioId: string,
+  agora: Date,
+  soJogadores = false,
+) {
+  const horas = (agora.getTime() - round.inicio.getTime()) / MS_POR_HORA;
   const dia = diaDoRound(horas);
 
   const linhas = await sql`
     select i.id::text as id, j.nome_exibicao from imperios i left join jogadores j on j.id = i.jogador_id
-    where i.round_id = ${proprio.roundId} and i.entrada_em <= ${agora}`;
+    where i.round_id = ${round.id} and i.entrada_em <= ${agora} and (${!soJogadores} or not i.treino)`;
   const siglas = await siglasDe(sql, linhas.map((l) => l.id));
   const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number } & Batalhas)[] = [];
-  const totais = await totaisDeBatalha(sql, config, proprio.roundId, agora);
+  const totais = await totaisDeBatalha(sql, config, round.id, agora);
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
     // as tropas em marcha continuam contando na força do exército
@@ -59,7 +82,7 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
       treino: imp.treino,
       civilizacao: estado.civilizacao,
       civilizacaoNome: config.civilizacoes[estado.civilizacao]?.nome ?? estado.civilizacao,
-      proprio: imp.id === proprio.id,
+      proprio: imp.id === proprioId,
       sigla: siglas.get(imp.id)?.sigla ?? null,
       dominio: Math.floor(dominio(config, estado)),
       elo: Math.round(imp.elo),
@@ -115,9 +138,9 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
 
   return {
     round: {
-      nome: proprio.roundNome,
+      nome: round.nome,
       dia: dia + 1, // para exibir: o primeiro dia é o 1
-      dias: Math.ceil((proprio.roundFim.getTime() - proprio.roundInicio.getTime()) / (24 * MS_POR_HORA)),
+      dias: Math.ceil((round.fim.getTime() - round.inicio.getTime()) / (24 * MS_POR_HORA)),
     },
     total: base.length,
     dominio: classificar((b) => b.dominio),
