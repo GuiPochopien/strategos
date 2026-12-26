@@ -5,7 +5,7 @@
    "noticias": [
     {
      "id": "batalha-3",
-     "em": "2026-12-05T23:20:00.000Z",
+     "em": "2026-12-06T02:20:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "8",
@@ -45,7 +45,7 @@
      "atacanteVenceu": true,
      "provinciasTomadas": 0,
      "papel": "ataque",
-     "prestigio": 11.580246176489883
+     "prestigio": 10.588420614294527
     }
    ]
   },
@@ -54,7 +54,7 @@
    "noticias": [
     {
      "id": "batalha-4",
-     "em": "2026-12-06T08:50:00.000Z",
+     "em": "2026-12-06T11:50:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "7",
@@ -72,7 +72,7 @@
      "atacanteVenceu": true,
      "provinciasTomadas": 0,
      "papel": "ataque",
-     "prestigio": 10.613906272190047
+     "prestigio": 11.581330497184261
     }
    ]
   },
@@ -96,8 +96,8 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-43",
-     "em": "2026-12-05T23:50:00.000Z",
+     "id": "tregua-53",
+     "em": "2026-12-06T02:50:00.000Z",
      "tipo": "tregua",
      "imperio": {
       "id": "8",
@@ -108,7 +108,7 @@
     },
     {
      "id": "batalha-3",
-     "em": "2026-12-05T23:20:00.000Z",
+     "em": "2026-12-06T02:20:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "8",
@@ -130,7 +130,7 @@
     },
     {
      "id": "batalha-2",
-     "em": "2026-12-05T22:00:00.000Z",
+     "em": "2026-12-06T01:00:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "8",

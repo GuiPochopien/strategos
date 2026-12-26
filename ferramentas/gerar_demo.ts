@@ -141,7 +141,7 @@ try {
   }[];
   const alvo = (nome: string) => alvos.find((a) => a.nome === nome)!.id;
   // A espionagem é sorteada: tenta até dar certo, para o demo mostrar um relatório.
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     const r = await exigir(u.id, { acao: "espionar", alvo: alvo("Treino 20") });
     if (r.relatorio.sucesso) break;
   }
@@ -155,14 +155,19 @@ try {
     formacao: "cunha",
   });
   // Sabotagem sorteada: tenta até dar certo, para o relatório mostrar uma de cada.
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     const r = await exigir(u.id, { acao: "sabotar", alvo: alvo("Treino 20") });
     if (r.relatorio.sucesso) break;
   }
+  agora = new Date(agora.getTime() + 3 * H); // turnos para o resto (a sabotagem sorteada gasta até 15)
   await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
   // um estratagema comprado com prestígio (o do tutorial só vem no último passo, e o tutorial segue em ordem):
   // explorar rende o prestígio que falta
-  await exigir(u.id, { acao: "explorar", n: 10 });
+  // (explora aos poucos até o prestígio bastar: o que já veio das batalhas é sorteado)
+  for (let i = 0; i < 15; i++) {
+    if ((await chamar("previa", u.id, { acao: "comprar_estratagema", n: 1 })).ok) break;
+    await exigir(u.id, { acao: "explorar", n: 1 });
+  }
   await exigir(u.id, { acao: "comprar_estratagema", n: 1 });
   // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
@@ -179,7 +184,7 @@ try {
   // Notícias: o rival tenta espionar o demo (até falhar, para o demo ser avisado),
   // saqueia um império de treino (notícia de outros) e pede trégua.
   agora = new Date(agora.getTime() + 30 * 60_000);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     const r = await exigir(rival.id, {
       acao: "espionar",
       alvo: imperioDemo.id,

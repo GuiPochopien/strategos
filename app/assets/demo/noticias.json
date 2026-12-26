@@ -3,7 +3,7 @@
  "noticias": [
   {
    "id": "batalha-4",
-   "em": "2026-12-06T08:50:00.000Z",
+   "em": "2026-12-06T11:50:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "7",
@@ -21,11 +21,11 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 10.613906272190047
+   "prestigio": 11.581330497184261
   },
   {
-   "id": "tregua-43",
-   "em": "2026-12-05T23:50:00.000Z",
+   "id": "tregua-53",
+   "em": "2026-12-06T02:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
     "id": "8",
@@ -36,14 +36,14 @@
   },
   {
    "id": "sabotagem-3",
-   "em": "2026-12-05T23:50:00.000Z",
+   "em": "2026-12-06T02:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
   },
   {
    "id": "sabotagem-2",
-   "em": "2026-12-05T23:50:00.000Z",
+   "em": "2026-12-06T02:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": false,
    "sabotador": {
@@ -55,7 +55,7 @@
   },
   {
    "id": "batalha-3",
-   "em": "2026-12-05T23:20:00.000Z",
+   "em": "2026-12-06T02:20:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "8",
@@ -76,8 +76,8 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-2",
-   "em": "2026-12-05T22:30:00.000Z",
+   "id": "espionagem-3",
+   "em": "2026-12-06T01:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
     "id": "8",
@@ -88,7 +88,7 @@
   },
   {
    "id": "batalha-2",
-   "em": "2026-12-05T22:00:00.000Z",
+   "em": "2026-12-06T01:00:00.000Z",
    "tipo": "batalha",
    "atacante": {
     "id": "8",
@@ -128,7 +128,20 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 11.580246176489883
+   "prestigio": 10.588420614294527
+  },
+  {
+   "id": "espionagem-feita-1",
+   "em": "2026-12-05T21:00:00.000Z",
+   "tipo": "espionagem_falhou",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito"
+   },
+   "chance": 0.812743823146944,
+   "espioesPerdidos": 5
   },
   {
    "id": "entrada-8",
