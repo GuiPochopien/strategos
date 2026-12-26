@@ -421,9 +421,15 @@ Deno.test("combate no servidor", async (t) => {
         "nome",
         "posicao",
         "proprio",
+        "sigla",
         "treino",
         "valor",
       ]);
+      // rankings de batalha: os impérios de treino ficam de fora (e as batalhas contra eles não contam)
+      for (const aba of [r.arrasados, r.defesas, r.saque, r.conquista]) {
+        assertFalse(aba.lista.some((l: Json) => l.treino));
+      }
+      assertEquals(r.saque.voce.valor, 0); // Ana só atacou impérios de treino
     });
     await t.step("notícias: batalhas, entradas e tréguas públicas; o resto só para o próprio império", async () => {
       const daAna = (await chamar("noticias", ana)).noticias as Json[];

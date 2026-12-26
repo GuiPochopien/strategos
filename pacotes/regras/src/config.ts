@@ -288,6 +288,8 @@ export interface Config {
   riquezaPesos: Recursos;
   /** Pesos do Domínio: províncias, riqueza bruta, força do exército e prestígio. */
   dominio: { provincias: number; riquezaBruta: number; forcaExercito: number; prestigio: number };
+  /** Rankings de batalha: o que conta como vitória arrasadora e se batalhas contra treino contam. */
+  rankingBatalhas: { arrasadoSoldadosMax: number; arrasadoRecursosMax: number; contraTreinoContam: boolean };
   inicio: {
     provincias: number;
     recursos: Recursos;
@@ -828,6 +830,11 @@ export function carregarConfig(json: unknown): Config {
       riquezaBruta: num(json, "ranking.dominio.riqueza_bruta"),
       forcaExercito: num(json, "ranking.dominio.forca_exercito"),
       prestigio: num(json, "ranking.dominio.prestigio"),
+    },
+    rankingBatalhas: {
+      arrasadoSoldadosMax: num(json, "ranking.arrasado.soldados_max"),
+      arrasadoRecursosMax: num(json, "ranking.arrasado.recursos_max"),
+      contraTreinoContam: bool(json, "ranking.batalhas_contra_treino_contam"),
     },
     inicio: {
       provincias: num(json, "inicio.provincias"),

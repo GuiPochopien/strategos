@@ -14,6 +14,7 @@ class LinhaRanking {
     required this.civilizacaoNome,
     required this.proprio,
     required this.valor,
+    this.sigla,
   });
 
   final int posicao;
@@ -27,8 +28,14 @@ class LinhaRanking {
   final String civilizacaoNome;
   final bool proprio;
 
-  /// Domínio ou ELO, conforme a lista.
+  /// Domínio, ELO ou o total de batalhas, conforme a lista.
   final int valor;
+
+  /// Sigla da aliança do império, ou null.
+  final String? sigla;
+
+  /// "[LEG] Império do Leste", ou só o nome.
+  String get nomeComSigla => sigla == null ? nome : '[$sigla] $nome';
 
   factory LinhaRanking.fromJson(Map<String, dynamic> j) => LinhaRanking(
     posicao: _i(j['posicao']),
@@ -40,6 +47,7 @@ class LinhaRanking {
     civilizacaoNome: j['civilizacaoNome'] as String? ?? j['civilizacao'] as String,
     proprio: j['proprio'] as bool? ?? false,
     valor: _i(j['valor']),
+    sigla: j['sigla'] as String?,
   );
 }
 
@@ -53,10 +61,68 @@ class Classificacao {
   /// O próprio império ficou fora das primeiras posições.
   bool get voceForaDaLista => voce != null && !lista.any((l) => l.proprio);
 
+  static const vazia = Classificacao(lista: [], voce: null);
+
+  /// Lista que o servidor (de outra versão) não mandou: vazia.
+  static Classificacao doJson(Object? j) => j is Map<String, dynamic> ? Classificacao.fromJson(j) : vazia;
+
   factory Classificacao.fromJson(Map<String, dynamic> j) => Classificacao(
     lista: [for (final l in j['lista'] as List) LinhaRanking.fromJson(l as Map<String, dynamic>)],
     voce: j['voce'] == null ? null : LinhaRanking.fromJson(j['voce'] as Map<String, dynamic>),
   );
+}
+
+/// Uma aliança no ranking: soma do Domínio dos membros, com a média do Estratego.
+class LinhaAlianca {
+  const LinhaAlianca({
+    required this.posicao,
+    required this.id,
+    required this.nome,
+    required this.sigla,
+    required this.membros,
+    required this.valor,
+    required this.eloMedio,
+    required this.propria,
+  });
+
+  final int posicao;
+  final String id;
+  final String nome;
+  final String sigla;
+  final int membros;
+  final int valor;
+  final int eloMedio;
+
+  /// É a aliança do jogador.
+  final bool propria;
+
+  factory LinhaAlianca.fromJson(Map<String, dynamic> j) => LinhaAlianca(
+    posicao: _i(j['posicao']),
+    id: '${j['id']}',
+    nome: j['nome'] as String,
+    sigla: j['sigla'] as String,
+    membros: _i(j['membros']),
+    valor: _i(j['valor']),
+    eloMedio: _i(j['eloMedio']),
+    propria: j['propria'] as bool? ?? false,
+  );
+}
+
+class RankingAliancas {
+  const RankingAliancas({required this.lista, required this.voce});
+
+  final List<LinhaAlianca> lista;
+  final LinhaAlianca? voce;
+
+  bool get voceForaDaLista => voce != null && !lista.any((l) => l.propria);
+
+  static RankingAliancas doJson(Object? j) => switch (j) {
+    final Map<String, dynamic> m => RankingAliancas(
+      lista: [for (final l in m['lista'] as List? ?? const []) LinhaAlianca.fromJson(l as Map<String, dynamic>)],
+      voce: m['voce'] == null ? null : LinhaAlianca.fromJson(m['voce'] as Map<String, dynamic>),
+    ),
+    _ => const RankingAliancas(lista: [], voce: null),
+  };
 }
 
 class Ranking {
@@ -67,6 +133,11 @@ class Ranking {
     required this.total,
     required this.dominio,
     required this.estratego,
+    this.arrasados = Classificacao.vazia,
+    this.defesas = Classificacao.vazia,
+    this.saque = Classificacao.vazia,
+    this.conquista = Classificacao.vazia,
+    this.aliancas = const RankingAliancas(lista: [], voce: null),
   });
 
   final String nomeRound;
@@ -78,6 +149,14 @@ class Ranking {
   final Classificacao dominio;
   final Classificacao estratego;
 
+  /// Rankings de batalha (sem os impérios de treino): vitórias arrasadoras, ataques resistidos, recursos saqueados e
+  /// províncias tomadas.
+  final Classificacao arrasados;
+  final Classificacao defesas;
+  final Classificacao saque;
+  final Classificacao conquista;
+  final RankingAliancas aliancas;
+
   factory Ranking.fromJson(Map<String, dynamic> j) {
     final round = j['round'] as Map<String, dynamic>;
     return Ranking(
@@ -87,6 +166,11 @@ class Ranking {
       total: _i(j['total']),
       dominio: Classificacao.fromJson(j['dominio'] as Map<String, dynamic>),
       estratego: Classificacao.fromJson(j['estratego'] as Map<String, dynamic>),
+      arrasados: Classificacao.doJson(j['arrasados']),
+      defesas: Classificacao.doJson(j['defesas']),
+      saque: Classificacao.doJson(j['saque']),
+      conquista: Classificacao.doJson(j['conquista']),
+      aliancas: RankingAliancas.doJson(j['aliancas']),
     );
   }
 }

@@ -1,9 +1,11 @@
 /**
- * Ranking do round: Domínio (tamanho do império + prestígio) e Estratego (ELO).
- * Os números vêm das regras (`dominio`); o prestígio já com o desgaste dos dias que acabaram,
- * como cada jogador o vê na própria tela. Só valores totais, nunca as parcelas.
+ * Ranking do round: Domínio (tamanho do império + prestígio) e Estratego (ELO), os rankings de batalha (Arrasados,
+ * Defesas, Saque e Conquista, somados das batalhas do round) e o das alianças (soma do Domínio dos membros, com a
+ * média do Estratego). Os números vêm das regras (`dominio`, `deixouArrasado`); o prestígio já com o desgaste dos
+ * dias que acabaram, como cada jogador o vê na própria tela. Só valores totais, nunca as parcelas.
  */
-import { aplicarDesgaste, diaDoRound, dominio, type Sql } from "./deps.ts";
+import { aplicarDesgaste, deixouArrasado, diaDoRound, dominio, type EstadoImperio, type Sql } from "./deps.ts";
+import { siglasDe } from "./servico_aliancas.ts";
 import { semImperio } from "./erros.ts";
 import { aplicarMarchas, configPorId, imperioDoJogador, imperioPorId } from "./repositorio.ts";
 
@@ -22,6 +24,15 @@ interface LinhaRanking {
   civilizacaoNome: string;
   valor: number;
   proprio: boolean;
+  sigla: string | null;
+}
+
+/** Totais de batalha de um império no round. */
+interface Batalhas {
+  arrasados: number;
+  defesas: number;
+  saque: number;
+  conquista: number;
 }
 
 export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
@@ -34,7 +45,9 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
   const linhas = await sql`
     select i.id::text as id, j.nome_exibicao from imperios i left join jogadores j on j.id = i.jogador_id
     where i.round_id = ${proprio.roundId} and i.entrada_em <= ${agora}`;
-  const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number })[] = [];
+  const siglas = await siglasDe(sql, linhas.map((l) => l.id));
+  const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number } & Batalhas)[] = [];
+  const totais = await totaisDeBatalha(sql, config, proprio.roundId, agora);
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
     // as tropas em marcha continuam contando na força do exército
@@ -47,20 +60,58 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
       civilizacao: estado.civilizacao,
       civilizacaoNome: config.civilizacoes[estado.civilizacao]?.nome ?? estado.civilizacao,
       proprio: imp.id === proprio.id,
+      sigla: siglas.get(imp.id)?.sigla ?? null,
       dominio: Math.floor(dominio(config, estado)),
       elo: Math.round(imp.elo),
+      ...(totais.get(imp.id) ?? { arrasados: 0, defesas: 0, saque: 0, conquista: 0 }),
     });
   }
 
-  const classificar = (valor: (b: typeof base[number]) => number) => {
-    const ordem = [...base].sort((a, b) => valor(b) - valor(a) || Number(a.id) - Number(b.id));
-    const todas: LinhaRanking[] = ordem.map(({ dominio: _d, elo: _e, ...b }, i) => ({
+  type Base = typeof base[number];
+  // os de treino não lutam por conta própria: ficam fora dos rankings de batalha
+  const classificar = (valor: (b: Base) => number, semTreino = false) => {
+    const ordem = base.filter((b) => !(semTreino && b.treino))
+      .sort((a, b) => valor(b) - valor(a) || Number(a.id) - Number(b.id));
+    const todas: LinhaRanking[] = ordem.map((b, i) => ({
       posicao: i + 1,
-      ...b,
-      valor: valor(ordem[i]),
+      id: b.id,
+      nome: b.nome,
+      dono: b.dono,
+      treino: b.treino,
+      civilizacao: b.civilizacao,
+      civilizacaoNome: b.civilizacaoNome,
+      proprio: b.proprio,
+      sigla: b.sigla,
+      valor: valor(b),
     }));
-    return { lista: todas.slice(0, TAMANHO_LISTA), voce: todas.find((l) => l.proprio)! };
+    return { lista: todas.slice(0, TAMANHO_LISTA), voce: todas.find((l) => l.proprio) ?? null };
   };
+
+  // alianças: soma do Domínio dos membros; empate pela média do Estratego
+  const grupos = new Map<string, { id: string; sigla: string; membros: Base[] }>();
+  for (const b of base) {
+    const a = siglas.get(b.id);
+    if (!a) continue;
+    const g = grupos.get(a.id) ?? { id: a.id, sigla: a.sigla, membros: [] };
+    g.membros.push(b);
+    grupos.set(a.id, g);
+  }
+  const nomes = new Map<string, string>();
+  if (grupos.size > 0) {
+    for (const a of await sql`select id::text as id, nome from aliancas where id in ${sql([...grupos.keys()])}`) {
+      nomes.set(a.id, a.nome);
+    }
+  }
+  const aliancas = [...grupos.values()].map((g) => ({
+    id: g.id,
+    nome: nomes.get(g.id) ?? g.sigla,
+    sigla: g.sigla,
+    membros: g.membros.length,
+    valor: g.membros.reduce((s, m) => s + m.dominio, 0),
+    eloMedio: Math.round(g.membros.reduce((s, m) => s + m.elo, 0) / g.membros.length),
+    propria: g.membros.some((m) => m.proprio),
+  })).sort((a, b) => b.valor - a.valor || b.eloMedio - a.eloMedio || Number(a.id) - Number(b.id))
+    .map((a, i) => ({ posicao: i + 1, ...a }));
 
   return {
     round: {
@@ -71,5 +122,51 @@ export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
     total: base.length,
     dominio: classificar((b) => b.dominio),
     estratego: classificar((b) => b.elo),
+    arrasados: classificar((b) => b.arrasados, true),
+    defesas: classificar((b) => b.defesas, true),
+    saque: classificar((b) => b.saque, true),
+    conquista: classificar((b) => b.conquista, true),
+    aliancas: {
+      lista: aliancas.slice(0, TAMANHO_LISTA),
+      voce: aliancas.find((a) => a.propria) ?? null,
+    },
   };
+}
+
+/**
+ * Arrasados (vitórias que deixam o defensor sem soldados e quase sem recursos), Defesas (ataques resistidos), Saque
+ * (ouro, comida, pedra e ferro levados nas vitórias) e Conquista (províncias tomadas), por império, nas batalhas do
+ * round. Batalhas contra impérios de treino só contam se `ranking.batalhas_contra_treino_contam`.
+ */
+async function totaisDeBatalha(
+  sql: Sql,
+  config: Awaited<ReturnType<typeof configPorId>>,
+  roundId: string,
+  agora: Date,
+): Promise<Map<string, Batalhas>> {
+  const totais = new Map<string, Batalhas>();
+  const de = (id: string) => {
+    let t = totais.get(id);
+    if (!t) totais.set(id, t = { arrasados: 0, defesas: 0, saque: 0, conquista: 0 });
+    return t;
+  };
+  const batalhas = await sql`
+    select b.atacante_id::text as atacante, b.defensor_id::text as defensor, b.atacante_venceu, b.ganhos,
+           b.defensor_depois
+    from batalhas b join imperios d on d.id = b.defensor_id
+    where b.round_id = ${roundId} and b.criado_em <= ${agora}
+      and (${config.rankingBatalhas.contraTreinoContam} or not d.treino)`;
+  for (const b of batalhas) {
+    if (!b.atacante_venceu) {
+      de(b.defensor).defesas++;
+      continue;
+    }
+    const t = de(b.atacante);
+    const g = b.ganhos ?? {};
+    t.saque += Math.floor(Number(g.ouro ?? 0) + Number(g.comida ?? 0) + Number(g.pedra ?? 0) + Number(g.ferro ?? 0));
+    t.conquista += Number(g.provincias ?? 0);
+    const depois = b.defensor_depois?.estado as EstadoImperio | undefined;
+    if (depois && deixouArrasado(config, depois)) t.arrasados++;
+  }
+  return totais;
 }

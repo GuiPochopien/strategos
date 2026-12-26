@@ -179,6 +179,27 @@ Deno.test("alianças no servidor", async (t) => {
       assertEquals([n.entreInimigos, n.atacante.sigla, n.defensor.sigla], [true, "LEG", "HRD"]);
     });
 
+    await t.step("rankings: batalhas e alianças", async () => {
+      const r = await chamar("ranking", bia);
+      const [b] = await sql`select atacante_venceu, ganhos from batalhas where atacante_id = ${anaId}`;
+      const g = b.ganhos;
+      const daAna = (lista: Json[]) => lista.find((l: Json) => l.id === anaId);
+      if (b.atacante_venceu) {
+        assertEquals(daAna(r.saque.lista).valor, Math.floor(g.ouro + g.comida + g.pedra + g.ferro));
+        assertEquals(r.defesas.lista.find((l: Json) => l.id === daviId).valor, 0);
+      } else {
+        assertEquals(r.defesas.lista.find((l: Json) => l.id === daviId).valor, 1);
+      }
+      assertEquals(daAna(r.dominio.lista).sigla, "LEG");
+      for (const k of ["arrasados", "conquista"]) assert(Array.isArray(r[k].lista), k);
+      // aliança: soma do Domínio dos membros
+      const leg = r.aliancas.lista.find((a: Json) => a.sigla === "LEG");
+      const membros = r.dominio.lista.filter((l: Json) => l.sigla === "LEG");
+      assertEquals(leg.valor, membros.reduce((s: number, l: Json) => s + l.valor, 0));
+      assertEquals([leg.membros, r.aliancas.voce.sigla], [3, "LEG"]);
+      assert(r.aliancas.lista.some((a: Json) => a.sigla === "HRD"));
+    });
+
     await t.step("expulsar, sair e esperar para entrar em outra", async () => {
       assertEquals((await al(bia, { op: "expulsar", imperio: anaId })).motivo, "sem_permissao");
       assert((await al(bia, { op: "expulsar", imperio: caioId })).ok);

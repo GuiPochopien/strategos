@@ -16,6 +16,7 @@
     "civilizacao": "mongois",
     "civilizacaoNome": "Mongóis",
     "proprio": false,
+    "sigla": null,
     "valor": 1443
    },
    {
@@ -27,6 +28,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
+    "sigla": null,
     "valor": 1013
    },
    {
@@ -38,6 +40,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": false,
+    "sigla": null,
     "valor": 659
    },
    {
@@ -49,7 +52,8 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
-    "valor": 516
+    "sigla": "LEG",
+    "valor": 517
    },
    {
     "posicao": 5,
@@ -60,6 +64,7 @@
     "civilizacao": "persia",
     "civilizacaoNome": "Pérsia",
     "proprio": false,
+    "sigla": null,
     "valor": 436
    },
    {
@@ -71,6 +76,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
+    "sigla": null,
     "valor": 291
    },
    {
@@ -82,6 +88,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
+    "sigla": "HRD",
     "valor": 255
    },
    {
@@ -93,6 +100,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
+    "sigla": "LEG",
     "valor": 245
    },
    {
@@ -104,6 +112,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
+    "sigla": null,
     "valor": 245
    },
    {
@@ -115,6 +124,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
+    "sigla": null,
     "valor": 182
    }
   ],
@@ -127,7 +137,8 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
-   "valor": 516
+   "sigla": "LEG",
+   "valor": 517
   }
  },
  "estratego": {
@@ -141,6 +152,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": true,
+    "sigla": "LEG",
     "valor": 1246
    },
    {
@@ -152,6 +164,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -163,6 +176,7 @@
     "civilizacao": "persia",
     "civilizacaoNome": "Pérsia",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -174,6 +188,7 @@
     "civilizacao": "cartago",
     "civilizacaoNome": "Cartago",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -185,6 +200,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -196,6 +212,7 @@
     "civilizacao": "mongois",
     "civilizacaoNome": "Mongóis",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -207,6 +224,7 @@
     "civilizacao": "esparta",
     "civilizacaoNome": "Esparta",
     "proprio": false,
+    "sigla": "LEG",
     "valor": 1200
    },
    {
@@ -218,6 +236,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
+    "sigla": null,
     "valor": 1200
    },
    {
@@ -229,6 +248,7 @@
     "civilizacao": "egito",
     "civilizacaoNome": "Egito",
     "proprio": false,
+    "sigla": null,
     "valor": 1185
    },
    {
@@ -240,6 +260,7 @@
     "civilizacao": "roma",
     "civilizacaoNome": "Roma",
     "proprio": false,
+    "sigla": "HRD",
     "valor": 1169
    }
   ],
@@ -252,7 +273,298 @@
    "civilizacao": "cartago",
    "civilizacaoNome": "Cartago",
    "proprio": true,
+   "sigla": "LEG",
    "valor": 1246
+  }
+ },
+ "arrasados": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "7",
+    "nome": "Império do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 2,
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
+    "treino": false,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "sigla": "HRD",
+    "valor": 0
+   },
+   {
+    "posicao": 3,
+    "id": "9",
+    "nome": "Reino do Sul",
+    "dono": "Aliado",
+    "treino": false,
+    "civilizacao": "esparta",
+    "civilizacaoNome": "Esparta",
+    "proprio": false,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 4,
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
+    "treino": false,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "sigla": null,
+    "valor": 0
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "7",
+   "nome": "Império do Leste",
+   "dono": "Demo",
+   "treino": false,
+   "civilizacao": "cartago",
+   "civilizacaoNome": "Cartago",
+   "proprio": true,
+   "sigla": "LEG",
+   "valor": 0
+  }
+ },
+ "defesas": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "7",
+    "nome": "Império do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "sigla": "LEG",
+    "valor": 1
+   },
+   {
+    "posicao": 2,
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
+    "treino": false,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "sigla": "HRD",
+    "valor": 0
+   },
+   {
+    "posicao": 3,
+    "id": "9",
+    "nome": "Reino do Sul",
+    "dono": "Aliado",
+    "treino": false,
+    "civilizacao": "esparta",
+    "civilizacaoNome": "Esparta",
+    "proprio": false,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 4,
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
+    "treino": false,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "sigla": null,
+    "valor": 0
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "7",
+   "nome": "Império do Leste",
+   "dono": "Demo",
+   "treino": false,
+   "civilizacao": "cartago",
+   "civilizacaoNome": "Cartago",
+   "proprio": true,
+   "sigla": "LEG",
+   "valor": 1
+  }
+ },
+ "saque": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "7",
+    "nome": "Império do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 2,
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
+    "treino": false,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "sigla": "HRD",
+    "valor": 0
+   },
+   {
+    "posicao": 3,
+    "id": "9",
+    "nome": "Reino do Sul",
+    "dono": "Aliado",
+    "treino": false,
+    "civilizacao": "esparta",
+    "civilizacaoNome": "Esparta",
+    "proprio": false,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 4,
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
+    "treino": false,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "sigla": null,
+    "valor": 0
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "7",
+   "nome": "Império do Leste",
+   "dono": "Demo",
+   "treino": false,
+   "civilizacao": "cartago",
+   "civilizacaoNome": "Cartago",
+   "proprio": true,
+   "sigla": "LEG",
+   "valor": 0
+  }
+ },
+ "conquista": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "7",
+    "nome": "Império do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 2,
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
+    "treino": false,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "sigla": "HRD",
+    "valor": 0
+   },
+   {
+    "posicao": 3,
+    "id": "9",
+    "nome": "Reino do Sul",
+    "dono": "Aliado",
+    "treino": false,
+    "civilizacao": "esparta",
+    "civilizacaoNome": "Esparta",
+    "proprio": false,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 4,
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
+    "treino": false,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "sigla": null,
+    "valor": 0
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "7",
+   "nome": "Império do Leste",
+   "dono": "Demo",
+   "treino": false,
+   "civilizacao": "cartago",
+   "civilizacaoNome": "Cartago",
+   "proprio": true,
+   "sigla": "LEG",
+   "valor": 0
+  }
+ },
+ "aliancas": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "1",
+    "nome": "Legião do Leste",
+    "sigla": "LEG",
+    "membros": 2,
+    "valor": 762,
+    "eloMedio": 1223,
+    "propria": true
+   },
+   {
+    "posicao": 2,
+    "id": "2",
+    "nome": "Horda do Norte",
+    "sigla": "HRD",
+    "membros": 1,
+    "valor": 255,
+    "eloMedio": 1169,
+    "propria": false
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "1",
+   "nome": "Legião do Leste",
+   "sigla": "LEG",
+   "membros": 2,
+   "valor": 762,
+   "eloMedio": 1223,
+   "propria": true
   }
  }
 }

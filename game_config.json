@@ -170,7 +170,11 @@
   "ranking": {
     "dominio": { "_formula": "provincias*10 + riqueza_bruta*0.5 + forca_exercito/10 + prestigio", "provincias": 10, "riqueza_bruta": 0.5, "forca_exercito": 0.1, "prestigio": 1 },
     "riqueza_pesos": { "ouro": 1, "comida": 0.5, "pedra": 1, "ferro": 2, "_nota": "riqueza bruta = producao de 1 turno, sem descontar manutencao do exercito" },
-    "estratego_elo": { "inicial": 1200, "k_inicial": 32, "batalhas_ate_k_menor": 30, "k_depois": 24 }
+    "estratego_elo": { "inicial": 1200, "k_inicial": 32, "batalhas_ate_k_menor": 30, "k_depois": 24 },
+    "_arrasado": "vitória que deixa o defensor sem soldados em casa (até soldados_max) e com ouro+comida+pedra+ferro até recursos_max; conta no ranking Arrasados",
+    "arrasado": { "soldados_max": 0, "recursos_max": 1000 },
+    "_contra_treino": "batalhas contra impérios de treino não contam nos rankings de batalha (Arrasados, Defesas, Saque, Conquista)",
+    "batalhas_contra_treino_contam": false
   },
   "entrada_tardia": {
     "turnos": { "base": 36, "por_dia_passado": 24, "max": 300 },

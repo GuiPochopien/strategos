@@ -23,3 +23,14 @@ export function dominio(config: Config, e: EstadoImperio): number {
   return e.provincias * p.provincias + riquezaBruta(config, e) * p.riquezaBruta +
     forcaExercito(config, e) * p.forcaExercito + e.prestigio * p.prestigio;
 }
+
+/**
+ * Vitória arrasadora (ranking Arrasados): o defensor ficou sem soldados em casa (até `ranking.arrasado.soldados_max`)
+ * e com ouro + comida + pedra + ferro até `recursos_max`. Recebe o estado do defensor depois da batalha.
+ */
+export function deixouArrasado(config: Config, defensorDepois: EstadoImperio): boolean {
+  const { arrasadoSoldadosMax, arrasadoRecursosMax } = config.rankingBatalhas;
+  const soldados = tiposSoldado(config).reduce((s, t) => s + (defensorDepois.tropas[t] ?? 0), 0);
+  const r = defensorDepois.recursos;
+  return soldados <= arrasadoSoldadosMax && r.ouro + r.comida + r.pedra + r.ferro <= arrasadoRecursosMax;
+}

@@ -123,14 +123,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('dia ${r.dia} de ${r.dias} · ${r.total} impérios'), findsOneWidget);
     final primeiro = r.dominio.lista.first;
-    expect(find.text(primeiro.nome), findsOneWidget);
+    expect(find.text(primeiro.proprio ? '${primeiro.nomeComSigla} (você)' : primeiro.nomeComSigla), findsOneWidget);
     expect(find.text(inteiro(primeiro.valor)), findsWidgets);
-    expect(find.text('${r.dominio.voce!.nome} (você)'), findsOneWidget);
+    expect(find.text('${r.dominio.voce!.nomeComSigla} (você)'), findsOneWidget);
 
-    await tester.tap(find.text('Estratego (ELO)'));
+    await tester.tap(find.byKey(const Key('ranking_estratego')));
     await tester.pumpAndSettle();
     expect(find.text(inteiro(r.estratego.lista.first.valor)), findsWidgets);
     expect(find.textContaining('ELO das batalhas'), findsOneWidget);
+
+    // alianças: soma do Domínio dos membros, a própria em destaque
+    await tester.tap(find.byKey(const Key('ranking_alianca')));
+    await tester.pumpAndSettle();
+    final legiao = r.aliancas.lista.firstWhere((a) => a.propria);
+    expect(find.text('${legiao.nome} (sua)'), findsOneWidget);
+    expect(find.text(inteiro(legiao.valor)), findsWidgets);
+
+    // de batalha: sem os impérios de treino
+    await tester.tap(find.byKey(const Key('ranking_defesas')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Batalhas contra impérios de treino não contam'), findsOneWidget);
+    expect(r.defesas.lista.where((l) => l.treino), isEmpty);
+    expect(find.text('${r.defesas.voce!.nomeComSigla} (você)'), findsOneWidget);
 
     await tester.tap(find.text('Império'));
     await tester.pump();

@@ -250,6 +250,15 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     líder" e Sair; sem aliança, convites recebidos, Fundar e a lista com "Pedir para entrar"; a sigla vai antes do nome
     no topo, nos alvos e na página do oponente.
 
+36. Novos rankings (decisão do dono; sem ranking de espionagem): Alianças (soma do Domínio dos membros, empate pela
+    média do Estratego, como o `aliancas.ranking` do config), Arrasados (vitórias que deixam o defensor com até
+    `ranking.arrasado.soldados_max` soldados em casa e até `recursos_max` de ouro+comida+pedra+ferro; regras
+    `deixouArrasado`), Defesas (ataques resistidos), Saque (os quatro recursos levados, somados) e Conquista
+    (províncias tomadas). Os de batalha deixam de fora os impérios de treino e as batalhas contra eles
+    (`ranking.batalhas_contra_treino_contam: false`, escolha do código para não contar o alvo fácil). /ranking traz
+    `arrasados`, `defesas`, `saque`, `conquista` (mesmo formato) e `aliancas {lista, voce}`; cada linha traz `sigla`.
+    App: chips das sete listas na aba Ranking.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -413,8 +422,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   todas as telas e folhas); nome do império inteiro no topo (a letra diminui se não couber); títulos de tela e de folha
   numa linha só (`TituloTela`, em tema.dart); a nota das construções explica que todas custam o mesmo e encarecem.
   Falta o login com Google.
-- Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder. Próximos (aprovados pelo dono):
-  novos rankings (Aliança, Arrasados, Defesas, Saque, Conquista; sem espionagem) e o fim do round (tela de
+- Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder; novos rankings (decisão 36).
+  Próximo (aprovado pelo dono): o fim do round (tela de
   encerramento com medalhas). Ideias aprovadas para depois: painel de admin, dispensar tropas, mensagens entre
   jogadores, login com Google, notificações, manual; tradução automática do mural.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`

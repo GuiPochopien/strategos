@@ -5,15 +5,23 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 
-/// As duas classificações do protótipo.
+/// As classificações: as duas do protótipo, a das alianças e as de batalha (decisão do dono).
 enum TipoRanking {
   dominio('Domínio', 'Províncias, riqueza, força do exército e prestígio, somados.'),
-  estratego('Estratego (ELO)', 'ELO das batalhas: vencer quem é mais forte rende mais.');
+  estratego('Estratego', 'ELO das batalhas: vencer quem é mais forte rende mais.'),
+  alianca('Alianças', 'Domínio de todos os membros somado; ao lado, a média do Estratego deles.'),
+  arrasados('Arrasados', 'Vitórias que deixaram o defensor sem soldados e quase sem recursos.'),
+  defesas('Defesas', 'Ataques resistidos.'),
+  saque('Saque', 'Ouro, comida, pedra e ferro levados nas vitórias, somados.'),
+  conquista('Conquista', 'Províncias tomadas em invasões.');
 
   const TipoRanking(this.rotulo, this.explicacao);
 
   final String rotulo;
   final String explicacao;
+
+  /// As de batalha não contam os impérios de treino nem as batalhas contra eles.
+  bool get deBatalha => index >= TipoRanking.arrasados.index;
 }
 
 /// Aba Ranking: Domínio e Estratego do round, com o próprio império sempre visível.
@@ -51,7 +59,17 @@ class _RankingPainelState extends State<RankingPainel> {
       future: _ranking,
       builder: (context, snap) {
         final r = snap.data;
-        final classificacao = r == null ? null : (_tipo == .dominio ? r.dominio : r.estratego);
+        final classificacao = r == null
+            ? null
+            : switch (_tipo) {
+                .dominio => r.dominio,
+                .estratego => r.estratego,
+                .arrasados => r.arrasados,
+                .defesas => r.defesas,
+                .saque => r.saque,
+                .conquista => r.conquista,
+                .alianca => null,
+              };
         return RefreshIndicator(
           onRefresh: _atualizar,
           child: ListView(
@@ -66,24 +84,50 @@ class _RankingPainelState extends State<RankingPainel> {
                 style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
               ),
               const SizedBox(height: 14),
-              SegmentedButton<TipoRanking>(
-                segments: [for (final t in TipoRanking.values) ButtonSegment(value: t, label: Text(t.rotulo))],
-                selected: {_tipo},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setState(() => _tipo = s.single),
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: Cores.carmim,
-                  selectedForegroundColor: Cores.textoClaro,
-                  foregroundColor: Cores.textoMedio,
-                  side: const BorderSide(color: Cores.borda),
-                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in TipoRanking.values)
+                    ChoiceChip(
+                      key: Key('ranking_${t.name}'),
+                      label: Text(t.rotulo),
+                      selected: t == _tipo,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _tipo = t),
+                      selectedColor: Cores.carmim,
+                      backgroundColor: Cores.cartao,
+                      side: BorderSide(color: t == _tipo ? Cores.carmim : Cores.borda),
+                      labelStyle: TextStyle(
+                        color: t == _tipo ? Cores.textoClaro : Cores.textoMedio,
+                        fontWeight: t == _tipo ? .w700 : .w500,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 10),
-              Text(_tipo.explicacao, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+              Text(
+                _tipo.deBatalha
+                    ? '${_tipo.explicacao} Batalhas contra impérios de treino não contam.'
+                    : _tipo.explicacao,
+                style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+              ),
               const SizedBox(height: 12),
               if (snap.hasError)
                 TextButton(onPressed: _atualizar, child: const Text('Tentar de novo'))
-              else if (classificacao != null) ...[
+              else if (r != null && _tipo == TipoRanking.alianca) ...[
+                if (r.aliancas.lista.isEmpty) const Text('Ainda não há alianças neste round.', style: estiloNota),
+                for (final a in r.aliancas.lista) _LinhaAlianca(linha: a),
+                if (r.aliancas.voceForaDaLista) ...[
+                  const Padding(
+                    padding: .symmetric(vertical: 2),
+                    child: Center(
+                      child: Text('⋯', style: TextStyle(fontSize: 18, color: Cores.textoSuave)),
+                    ),
+                  ),
+                  _LinhaAlianca(linha: r.aliancas.voce!),
+                ],
+              ] else if (classificacao != null) ...[
                 for (final l in classificacao.lista) _Linha(linha: l),
                 if (classificacao.voceForaDaLista) ...[
                   const Padding(
@@ -143,7 +187,7 @@ class _Linha extends StatelessWidget {
               crossAxisAlignment: .start,
               children: [
                 Text(
-                  l.proprio ? '${l.nome} (você)' : l.nome,
+                  l.proprio ? '${l.nomeComSigla} (você)' : l.nomeComSigla,
                   style: const TextStyle(fontWeight: .w600, fontSize: 14),
                   overflow: .ellipsis,
                 ),
@@ -156,6 +200,68 @@ class _Linha extends StatelessWidget {
             ),
           ),
           Text(inteiro(l.valor), style: estiloNumero.copyWith(fontSize: 15)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma aliança: posição, sigla, nome, membros e Estratego médio, e a soma do Domínio.
+class _LinhaAlianca extends StatelessWidget {
+  const _LinhaAlianca({required this.linha});
+
+  final LinhaAlianca linha;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = linha;
+    final podio = a.posicao <= 3;
+    final (fundo, borda) = a.propria
+        ? (Cores.selecionado, Cores.carmim)
+        : podio
+        ? (Cores.avisoFundo, Cores.ouroVelho)
+        : (Cores.cartao, Cores.borda);
+    return Container(
+      margin: const .only(bottom: 6),
+      padding: const .symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: fundo,
+        border: Border.all(color: borda, width: a.propria ? 1.5 : 1),
+        borderRadius: .circular(8),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Text(
+              '${a.posicao}º',
+              style: estiloNumero.copyWith(fontSize: 14, color: podio ? Cores.ouroVelho : Cores.textoSuave),
+            ),
+          ),
+          Container(
+            padding: const .symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: Cores.carmim, borderRadius: .circular(4)),
+            child: Text(a.sigla, style: estiloTitulo.copyWith(color: Cores.textoClaro, fontSize: 12)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                Text(
+                  a.propria ? '${a.nome} (sua)' : a.nome,
+                  style: const TextStyle(fontWeight: .w600, fontSize: 14),
+                  overflow: .ellipsis,
+                ),
+                Text(
+                  '${a.membros} ${a.membros == 1 ? 'membro' : 'membros'} · Estratego médio ${inteiro(a.eloMedio)}',
+                  style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+                  overflow: .ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Text(inteiro(a.valor), style: estiloNumero.copyWith(fontSize: 15)),
         ],
       ),
     );

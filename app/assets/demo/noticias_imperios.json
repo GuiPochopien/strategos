@@ -51,7 +51,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 11.197245799268646
+     "prestigio": 11.409871146765127
     }
    ]
   },
@@ -81,7 +81,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 16.554985382568624
+     "prestigio": 16.767817167620905
     }
    ]
   },
@@ -105,7 +105,7 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-68",
+     "id": "tregua-51",
      "em": "2026-12-06T02:50:00.000Z",
      "tipo": "tregua",
      "imperio": {
