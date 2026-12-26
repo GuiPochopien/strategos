@@ -42,15 +42,25 @@ export interface AjustesTeste {
  * round acelerado nunca se confundir com um round normal. Viradas de dia (desgaste, exercício
  * por dia) continuam a cada 24 h.
  */
-export function aplicarAjustes(configJson: Record<string, unknown>, a: AjustesTeste): Record<string, unknown> {
-  const c = structuredClone(configJson) as Record<string, Record<string, unknown>>;
+export function aplicarAjustes(
+  configJson: Record<string, unknown>,
+  a: AjustesTeste,
+): Record<string, unknown> {
+  const c = structuredClone(configJson) as Record<
+    string,
+    Record<string, unknown>
+  >;
   const positivo = (nome: string, v: number | undefined) => {
-    if (v !== undefined && !(Number.isFinite(v) && v > 0)) throw new Error(`${nome} deve ser um número maior que zero`);
+    if (v !== undefined && !(Number.isFinite(v) && v > 0)) {
+      throw new Error(`${nome} deve ser um número maior que zero`);
+    }
     return v !== undefined;
   };
   if (positivo("turnos por hora", a.turnosPorHora)) {
     const t = c.turnos as Record<string, number>;
-    t.maximo_acumulado = Math.round((t.maximo_acumulado / t.por_hora) * a.turnosPorHora!);
+    t.maximo_acumulado = Math.round(
+      (t.maximo_acumulado / t.por_hora) * a.turnosPorHora!,
+    );
     t.por_hora = a.turnosPorHora!;
   }
   if (positivo("dias", a.dias)) {
@@ -66,29 +76,45 @@ export function aplicarAjustes(configJson: Record<string, unknown>, a: AjustesTe
   return c;
 }
 
-export async function criarRound(sql: Sql, configOriginal: Record<string, unknown>, op: OpcoesRound) {
-  const configJson = op.ajustes ? aplicarAjustes(configOriginal, op.ajustes) : configOriginal;
+export async function criarRound(
+  sql: Sql,
+  configOriginal: Record<string, unknown>,
+  op: OpcoesRound,
+) {
+  const configJson = op.ajustes
+    ? aplicarAjustes(configOriginal, op.ajustes)
+    : configOriginal;
   carregarConfig(configJson); // recusa config inválido antes de gravar
   const rodada = configJson.round as Record<string, number>;
   const dias = op.alfa ? rodada.dias_beta_alfa : rodada.dias;
-  if (typeof dias !== "number" || dias <= 0) throw new Error("round.dias inválido no config");
+  if (typeof dias !== "number" || dias <= 0) {
+    throw new Error("round.dias inválido no config");
+  }
 
   return await sql.begin(async (tx) => {
     const [nova] = await tx`
-      insert into config_regras (versao, conteudo) values (${String(configJson._versao)}, ${
-      tx.json(configJson as never)
-    })
+      insert into config_regras (versao, conteudo) values (${
+      String(configJson._versao)
+    }, ${tx.json(configJson as never)})
       on conflict (hash) do nothing returning id::text`;
     const configId = nova?.id ??
       (await tx`
         select id::text from config_regras
-        where hash = encode(sha256(convert_to(${tx.json(configJson as never)}::jsonb::text, 'UTF8')), 'hex')`)[0].id;
+        where hash = encode(sha256(convert_to(${
+        tx.json(configJson as never)
+      }::jsonb::text, 'UTF8')), 'hex')`)[0].id;
     const fim = new Date(op.inicio.getTime() + dias * 24 * 3_600_000);
     const [round] = await tx`
       insert into rounds (nome, config_id, inicio, fim, estado)
-      values (${op.nome}, ${configId}, ${op.inicio}, ${fim}, ${op.ativar ? "ativo" : "preparando"})
+      values (${op.nome}, ${configId}, ${op.inicio}, ${fim}, ${
+      op.ativar ? "ativo" : "preparando"
+    })
       returning id::text, fim`;
-    return { roundId: round.id as string, configId: configId as string, fim: round.fim as Date };
+    return {
+      roundId: round.id as string,
+      configId: configId as string,
+      fim: round.fim as Date,
+    };
   });
 }
 
@@ -98,7 +124,9 @@ if (import.meta.main) {
     const i = args.indexOf(nome);
     return i >= 0 ? args[i + 1] : undefined;
   };
-  const numero = (v: string | undefined) => (v === undefined ? undefined : Number(v));
+  const numero = (
+    v: string | undefined,
+  ) => (v === undefined ? undefined : Number(v));
   const nome = valor("--nome");
   const url = Deno.env.get("DATABASE_URL");
   if (!nome || !url) {
@@ -122,7 +150,9 @@ if (import.meta.main) {
         protecaoHoras: numero(valor("--protecao-horas")),
       },
     });
-    console.log(`round ${r.roundId} criado (config ${r.configId}), termina em ${r.fim.toISOString()}`);
+    console.log(
+      `round ${r.roundId} criado (config ${r.configId}), termina em ${r.fim.toISOString()}`,
+    );
     if (args.includes("--treino")) {
       const ids = await criarImperiosDeTreino(sql, r.roundId);
       console.log(`${ids.length} impérios de treino criados`);

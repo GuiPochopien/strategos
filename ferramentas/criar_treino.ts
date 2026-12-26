@@ -17,7 +17,6 @@ import {
   carregarConfig,
   criarImperio,
   formacoesDisponiveis,
-  posicaoDaCivilizacao,
   requisitosAtendidos,
   soldados,
 } from "../pacotes/regras/mod.ts";
@@ -34,11 +33,20 @@ const SOLDADOS_POR_PROVINCIA: Record<string, number> = {
   cavalaria: 0.3,
 };
 const ESPIOES_POR_PROVINCIA = 0.2;
-const CONSTRUCOES_POR_PROVINCIA: Record<string, number> = { mercado: 0.35, fazenda: 0.25, mina: 0.1, casa: 0.1 };
+const CONSTRUCOES_POR_PROVINCIA: Record<string, number> = {
+  mercado: 0.35,
+  fazenda: 0.25,
+  mina: 0.1,
+  casa: 0.1,
+};
 const PROVINCIAS_POR_NIVEL_DE_MURALHA = 10;
 const FORMACAO_DEFESA = "muralha_de_escudos";
 
-export async function criarImperiosDeTreino(sql: Sql, roundId: string, tamanhos = TAMANHOS_PADRAO) {
+export async function criarImperiosDeTreino(
+  sql: Sql,
+  roundId: string,
+  tamanhos = TAMANHOS_PADRAO,
+) {
   return await sql.begin(async (tx) => {
     const [round] = await tx`
       select r.inicio, c.conteudo from rounds r join config_regras c on c.id = r.config_id where r.id = ${roundId}`;
@@ -50,7 +58,11 @@ export async function criarImperiosDeTreino(sql: Sql, roundId: string, tamanhos 
     for (const [i, provincias] of tamanhos.entries()) {
       const civilizacao = civs[i % civs.length];
       const terreno = config.terrenos[i % config.terrenos.length];
-      const base = criarImperio(config, { civilizacao, terreno, horasDesdeInicioRound: 0 });
+      const base = criarImperio(config, {
+        civilizacao,
+        terreno,
+        horasDesdeInicioRound: 0,
+      });
       if (!base.ok) throw new Error(base.mensagem);
       const e = base.estado;
       e.provincias = e.provinciasMax = provincias;
@@ -59,20 +71,26 @@ export async function criarImperiosDeTreino(sql: Sql, roundId: string, tamanhos 
       }
       e.tropas.espioes = Math.round(provincias * ESPIOES_POR_PROVINCIA);
       for (const [tipo, f] of Object.entries(CONSTRUCOES_POR_PROVINCIA)) {
-        if (tipo in config.construcoes.tipos) e.construcoes[tipo] = Math.floor(provincias * f);
+        if (tipo in config.construcoes.tipos) {
+          e.construcoes[tipo] = Math.floor(provincias * f);
+        }
       }
       e.muralha = Math.floor(provincias / PROVINCIAS_POR_NIVEL_DE_MURALHA);
       // defendem com tudo numa predefinição de defesa com a muralha de escudos (metade é infantaria)
-      const defesa = Object.fromEntries(Object.entries(e.tropas).filter(([t]) => t in SOLDADOS_POR_PROVINCIA));
-      const formacao = formacoesDisponiveis(config, civilizacao, "defesa").includes(FORMACAO_DEFESA) &&
-          requisitosAtendidos(config, FORMACAO_DEFESA, defesa)
-        ? FORMACAO_DEFESA
-        : null;
-      const posicao = posicaoDaCivilizacao(config, civilizacao) ? 1 : 0;
-      const predefinicoes = Array.from(
-        { length: config.combate.predefinicoes },
-        (_, i) => i === posicao ? { nome: "Defesa", papel: "defesa", tropas: defesa, formacao } : null,
+      const defesa = Object.fromEntries(
+        Object.entries(e.tropas).filter(([t]) => t in SOLDADOS_POR_PROVINCIA),
       );
+      const formacao =
+        formacoesDisponiveis(config, civilizacao, "defesa").includes(
+            FORMACAO_DEFESA,
+          ) &&
+          requisitosAtendidos(config, FORMACAO_DEFESA, defesa)
+          ? FORMACAO_DEFESA
+          : null;
+      const predefinicoes = {
+        ataque: [],
+        defesa: [{ nome: "Defesa", papel: "defesa", tropas: defesa, formacao }],
+      };
 
       const [imp] = await tx`
         insert into imperios (round_id, jogador_id, treino, nome, civilizacao, terreno, provincias, provincias_max,
@@ -83,14 +101,22 @@ export async function criarImperiosDeTreino(sql: Sql, roundId: string, tamanhos 
                 ${provincias}, ${e.recursos.ouro}, ${e.recursos.comida}, ${e.recursos.pedra}, ${e.recursos.ferro},
                 ${e.populacao}, ${e.moral}, ${e.prestigio}, ${base.elo}, ${e.turnos}, ${round.inicio},
                 ${round.inicio}, ${round.inicio}, ${e.muralha}, ${e.desgasteDia},
-                ${tx.json(predefinicoes)}, ${posicao})
+                ${tx.json(predefinicoes)}, 0)
         returning id::text`;
       const linhas = (m: Record<string, number>) =>
-        Object.entries(m).map(([tipo, quantidade]) => ({ imperio_id: imp.id, tipo, quantidade }));
+        Object.entries(m).map(([tipo, quantidade]) => ({
+          imperio_id: imp.id,
+          tipo,
+          quantidade,
+        }));
       await tx`insert into imperio_construcoes ${tx(linhas(e.construcoes))}`;
       await tx`insert into imperio_tropas ${tx(linhas(e.tropas))}`;
       ids.push(imp.id);
-      console.log(`  ${`Treino ${provincias}`}: ${civilizacao}, ${terreno}, ${soldados(e)} soldados`);
+      console.log(
+        `  ${`Treino ${provincias}`}: ${civilizacao}, ${terreno}, ${
+          soldados(e)
+        } soldados`,
+      );
     }
     return ids;
   });
@@ -105,10 +131,13 @@ if (import.meta.main) {
   const roundId = valor("--round");
   const url = Deno.env.get("DATABASE_URL");
   if (!roundId || !url) {
-    console.error("uso: DATABASE_URL=... criar_treino.ts --round ID [--tamanhos 12,20,30]");
+    console.error(
+      "uso: DATABASE_URL=... criar_treino.ts --round ID [--tamanhos 12,20,30]",
+    );
     Deno.exit(1);
   }
-  const tamanhos = valor("--tamanhos")?.split(",").map(Number) ?? TAMANHOS_PADRAO;
+  const tamanhos = valor("--tamanhos")?.split(",").map(Number) ??
+    TAMANHOS_PADRAO;
   if (tamanhos.some((t) => !Number.isInteger(t) || t < 1)) {
     console.error("--tamanhos: lista de inteiros positivos");
     Deno.exit(1);

@@ -2,10 +2,10 @@ import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
   type AtaquePreparado,
   forcaAtaqueEstimada,
+  formacaoDaCivilizacao,
   formacoesDisponiveis,
   minutosDeRetorno,
   type PedidoAtaque,
-  posicaoDaCivilizacao,
   prepararAtaque,
   type RecusaAtaque,
   requisitosAtendidos,
@@ -477,9 +477,11 @@ Deno.test("predefinição de defesa: só as tropas dela lutam e morrem; as outra
   assertEquals(tropasQueDefendem(c, d, { infantaria: 500 }).infantaria, 200);
 });
 
-Deno.test("validar predefinição: posição da civilização, papel, requisitos e tropas", () => {
+Deno.test("validar predefinição: formação da civilização, papel, posição, requisitos e tropas", () => {
   const cj = configJogo();
-  assertEquals(posicaoDaCivilizacao(cj, "roma"), { formacao: "testudo", papel: "defesa" });
+  assertEquals(formacaoDaCivilizacao(cj, "roma", "defesa"), "testudo");
+  assertEquals(formacaoDaCivilizacao(cj, "roma", "ataque"), null); // a testudo só defende
+  assertEquals(formacaoDaCivilizacao(cj, "cartago", "ataque"), "mercenarios");
   const ok = {
     nome: "Muralha",
     papel: "defesa" as const,
@@ -487,10 +489,10 @@ Deno.test("validar predefinição: posição da civilização, papel, requisitos
     formacao: "testudo",
   };
   assertEquals(validarPredefinicao(cj, "roma", 0, ok), null);
-  assert(validarPredefinicao(cj, "roma", 0, { ...ok, formacao: null })); // a primeira é da testudo
+  assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null }), null);
   assert(validarPredefinicao(cj, "roma", 0, { ...ok, tropas: { infantaria: 10, arqueiros: 40 } })); // < 60%
   assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: null }), null);
   assert(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: "emboscada" })); // só defesa
-  assert(validarPredefinicao(cj, "roma", 3, ok)); // só 3 posições
+  assert(validarPredefinicao(cj, "roma", 2, ok)); // 2 de defesa
   assert(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null, tropas: { espioes: 5 } }));
 });

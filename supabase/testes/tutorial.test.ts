@@ -113,7 +113,7 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals(
         (await acao(ana, {
           acao: "predefinicao",
-          posicao: 2,
+          posicao: 0,
           nome: "Defesa",
           papel: "defesa",
           tropas: { infantaria: 10 },
@@ -174,7 +174,7 @@ Deno.test("tutorial no servidor", async (t) => {
       await fazer({ acao: "treinar", tipo: "infantaria", n: 1 });
       await fazer({
         acao: "predefinicao",
-        posicao: 2,
+        posicao: 0,
         nome: "Defesa",
         papel: "defesa",
         tropas: { infantaria: 10 },

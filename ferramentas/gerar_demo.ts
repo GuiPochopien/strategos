@@ -22,7 +22,11 @@ const T0 = new Date(Date.UTC(2026, 11, 1, 12));
 
 let agora = new Date(T0.getTime() + 30 * H);
 const sql = await criarBancoDeTeste(2);
-const handler = criarHandler({ sql, agora: () => agora, autenticar: (t) => Promise.resolve(t) });
+const handler = criarHandler({
+  sql,
+  agora: () => agora,
+  autenticar: (t) => Promise.resolve(t),
+});
 
 async function chamar(rota: string, usuario: string, corpo?: unknown) {
   const r = await handler(
@@ -43,24 +47,40 @@ async function exigir(usuario: string, pedido: Record<string, unknown>) {
 }
 
 function salvar(nome: string, valor: unknown) {
-  Deno.writeTextFileSync(new URL(`${nome}.json`, destino), JSON.stringify(valor, null, 1) + "\n");
+  Deno.writeTextFileSync(
+    new URL(`${nome}.json`, destino),
+    JSON.stringify(valor, null, 1) + "\n",
+  );
 }
 
 try {
-  const [cfg] = await sql`insert into config_regras (versao, conteudo) values ('v0.3', ${
-    sql.json(CONFIG)
-  }) returning id`;
+  const [cfg] =
+    await sql`insert into config_regras (versao, conteudo) values ('v0.3', ${
+      sql.json(CONFIG)
+    }) returning id`;
   const [round] = await sql`
     insert into rounds (nome, config_id, inicio, fim, estado)
-    values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + 14 * 24 * H)}, 'ativo')
+    values ('Alfa 1', ${cfg.id}, ${T0}, ${new Date(
+    T0.getTime() + 14 * 24 * H,
+  )}, 'ativo')
     returning id::text`;
   await criarImperiosDeTreino(sql, round.id);
-  const [u] = await sql`insert into auth.users (email) values ('demo@teste') returning id`;
-  const [rival] = await sql`insert into auth.users (email) values ('rival@teste') returning id`;
+  const [u] =
+    await sql`insert into auth.users (email) values ('demo@teste') returning id`;
+  const [rival] =
+    await sql`insert into auth.users (email) values ('rival@teste') returning id`;
 
   salvar("round_sem_imperio", await chamar("round", u.id));
-  await chamar("entrar", u.id, { nomeExibicao: "Demo", nomeImperio: "Império do Leste", civilizacao: "cartago" });
-  await chamar("entrar", rival.id, { nomeExibicao: "Rival", nomeImperio: "Liga do Norte", civilizacao: "roma" });
+  await chamar("entrar", u.id, {
+    nomeExibicao: "Demo",
+    nomeImperio: "Império do Leste",
+    civilizacao: "cartago",
+  });
+  await chamar("entrar", rival.id, {
+    nomeExibicao: "Rival",
+    nomeImperio: "Liga do Norte",
+    civilizacao: "roma",
+  });
 
   agora = new Date(agora.getTime() + 2 * H);
   const roteiro = [
@@ -71,10 +91,10 @@ try {
     { acao: "treinar", tipo: "infantaria", n: 40 },
     { acao: "treinar", tipo: "arqueiros", n: 10 },
     { acao: "reforcar_muralha", n: 2 },
-    // predefinição de defesa (a primeira posição é a dos mercenários de Cartago): passa a defender sozinha
+    // predefinição de defesa: a primeira salva passa a defender sozinha
     {
       acao: "predefinicao",
-      posicao: 1,
+      posicao: 0,
       nome: "Escudos",
       papel: "defesa",
       tropas: { infantaria: 40, arqueiros: 10 },
@@ -89,15 +109,24 @@ try {
   await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
   // Tutorial: recebe as recompensas dos primeiros passos; os outros ficam para o app mostrar.
   // (a recompensa de um passo cumprido já vem sozinha com a ação; aqui só se recebe o que faltar)
-  for (const passo of ["construir_mina", "construir_fazenda_e_mercado", "explorar", "governar_em_lote_5"]) {
+  for (
+    const passo of [
+      "construir_mina",
+      "construir_fazenda_e_mercado",
+      "explorar",
+      "governar_em_lote_5",
+    ]
+  ) {
     const r = await chamar("acao", u.id, { acao: "tutorial", passo });
-    if (!r.ok && r.motivo !== "ja_recebido") throw new Error(`tutorial ${passo}: ${r.mensagem}`);
+    if (!r.ok && r.motivo !== "ja_recebido") {
+      throw new Error(`tutorial ${passo}: ${r.mensagem}`);
+    }
   }
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
   await exigir(u.id, {
     acao: "predefinicao",
-    posicao: 2,
+    posicao: 0,
     nome: "Cavalaria",
     papel: "ataque",
     tropas: { cavalaria: 10 },
@@ -106,7 +135,10 @@ try {
 
   // Combate (a proteção inicial já acabou): espionar e saquear um império de treino,
   // e sofrer um saque do rival, para haver relatórios de ataque e de defesa.
-  const alvos = (await chamar("alvos", u.id)).alvos as { id: string; nome: string }[];
+  const alvos = (await chamar("alvos", u.id)).alvos as {
+    id: string;
+    nome: string;
+  }[];
   const alvo = (nome: string) => alvos.find((a) => a.nome === nome)!.id;
   // A espionagem é sorteada: tenta até dar certo, para o demo mostrar um relatório.
   for (let i = 0; i < 10; i++) {
@@ -134,7 +166,8 @@ try {
   await exigir(u.id, { acao: "comprar_estratagema", n: 1 });
   // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
-  const [imperioDemo] = await sql`select id::text from imperios where jogador_id = ${u.id}`;
+  const [imperioDemo] =
+    await sql`select id::text from imperios where jogador_id = ${u.id}`;
   await exigir(rival.id, {
     acao: "atacar",
     alvo: imperioDemo.id,
@@ -147,11 +180,19 @@ try {
   // saqueia um império de treino (notícia de outros) e pede trégua.
   agora = new Date(agora.getTime() + 30 * 60_000);
   for (let i = 0; i < 10; i++) {
-    const r = await exigir(rival.id, { acao: "espionar", alvo: imperioDemo.id });
+    const r = await exigir(rival.id, {
+      acao: "espionar",
+      alvo: imperioDemo.id,
+    });
     if (!r.relatorio.sucesso) break;
   }
   agora = new Date(agora.getTime() + 50 * 60_000);
-  await exigir(rival.id, { acao: "atacar", alvo: alvo("Treino 12"), tipo: "saque", tropas: { infantaria: 25 } });
+  await exigir(rival.id, {
+    acao: "atacar",
+    alvo: alvo("Treino 12"),
+    tipo: "saque",
+    tropas: { infantaria: 25 },
+  });
   agora = new Date(agora.getTime() + 30 * 60_000);
   await exigir(rival.id, { acao: "governar", n: 30 });
   // o rival sabota o demo (até dar certo): a produção aparece cortada e a ausência avisa
@@ -164,10 +205,19 @@ try {
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
   salvar("ausencia", await chamar("ausencia", u.id));
   // de volta ao jogo: um saque a um império de treino deixa um exército em marcha para a aba Exército mostrar
-  const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<string, number>;
+  const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<
+    string,
+    number
+  >;
   const { espioes: _espioes, ...soldados } = emCasa;
   soldados.infantaria -= 10; // dez ficam em casa (a prévia do ataque do demo usa 10)
-  await exigir(u.id, { acao: "atacar", alvo: alvo("Treino 20"), tipo: "saque", tropas: soldados, formacao: null });
+  await exigir(u.id, {
+    acao: "atacar",
+    alvo: alvo("Treino 20"),
+    tipo: "saque",
+    tropas: soldados,
+    formacao: null,
+  });
   // O demo mostra o tutorial pela metade (o cartão, a prévia de receber e a de pular), mas a recompensa automática
   // já entregou os passos que o roteiro cumpriu. Só neste banco local: tira as entregas depois do 4º passo.
   await sql`alter table imperio_tutorial disable trigger imperio_tutorial_so_inclusao`;
@@ -182,7 +232,9 @@ try {
   salvar("ranking", await chamar("ranking", u.id));
   salvar("noticias", await chamar("noticias", u.id));
   const historicos: Record<string, unknown> = {};
-  for (const a of alvos) historicos[a.id] = await chamar("noticias", u.id, { imperio: a.id });
+  for (const a of alvos) {
+    historicos[a.id] = await chamar("noticias", u.id, { imperio: a.id });
+  }
   salvar("noticias_imperios", { porImperio: historicos });
 
   // Uma prévia de exemplo por ação; o app de demonstração só tem estas.
@@ -198,7 +250,13 @@ try {
     { acao: "reforcar_muralha", n: 1 },
     { acao: "exercicio", n: 1 },
     ...[5, 10, 15, 20, 25, 30, 35, 40].map((n) => ({ acao: "imposto", n })),
-    { acao: "atacar", alvo: alvo("Treino 20"), tipo: "invasao", tropas: { infantaria: 10 }, formacao: null },
+    {
+      acao: "atacar",
+      alvo: alvo("Treino 20"),
+      tipo: "invasao",
+      tropas: { infantaria: 10 },
+      formacao: null,
+    },
     { acao: "espionar", alvo: alvo("Treino 30") },
     { acao: "sabotar", alvo: alvo("Treino 30") },
     { acao: "tregua" },
@@ -213,7 +271,12 @@ try {
   salvar(
     "previas",
     {
-      previas: await Promise.all(previas.map(async (p) => ({ pedido: p, resposta: await chamar("previa", u.id, p) }))),
+      previas: await Promise.all(
+        previas.map(async (p) => ({
+          pedido: p,
+          resposta: await chamar("previa", u.id, p),
+        })),
+      ),
     },
   );
   console.log("gravado em app/assets/demo/");

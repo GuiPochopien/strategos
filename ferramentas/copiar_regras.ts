@@ -26,13 +26,17 @@ function copiar() {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
   Deno.mkdirSync(new URL("src/", destino), { recursive: true });
-  for (const f of arquivosDasRegras()) Deno.copyFileSync(new URL(f, origem), new URL(f, destino));
+  for (const f of arquivosDasRegras()) {
+    Deno.copyFileSync(new URL(f, origem), new URL(f, destino));
+  }
   Deno.writeTextFileSync(
     new URL("LEIA-ME.md", destino),
     "# Cópia gerada: não editar\n\nCópia de `pacotes/regras` para o deploy das Edge Functions. Edite em `pacotes/regras` e rode\n" +
       "`deno run --allow-read --allow-write ferramentas/copiar_regras.ts` (da raiz).\n",
   );
-  console.log(`${arquivosDasRegras().length} arquivos copiados para supabase/functions/_shared/regras/`);
+  console.log(
+    `${arquivosDasRegras().length} arquivos copiados para supabase/functions/_shared/regras/`,
+  );
 }
 
 if (import.meta.main) copiar();

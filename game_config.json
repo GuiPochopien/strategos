@@ -48,7 +48,7 @@
     "provincia_livre": { "ouro": 2, "comida": 3, "pedra": 1 }
   },
   "explorar": { "turnos": 2, "_formula": "base + a * P^b, P = maior tamanho ja alcancado", "base": 30, "a": 2, "b": 1.3, "usa_maior_tamanho": true },
-  "acoes_turnos": { "governar": 1, "construir": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1, "espionar": 1, "sabotar": 2, "atacar": 3, "enviar_recursos": 1 },
+  "acoes_turnos": { "governar": 1, "construir": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1, "espionar": 1, "sabotar": 3, "atacar": 3, "enviar_recursos": 1 },
   "acoes_em_lote": true,
   "muralha": {
     "custo_pedra_por_nivel": 50, "nivel_maximo": 20, "bonus_por_nivel": 0.02, "perde_1_nivel_a_cada_horas": 48,
@@ -105,8 +105,8 @@
     "limite_ataques_sofridos_por_dia": 3,
     "atacar_encerra_protecao_com_aviso": true,
     "_retorno": "depois do ataque, os sobreviventes voltam em marcha (não defendem nem atacam) e trazem o saque; o exército anda no passo do tipo mais lento enviado",
-    "_predefinicoes": "quantas predefinições (ataque ou defesa: tropas e formação) o jogador pode salvar; a primeira é da formação própria da civilização, se houver",
-    "predefinicoes": 3,
+    "_predefinicoes": "quantas composições próprias (tropas e formação) o jogador pode salvar para atacar e para defender; a formação da civilização vem pronta, com todas as tropas em casa, e não ocupa espaço",
+    "predefinicoes": { "ataque": 2, "defesa": 2 },
     "retorno": {
       "minutos": { "cavalaria": 10, "infantaria": 20, "lanceiros": 20, "arqueiros": 20, "cerco": 40 },
       "marcha_forcada_reducao": 0.25,
@@ -122,7 +122,7 @@
     "validade_horas": 24, "compartilhada_na_alianca": true,
     "_encerra_protecao_e_tregua": "espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra império de treino)",
     "encerra_protecao_e_tregua": true,
-    "sabotagem": { "peso_defensor": 1.5, "corte_producao": 0.20, "duracao_horas": 12 }
+    "sabotagem": { "peso_defensor": 1.5, "corte_producao": 0.15, "duracao_horas": 6 }
   },
   "tregua": { "duracao_horas": 8, "custo_ouro_base": 400, "custo_ouro_por_provincia": 12, "custo_comida_por_soldado": 1, "usos_por_dia": 1, "recarga_horas": 16, "pode_atacar_durante": false, "bloqueia_espionagem": false, "vendida_por_dinheiro": false },
   "estratagemas": {

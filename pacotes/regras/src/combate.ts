@@ -747,22 +747,19 @@ export interface Predefinicao {
 }
 
 /**
- * A posição reservada à formação própria da civilização (a primeira), se ela tiver uma: o papel segue a formação
- * (só de defesa → defesa; senão, ataque). Sem formação própria, todas as posições são livres.
+ * A formação própria da civilização, se ela tiver uma que sirva para o papel (as `so_defesa` não atacam). Ela vem
+ * pronta, com todas as tropas em casa, e não ocupa uma das posições de `combate.predefinicoes`.
  */
-export function posicaoDaCivilizacao(
-  config: Config,
-  civilizacao: string,
-): { formacao: string; papel: "ataque" | "defesa" } | null {
+export function formacaoDaCivilizacao(config: Config, civilizacao: string, papel: "ataque" | "defesa"): string | null {
   const propria = Object.entries(config.formacoes).find(([, f]) => f.civilizacao === civilizacao);
-  if (!propria) return null;
-  return { formacao: propria[0], papel: propria[1].soDefesa ? "defesa" : "ataque" };
+  if (!propria || (papel === "ataque" && propria[1].soDefesa)) return null;
+  return propria[0];
 }
 
 /**
- * Confere uma predefinição antes de salvar: posição dentro do limite do config; na posição da civilização, a formação
- * e o papel dela; tropas de soldado (não espiões) em números inteiros, ao menos uma; formação disponível para o papel
- * e com os requisitos atendidos pela composição. Não confere se o império tem as tropas agora.
+ * Confere uma predefinição antes de salvar: posição dentro do limite do config para o papel; tropas de soldado (não
+ * espiões) em números inteiros, ao menos uma; formação disponível para o papel e com os requisitos atendidos pela
+ * composição. Não confere se o império tem as tropas agora.
  */
 export function validarPredefinicao(
   config: Config,
@@ -770,13 +767,10 @@ export function validarPredefinicao(
   posicao: number,
   p: Predefinicao,
 ): string | null {
-  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= config.combate.predefinicoes) {
-    return `posição inválida: são ${config.combate.predefinicoes} predefinições`;
-  }
   if (p.papel !== "ataque" && p.papel !== "defesa") return 'papel deve ser "ataque" ou "defesa"';
-  const civ = posicaoDaCivilizacao(config, civilizacao);
-  if (civ && posicao === 0 && (p.formacao !== civ.formacao || p.papel !== civ.papel)) {
-    return `a primeira posição é da formação ${civ.formacao}`;
+  const limite = config.combate.predefinicoes[p.papel];
+  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= limite) {
+    return `posição inválida: são ${limite} de ${p.papel}`;
   }
   const soldado = new Set(tiposSoldado(config));
   let total = 0;

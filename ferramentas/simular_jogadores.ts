@@ -22,7 +22,9 @@ import { criarBancoDeTeste } from "../supabase/testes/banco.ts";
 import { criarHandler } from "../supabase/functions/_shared/http.ts";
 import { criarImperiosDeTreino } from "./criar_treino.ts";
 
-const args = parseArgs(Deno.args, { string: ["dias", "sessoes", "civs", "saida"] });
+const args = parseArgs(Deno.args, {
+  string: ["dias", "sessoes", "civs", "saida"],
+});
 const DIAS = Number(args.dias ?? 14);
 const SESSOES = (args.sessoes ?? "8,13,19,23").split(",").map(Number);
 const CIVS = (args.civs ?? "cartago,roma,egito,mongois").split(",");
@@ -43,9 +45,17 @@ type Json = any;
 
 let agora = T0;
 const sql = await criarBancoDeTeste(2);
-const handler = criarHandler({ sql, agora: () => agora, autenticar: (t) => Promise.resolve(t) });
+const handler = criarHandler({
+  sql,
+  agora: () => agora,
+  autenticar: (t) => Promise.resolve(t),
+});
 
-async function chamar(rota: string, usuario: string, corpo?: unknown): Promise<Json> {
+async function chamar(
+  rota: string,
+  usuario: string,
+  corpo?: unknown,
+): Promise<Json> {
   const r = await handler(
     new Request(`http://local/jogo/${rota}`, {
       method: "POST",
@@ -72,11 +82,16 @@ const acao = async (j: Jogador, pedido: Record<string, unknown>) => {
 };
 
 /** Tenta o lote; se for recusado (falta recurso, limite), tenta com a metade, até 1. */
-async function emLote(j: Jogador, pedido: Record<string, unknown>, n: number): Promise<number> {
+async function emLote(
+  j: Jogador,
+  pedido: Record<string, unknown>,
+  n: number,
+): Promise<number> {
   for (let k = Math.floor(n); k >= 1; k = Math.floor(k / 2)) {
     const r = await chamar("acao", j.usuario, { ...pedido, n: k });
     if (r.ok) {
-      j.contagem[String(pedido.acao)] = (j.contagem[String(pedido.acao)] ?? 0) + 1;
+      j.contagem[String(pedido.acao)] = (j.contagem[String(pedido.acao)] ?? 0) +
+        1;
       return k;
     }
     if (r.motivo === "turnos_insuficientes" && k === 1) break;
@@ -84,7 +99,12 @@ async function emLote(j: Jogador, pedido: Record<string, unknown>, n: number): P
   return 0;
 }
 
-const MIX: Record<string, number> = { infantaria: 0.4, arqueiros: 0.3, cavalaria: 0.2, lanceiros: 0.1 };
+const MIX: Record<string, number> = {
+  infantaria: 0.4,
+  arqueiros: 0.3,
+  cavalaria: 0.2,
+  lanceiros: 0.1,
+};
 const LIMIAR_ATAQUE = 1.4;
 
 async function sessao(j: Jogador, diaDoRound: number) {
@@ -112,7 +132,9 @@ async function sessao(j: Jogador, diaDoRound: number) {
       .slice(0, 3);
     for (const alvo of candidatos) {
       if (e.estado.turnos < e.derivados.combate.turnosAtaque + 2) break;
-      let defesa = alvo.espionagem?.relatorio?.forcaDefesaEstimada as number | undefined;
+      let defesa = alvo.espionagem?.relatorio?.forcaDefesaEstimada as
+        | number
+        | undefined;
       if (defesa === undefined) {
         const r = await acao(j, { acao: "espionar", alvo: alvo.id });
         if (!r.ok || !r.relatorio.sucesso) continue;
@@ -120,14 +142,26 @@ async function sessao(j: Jogador, diaDoRound: number) {
       }
       await recarregar();
       const tropas: Record<string, number> = {};
-      for (const t of Object.keys(MIX)) if ((e.estado.tropas[t] ?? 0) > 0) tropas[t] = e.estado.tropas[t];
-      const pedido = { acao: "atacar", alvo: alvo.id, tipo: "invasao", tropas, formacao: null };
+      for (const t of Object.keys(MIX)) {
+        if ((e.estado.tropas[t] ?? 0) > 0) tropas[t] = e.estado.tropas[t];
+      }
+      const pedido = {
+        acao: "atacar",
+        alvo: alvo.id,
+        tipo: "invasao",
+        tropas,
+        formacao: null,
+      };
       const previa = await chamar("previa", j.usuario, pedido);
-      if (!previa.ok || previa.forcaAtaqueEstimada / Math.max(defesa!, 1e-9) < LIMIAR_ATAQUE) continue;
+      if (
+        !previa.ok ||
+        previa.forcaAtaqueEstimada / Math.max(defesa!, 1e-9) < LIMIAR_ATAQUE
+      ) continue;
       const r = await acao(j, pedido);
       if (r.ok) {
         j.contagem[r.relatorio.atacanteVenceu ? "vitórias" : "derrotas"] =
-          (j.contagem[r.relatorio.atacanteVenceu ? "vitórias" : "derrotas"] ?? 0) + 1;
+          (j.contagem[r.relatorio.atacanteVenceu ? "vitórias" : "derrotas"] ??
+            0) + 1;
         break;
       }
     }
@@ -138,8 +172,13 @@ async function sessao(j: Jogador, diaDoRound: number) {
   // ...mas sem passar do que a renda sustenta: a manutenção nova fica em até metade da sobra de ouro
   const m = e.derivados.militar;
   const sobra = Math.max(0, e.derivados.producaoPorTurno.ouro);
-  const manutMedia = Object.entries(MIX).reduce((s, [t, f]) => s + f * CONFIG.tropas.tipos[t].manut_ouro, 0);
-  const falta = Math.floor(Math.min(m.limiteExercito * 0.7 - m.soldados, (sobra * 0.5) / manutMedia));
+  const manutMedia = Object.entries(MIX).reduce(
+    (s, [t, f]) => s + f * CONFIG.tropas.tipos[t].manut_ouro,
+    0,
+  );
+  const falta = Math.floor(
+    Math.min(m.limiteExercito * 0.7 - m.soldados, (sobra * 0.5) / manutMedia),
+  );
   if (falta > 0) {
     for (const [tipo, f] of Object.entries(MIX)) {
       const n = Math.floor(falta * f);
@@ -147,20 +186,32 @@ async function sessao(j: Jogador, diaDoRound: number) {
     }
   }
   await recarregar();
-  const faltaEspioes = Math.floor(e.estado.provincias * 0.4 - (e.estado.tropas.espioes ?? 0));
-  if (faltaEspioes >= 1) await emLote(j, { acao: "treinar", tipo: "espioes" }, faltaEspioes);
+  const faltaEspioes = Math.floor(
+    e.estado.provincias * 0.4 - (e.estado.tropas.espioes ?? 0),
+  );
+  if (faltaEspioes >= 1) {
+    await emLote(j, { acao: "treinar", tipo: "espioes" }, faltaEspioes);
+  }
   await recarregar();
   while (e.estado.muralha < 8) {
-    const r = await chamar("acao", j.usuario, { acao: "reforcar_muralha", n: 1 });
+    const r = await chamar("acao", j.usuario, {
+      acao: "reforcar_muralha",
+      n: 1,
+    });
     if (!r.ok) break;
     j.contagem.reforcar_muralha = (j.contagem.reforcar_muralha ?? 0) + 1;
     await recarregar();
   }
-  if (e.derivados.militar.exercicio.restantesHoje > 0) await acao(j, { acao: "exercicio", n: 1 });
+  if (e.derivados.militar.exercicio.restantesHoje > 0) {
+    await acao(j, { acao: "exercicio", n: 1 });
+  }
 
   // estratagemas: fortificar quando tiver um guardado
   await recarregar();
-  if ((e.estratagemas?.disponiveis ?? 0) > 0 && !e.estratagemas.ativos.fortificadoAte) {
+  if (
+    (e.estratagemas?.disponiveis ?? 0) > 0 &&
+    !e.estratagemas.ativos.fortificadoAte
+  ) {
     await acao(j, { acao: "estratagema", tipo: "fortificar" });
   }
 
@@ -179,13 +230,21 @@ async function sessao(j: Jogador, diaDoRound: number) {
     );
     if (podeConstruir >= 1) {
       let tipo = "mercado";
-      if (d.producaoPorTurno.comida < 0 || est.recursos.comida < 400) tipo = "fazenda";
-      // diferente do simulador: com pouca renda de ouro, mercado antes de tudo (senão a manutenção
+      if (d.producaoPorTurno.comida < 0 || est.recursos.comida < 400) {
+        tipo = "fazenda";
+      } // diferente do simulador: com pouca renda de ouro, mercado antes de tudo (senão a manutenção
       // das tropas do tutorial pode deixar o ouro negativo para sempre)
-      else if (d.producaoPorTurno.ouro < 10 + 0.5 * est.provincias) tipo = "mercado";
-      else if ((c.mina ?? 0) < Math.max(2, 0.12 * est.provincias)) tipo = "mina";
-      else if (est.populacao > d.capacidadePopulacao * 0.9 && (c.casa ?? 0) < 0.3 * est.provincias) tipo = "casa";
-      if (await emLote(j, { acao: "construir", tipo }, Math.min(podeConstruir, 5))) continue;
+      else if (d.producaoPorTurno.ouro < 10 + 0.5 * est.provincias) {
+        tipo = "mercado";
+      } else if ((c.mina ?? 0) < Math.max(2, 0.12 * est.provincias)) {
+        tipo = "mina";
+      } else if (
+        est.populacao > d.capacidadePopulacao * 0.9 &&
+        (c.casa ?? 0) < 0.3 * est.provincias
+      ) tipo = "casa";
+      if (
+        await emLote(j, { acao: "construir", tipo }, Math.min(podeConstruir, 5))
+      ) continue;
     }
     if (est.turnos >= 2 && est.recursos.ouro >= d.custoExplorar.ouro) {
       if (await emLote(j, { acao: "explorar" }, 1)) continue;
@@ -201,7 +260,8 @@ async function sessao(j: Jogador, diaDoRound: number) {
 async function foto(j: Jogador, dia: number, ranking: Json) {
   const e = await chamar("estado", j.usuario);
   const est = e.estado;
-  const construcoes = Object.values(est.construcoes as Record<string, number>).reduce((s, n) => s + n, 0);
+  const construcoes = Object.values(est.construcoes as Record<string, number>)
+    .reduce((s, n) => s + n, 0);
   j.dias.push({
     dia,
     provincias: est.provincias,
@@ -224,19 +284,28 @@ async function foto(j: Jogador, dia: number, ranking: Json) {
 
 try {
   const [cfg] = await sql`
-    insert into config_regras (versao, conteudo) values ('v0.3', ${sql.json(CONFIG)}) returning id`;
+    insert into config_regras (versao, conteudo) values ('v0.3', ${
+    sql.json(CONFIG)
+  }) returning id`;
   const [round] = await sql`
     insert into rounds (nome, config_id, inicio, fim, estado)
-    values ('Simulação', ${cfg.id}, ${T0}, ${new Date(T0.getTime() + (DIAS + 1) * 24 * H)}, 'ativo')
+    values ('Simulação', ${cfg.id}, ${T0}, ${new Date(
+    T0.getTime() + (DIAS + 1) * 24 * H,
+  )}, 'ativo')
     returning id::text`;
   await criarImperiosDeTreino(sql, round.id);
 
   agora = new Date(T0.getTime() + 1 * H);
   const jogadores: Jogador[] = [];
   for (const [k, civ] of CIVS.entries()) {
-    const [u] = await sql`insert into auth.users (email) values (${`bot${k}@teste`}) returning id`;
+    const [u] =
+      await sql`insert into auth.users (email) values (${`bot${k}@teste`}) returning id`;
     const nome = k === 0 ? `Você (${civ})` : `Bot ${k} (${civ})`;
-    const r = await chamar("entrar", u.id, { nomeExibicao: nome, nomeImperio: nome, civilizacao: civ });
+    const r = await chamar("entrar", u.id, {
+      nomeExibicao: nome,
+      nomeImperio: nome,
+      civilizacao: civ,
+    });
     if (!r.imperioId) throw new Error(`entrar: ${JSON.stringify(r)}`);
     jogadores.push({ usuario: u.id, nome, civ, contagem: {}, dias: [] });
   }
@@ -250,8 +319,14 @@ try {
       }
     }
     agora = new Date(T0.getTime() + (dia * 24 + 23.9) * H);
-    for (const j of jogadores) await foto(j, dia + 1, await chamar("ranking", j.usuario));
-    console.log(`dia ${dia + 1} de ${DIAS} (${((performance.now() - inicio) / 1000).toFixed(0)} s)`);
+    for (const j of jogadores) {
+      await foto(j, dia + 1, await chamar("ranking", j.usuario));
+    }
+    console.log(
+      `dia ${dia + 1} de ${DIAS} (${
+        ((performance.now() - inicio) / 1000).toFixed(0)
+      } s)`,
+    );
   }
 
   // --- relatório ---
@@ -283,7 +358,9 @@ try {
   const linhas = [
     `# Simulação: ${DIAS} dias, ${CIVS.length} jogadores automáticos`,
     "",
-    `Sessões por dia às ${SESSOES.map((h) => `${h}h`).join(", ")}. Estratégia "equilibrado" do simulador, jogando`,
+    `Sessões por dia às ${
+      SESSOES.map((h) => `${h}h`).join(", ")
+    }. Estratégia "equilibrado" do simulador, jogando`,
     "pelas rotas do servidor real (Postgres local). Alvos: os impérios de treino e os outros jogadores.",
     "",
     `## ${voce.nome}: fim de cada dia`,
@@ -311,7 +388,9 @@ try {
     "",
     ...jogadores.map((j) =>
       `- **${j.nome}**: ${
-        Object.entries(j.contagem).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")
+        Object.entries(j.contagem).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+          `${k} ${n}`
+        ).join(", ")
       }`
     ),
     "",

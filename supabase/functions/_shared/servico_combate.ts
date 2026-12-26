@@ -13,6 +13,7 @@ import {
   encerraAoEspionar,
   espionar,
   forcaAtaqueEstimada,
+  formacaoDaCivilizacao,
   iniciarTregua,
   minutosDeRetorno,
   novaSemente,
@@ -28,6 +29,7 @@ import { ErroServico, roundEncerrado, semImperio } from "./erros.ts";
 import { lerPedidoCombate, type PedidoCombate } from "./pedidos.ts";
 import {
   configPorId,
+  DEFESA_DA_CIVILIZACAO,
   gravarMarcha,
   type Imperio,
   imperioDoJogador,
@@ -490,7 +492,10 @@ async function tregua(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unkno
   return resposta;
 }
 
-/** Escolhe a predefinição de defesa em uso, ou nenhuma (todas as tropas defendem, sem formação). Não gasta turnos. */
+/**
+ * Escolhe a defesa em uso: todas as tropas sem formação (null), todas com a formação da civilização, ou uma
+ * predefinição de defesa salva. Não gasta turnos.
+ */
 async function formacaoDefesa(
   tx: Sql,
   jogadorId: string,
@@ -501,33 +506,31 @@ async function formacaoDefesa(
   confirmar: boolean,
 ) {
   const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
+  const config = await configPorId(tx, imp.configId);
   const antes = { defesaAtiva: imp.defesaAtiva };
-  if (pedido.posicao !== null && imp.predefinicoes[pedido.posicao]?.papel !== "defesa") {
-    const r = recusa("pedido_invalido", "escolha uma predefinição de defesa");
+  const invalida = pedido.posicao === "civilizacao"
+    ? (formacaoDaCivilizacao(config, imp.estado.civilizacao, "defesa")
+      ? null
+      : "sua civilização não tem formação de defesa")
+    : pedido.posicao !== null && !imp.predefinicoes.defesa?.[pedido.posicao]
+    ? "escolha uma predefinição de defesa salva"
+    : null;
+  if (invalida) {
+    const r = recusa("pedido_invalido", invalida);
     if (confirmar) await registrar(tx, imp, jogadorId, "formacao_defesa", corpo, r, 0, antes, null, agora);
     return r;
   }
-  const resposta = { ok: true as const, defesaAtiva: pedido.posicao };
+  const defesaAtiva = pedido.posicao === "civilizacao" ? DEFESA_DA_CIVILIZACAO : pedido.posicao;
+  const resposta = { ok: true as const, defesaAtiva };
   if (!confirmar) return resposta;
-  await salvarDadosCombate(tx, imp.id, { defesaAtiva: pedido.posicao });
-  await registrar(
-    tx,
-    imp,
-    jogadorId,
-    "formacao_defesa",
-    corpo,
-    resposta,
-    0,
-    antes,
-    { defesaAtiva: pedido.posicao },
-    agora,
-  );
+  await salvarDadosCombate(tx, imp.id, { defesaAtiva });
+  await registrar(tx, imp, jogadorId, "formacao_defesa", corpo, resposta, 0, antes, { defesaAtiva }, agora);
   return resposta;
 }
 
 /**
- * Salva ou apaga uma predefinição (não gasta turnos). A primeira de defesa salva passa a defender o império se
- * nenhuma estiver em uso; apagar a que está em uso, ou mudá-la para ataque, volta a defesa para todas as tropas.
+ * Salva ou apaga uma predefinição de ataque ou de defesa (não gasta turnos). Uma defesa salva passa a defender o
+ * império se nada estiver escolhido (todas as tropas); apagar a defesa em uso volta para todas as tropas.
  */
 async function predefinicao(
   tx: Sql,
@@ -542,8 +545,9 @@ async function predefinicao(
   const config = await configPorId(tx, imp.configId);
   const antes = { predefinicoes: imp.predefinicoes, defesaAtiva: imp.defesaAtiva };
   const p = pedido.predefinicao;
+  const limite = config.combate.predefinicoes[pedido.papel];
   const invalida = p === null
-    ? (pedido.posicao >= 0 && pedido.posicao < config.combate.predefinicoes ? null : "posição inválida")
+    ? (pedido.posicao >= 0 && pedido.posicao < limite ? null : "posição inválida")
     : validarPredefinicao(config, imp.estado.civilizacao, pedido.posicao, p);
   if (invalida) {
     const r = recusa("pedido_invalido", invalida);
@@ -551,10 +555,13 @@ async function predefinicao(
     return r;
   }
   const lista = listaPredefinicoes(config, imp);
-  lista[pedido.posicao] = p && { ...p, tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)) };
+  lista[pedido.papel][pedido.posicao] = p &&
+    { ...p, tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)) };
   let defesaAtiva = imp.defesaAtiva;
-  if (defesaAtiva === pedido.posicao && p?.papel !== "defesa") defesaAtiva = null;
-  if (defesaAtiva === null && p?.papel === "defesa") defesaAtiva = pedido.posicao;
+  if (pedido.papel === "defesa") {
+    if (defesaAtiva === pedido.posicao && p === null) defesaAtiva = null;
+    if (defesaAtiva === null && p !== null) defesaAtiva = pedido.posicao;
+  }
   const resposta = { ok: true as const, predefinicoes: lista, defesaAtiva };
   if (!confirmar) return resposta;
   await salvarDadosCombate(tx, imp.id, { predefinicoes: lista, defesaAtiva });

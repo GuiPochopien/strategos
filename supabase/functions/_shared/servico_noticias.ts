@@ -3,7 +3,7 @@
  *
  * Público (qualquer jogador vê): batalhas (quem atacou quem, o tipo, quem venceu e as províncias
  * tomadas numa invasão), impérios que entraram no round e tréguas iniciadas. Só do próprio império:
- * o prestígio que ele ganhou ou perdeu nas batalhas e as espionagens fracassadas contra ele.
+ * o prestígio que ele ganhou ou perdeu nas batalhas, as espionagens fracassadas contra ele e as dele que falharam.
  * Recursos saqueados, perdas e forças ficam nos relatórios de quem lutou (/relatorios).
  */
 import type { Sql } from "./deps.ts";
@@ -35,6 +35,8 @@ export type Noticia =
       prestigio: number | null;
     }
     | { tipo: "espionagem_sofrida"; espiao: Participante }
+    /** Só para quem espionou: a própria espionagem que falhou (alvo, chance e espiões perdidos). */
+    | { tipo: "espionagem_falhou"; alvo: Participante; chance: number; espioesPerdidos: number }
     /** Só para o alvo. Quem sabotou só aparece quando falhou. */
     | { tipo: "sabotagem_sofrida"; sucesso: boolean; sabotador: Participante | null }
     | { tipo: "entrada"; imperio: Participante }
@@ -103,6 +105,20 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
         em: e.criado_em.toISOString(),
         tipo: "espionagem_sofrida",
         espiao: p(e.espiao_id),
+      });
+    }
+    const falhas = await sql`
+      select id::text as id, criado_em, alvo_id::text as alvo_id, relatorio from espionagens
+      where espiao_id = ${proprio.id} and not sucesso and criado_em <= ${agora}
+      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+    for (const e of falhas) {
+      noticias.push({
+        id: `espionagem-feita-${e.id}`,
+        em: e.criado_em.toISOString(),
+        tipo: "espionagem_falhou",
+        alvo: p(e.alvo_id),
+        chance: Number(e.relatorio?.chance ?? 0),
+        espioesPerdidos: Number(e.relatorio?.espioesPerdidos ?? 0),
       });
     }
   }

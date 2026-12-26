@@ -109,28 +109,29 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals(porId[t12].noAlcance, true);
     });
 
-    await t.step("predefinições: a da civilização, ataque e defesa; só a defesa ativa defende", async () => {
+    await t.step("predefinições: ataque e defesa separados, a da civilização; só a defesa em uso defende", async () => {
       const vazio = await chamar("estado", ana);
-      assertEquals(vazio.predefinicoes, [null, null, null]);
+      assertEquals(vazio.predefinicoes, { ataque: [null, null], defesa: [null, null] });
       assertEquals([vazio.defesaAtiva, vazio.formacaoDefesa], [null, null]);
-      assertEquals(vazio.posicaoCivilizacao, { formacao: "testudo", papel: "defesa" }); // Roma
+      assertEquals(vazio.formacaoCivilizacao, { ataque: null, defesa: "testudo" }); // Roma: a testudo só defende
       assert(vazio.derivados.combate.formacoes.defesa.some((f: Json) => f.id === "testudo" && f.requisitos.infantaria));
       assertEquals(vazio.derivados.combate.turnosAtaque, CONFIG_JSON.acoes_turnos.atacar);
-      // a primeira posição é da testudo, que pede 60% de infantaria
+      // a da civilização: todas as tropas com a testudo, sem ocupar posição
+      assert((await acao(ana, { acao: "formacao_defesa", posicao: "civilizacao" })).ok);
+      let e = await chamar("estado", ana);
+      assertEquals([e.defesaAtiva, e.formacaoDefesa], [-1, "testudo"]);
+      assert((await acao(ana, { acao: "formacao_defesa", posicao: null })).ok);
+      // a testudo pede 60% de infantaria
       const testudo = { acao: "predefinicao", posicao: 0, nome: "Testudo", papel: "defesa", formacao: "testudo" };
       assertEquals(
         (await acao(ana, { ...testudo, tropas: { infantaria: 10, arqueiros: 10 } })).motivo,
         "pedido_invalido",
       );
-      assertEquals(
-        (await acao(ana, { ...testudo, formacao: null, tropas: { infantaria: 10 } })).motivo,
-        "pedido_invalido",
-      );
       assert((await acao(ana, { ...testudo, tropas: { infantaria: 30, arqueiros: 0 } })).ok);
-      let e = await chamar("estado", ana);
-      // a primeira de defesa salva passa a defender
+      e = await chamar("estado", ana);
+      // a primeira defesa salva passa a defender
       assertEquals([e.defesaAtiva, e.formacaoDefesa], [0, "testudo"]);
-      assertEquals(e.predefinicoes[0], {
+      assertEquals(e.predefinicoes.defesa[0], {
         nome: "Testudo",
         papel: "defesa",
         tropas: { infantaria: 30 },
@@ -139,18 +140,18 @@ Deno.test("combate no servidor", async (t) => {
       const ataque = { acao: "predefinicao", posicao: 1, nome: "Rápido", papel: "ataque", tropas: { infantaria: 20 } };
       assert((await acao(ana, { ...ataque, formacao: null })).ok);
       assertEquals((await acao(ana, { ...ataque, formacao: "cunha" })).motivo, "pedido_invalido"); // pede cavalaria
-      assertEquals((await acao(ana, { ...ataque, posicao: 3 })).motivo, "pedido_invalido"); // só 3 posições
+      assertEquals((await acao(ana, { ...ataque, posicao: 2 })).motivo, "pedido_invalido"); // 2 de ataque
       assertEquals((await acao(ana, { ...ataque, tropas: { espioes: 5 } })).motivo, "pedido_invalido");
       assertEquals((await acao(ana, { ...ataque, papel: "nenhum" })).motivo, "pedido_invalido");
-      // escolher a defesa: só uma de defesa; null = todas as tropas
+      // escolher a defesa: só uma de defesa salva
       assertEquals((await acao(ana, { acao: "formacao_defesa", posicao: 1 })).motivo, "pedido_invalido");
       assert((await acao(ana, { acao: "formacao_defesa", posicao: null })).ok);
       e = await chamar("estado", ana);
       assertEquals([e.defesaAtiva, e.formacaoDefesa], [null, null]);
       assert((await acao(ana, { acao: "formacao_defesa", posicao: 0 })).ok);
-      assert((await acao(ana, { acao: "predefinicao", posicao: 1, apagar: true })).ok);
+      assert((await acao(ana, { acao: "predefinicao", papel: "ataque", posicao: 1, apagar: true })).ok);
       e = await chamar("estado", ana);
-      assertEquals([e.predefinicoes[1], e.defesaAtiva], [null, 0]);
+      assertEquals([e.predefinicoes.ataque[1], e.defesaAtiva], [null, 0]);
     });
 
     await t.step("ataque com proteção: alvo protegido recusado; atacar treino não encerra a proteção", async () => {
@@ -446,6 +447,9 @@ Deno.test("combate no servidor", async (t) => {
       // a espionagem fracassada de Ana: só Bia (o alvo) fica sabendo
       assert(daBia.some((n) => n.tipo === "espionagem_sofrida" && n.espiao.id === anaId));
       assertFalse(daAna.some((n) => n.tipo === "espionagem_sofrida" && n.espiao.id === anaId));
+      // quem espionou vê a própria falha, com a chance e os espiões perdidos
+      assert(daAna.some((n) => n.tipo === "espionagem_falhou" && n.alvo.id === biaId && n.espioesPerdidos >= 0));
+      assertFalse(daBia.some((n) => n.tipo === "espionagem_falhou"));
       // trégua e entrada são públicas; impérios de treino não "entram"
       assert(daAna.some((n) => n.tipo === "tregua" && n.imperio.id === biaId));
       assert(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === biaId));

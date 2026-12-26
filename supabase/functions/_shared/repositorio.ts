@@ -7,6 +7,7 @@ import {
   type Config,
   type EstadoImperio,
   type EstratagemasAtivos,
+  formacaoDaCivilizacao,
   type Predefinicao,
   type Recursos,
   type RelogioTurnos,
@@ -30,13 +31,16 @@ export interface Imperio {
   treguaAte: Date | null;
   /** Fim da sabotagem atual ou da última (null se nunca foi sabotado). */
   sabotadaAte: Date | null;
-  /** Formação da predefinição de defesa ativa (null sem ela ou sem formação). */
+  /** Formação da defesa em uso (null sem formação). */
   formacaoDefesa: string | null;
-  /** Tropas da predefinição de defesa ativa: só elas defendem (null = todas). */
+  /** Tropas da predefinição de defesa em uso: só elas defendem (null = todas). */
   tropasDefesa: Record<string, number> | null;
-  /** Predefinições salvas pelo jogador, de ataque ou de defesa (null = posição vazia). */
-  predefinicoes: (Predefinicao | null)[];
-  /** Posição da predefinição de defesa em uso (null = todas as tropas defendem, sem formação). */
+  /** Composições salvas pelo jogador, para atacar e para defender (null = posição vazia). */
+  predefinicoes: Predefinicoes;
+  /**
+   * Defesa em uso: null = todas as tropas, sem formação; DEFESA_DA_CIVILIZACAO = todas as tropas com a formação da
+   * civilização; 0, 1… = a predefinição de defesa dessa posição.
+   */
   defesaAtiva: number | null;
   /** Estratagemas guardados (comprados ou ganhos e ainda não usados). */
   estratagemas: number;
@@ -89,15 +93,34 @@ export function aplicarMarchas(
   return { estado: { ...e, tropasFora: fora }, entregues, aCaminho };
 }
 
-/** As predefinições do império, sempre com o tamanho do config (null nas posições vazias). */
-export function listaPredefinicoes(config: Config, imp: Imperio): (Predefinicao | null)[] {
-  return Array.from({ length: config.combate.predefinicoes }, (_, i) => imp.predefinicoes[i] ?? null);
+/** As composições salvas: para atacar e para defender (null nas posições vazias). */
+export interface Predefinicoes {
+  ataque: (Predefinicao | null)[];
+  defesa: (Predefinicao | null)[];
 }
 
-/** A predefinição de defesa ativa, se for mesmo de defesa. */
-function defesaDe(predefinicoes: (Predefinicao | null)[], ativa: number | null): Predefinicao | null {
-  const p = ativa === null ? null : predefinicoes[ativa] ?? null;
-  return p?.papel === "defesa" ? p : null;
+/** Valor de `defesa_ativa` para "todas as tropas com a formação da civilização". */
+export const DEFESA_DA_CIVILIZACAO = -1;
+
+/** As predefinições do império, sempre com o tamanho do config (null nas posições vazias). */
+export function listaPredefinicoes(config: Config, imp: Imperio): Predefinicoes {
+  const lista = (papel: "ataque" | "defesa") =>
+    Array.from({ length: config.combate.predefinicoes[papel] }, (_, i) => imp.predefinicoes[papel]?.[i] ?? null);
+  return { ataque: lista("ataque"), defesa: lista("defesa") };
+}
+
+/** Formação e tropas da defesa em uso (tropas null = todas defendem). */
+function defesaEmUso(
+  config: Config,
+  civilizacao: string,
+  predefinicoes: Predefinicoes,
+  ativa: number | null,
+): { formacao: string | null; tropas: Record<string, number> | null } {
+  if (ativa === DEFESA_DA_CIVILIZACAO) {
+    return { formacao: formacaoDaCivilizacao(config, civilizacao, "defesa"), tropas: null };
+  }
+  const p = ativa === null ? null : predefinicoes.defesa?.[ativa] ?? null;
+  return { formacao: p?.formacao ?? null, tropas: p?.tropas ?? null };
 }
 
 const cacheConfig = new Map<string, Config>();
@@ -172,6 +195,8 @@ async function carregarImperio(
     saque: m.saque,
     voltaEm: m.volta_em,
   }));
+  const predefinicoes: Predefinicoes = { ataque: [], defesa: [], ...l.predefinicoes };
+  const defesa = defesaEmUso(await configPorId(sql, l.config_id), l.civilizacao, predefinicoes, l.defesa_ativa);
 
   return {
     id: l.id,
@@ -187,9 +212,9 @@ async function carregarImperio(
     protegidoAte: l.protegido_ate,
     treguaAte: l.tregua_ate,
     sabotadaAte: l.sabotada_ate,
-    formacaoDefesa: defesaDe(l.predefinicoes ?? [], l.defesa_ativa)?.formacao ?? null,
-    tropasDefesa: defesaDe(l.predefinicoes ?? [], l.defesa_ativa)?.tropas ?? null,
-    predefinicoes: l.predefinicoes ?? [],
+    formacaoDefesa: defesa.formacao,
+    tropasDefesa: defesa.tropas,
+    predefinicoes,
     defesaAtiva: l.defesa_ativa,
     estratagemas: l.estratagemas,
     ativos: {
@@ -290,7 +315,7 @@ export interface DadosCombate {
   sabotadaAte?: Date;
   marchaForcada?: boolean;
   espioesDuplos?: boolean;
-  predefinicoes?: (Predefinicao | null)[];
+  predefinicoes?: Predefinicoes;
   defesaAtiva?: number | null;
 }
 

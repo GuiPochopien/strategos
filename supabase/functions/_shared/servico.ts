@@ -25,13 +25,13 @@ import {
   type EstadoImperio,
   executarLote,
   exerciciosRestantes,
+  formacaoDaCivilizacao,
   formacoesDisponiveis,
   limiteExercito,
   manutencao,
   msAteProximoTurno,
   muralhaMaxima,
   type Pedido,
-  posicaoDaCivilizacao,
   producaoDetalhada,
   producaoTurno,
   provinciasLivres,
@@ -196,8 +196,11 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     marchas: await marchasACaminho(sql, aCaminho),
     predefinicoes: listaPredefinicoes(config, imp),
     defesaAtiva: imp.defesaAtiva,
-    // a posição reservada à formação própria da civilização (null se ela não tem)
-    posicaoCivilizacao: posicaoDaCivilizacao(config, imp.estado.civilizacao),
+    // a formação própria da civilização para cada papel (null se ela não tem ou não serve para o papel)
+    formacaoCivilizacao: {
+      ataque: formacaoDaCivilizacao(config, imp.estado.civilizacao, "ataque"),
+      defesa: formacaoDaCivilizacao(config, imp.estado.civilizacao, "defesa"),
+    },
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),
