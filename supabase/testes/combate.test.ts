@@ -434,6 +434,9 @@ Deno.test("combate no servidor", async (t) => {
     await t.step("notícias: batalhas, entradas e tréguas públicas; o resto só para o próprio império", async () => {
       const daAna = (await chamar("noticias", ana)).noticias as Json[];
       const daBia = (await chamar("noticias", bia)).noticias as Json[];
+      // nada de antes da fundação do próprio império
+      const [{ entrada }] = await sql`select entrada_em as entrada from imperios where id = ${biaId}`;
+      assert(daBia.every((n) => n.em >= (entrada as Date).toISOString()));
       for (const lista of [daAna, daBia]) {
         for (let i = 1; i < lista.length; i++) assert(lista[i - 1].em >= lista[i].em);
       }
@@ -461,13 +464,20 @@ Deno.test("combate no servidor", async (t) => {
       assert(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === biaId));
       assertFalse(daAna.some((n) => n.tipo === "entrada" && n.imperio.id === t12));
 
-      // histórico público de um império: só o que o envolve, sem as espionagens sofridas
+      // histórico de um império: só o que o envolve, mais as tentativas de quem olha contra ele (só ele vê)
       const historico = (await chamar("noticias", ana, { imperio: biaId })).noticias as Json[];
       assert(historico.length > 0);
       for (const n of historico) {
-        const ids = n.tipo === "batalha" ? [n.atacante.id, n.defensor.id] : [n.imperio?.id];
+        const ids = n.tipo === "batalha"
+          ? [n.atacante.id, n.defensor.id]
+          : n.tipo === "espionagem_falhou" || n.tipo === "sabotagem_feita"
+          ? [n.alvo.id]
+          : [n.imperio?.id];
         assert(ids.includes(biaId), JSON.stringify(n));
       }
+      assert(historico.some((n) => n.tipo === "espionagem_falhou"));
+      const vistoPorOutro = (await chamar("noticias", bia, { imperio: biaId })).noticias as Json[];
+      assertFalse(vistoPorOutro.some((n) => n.tipo === "espionagem_falhou" || n.tipo === "sabotagem_feita"));
       await assertRejects(() => chamar("noticias", ana, { imperio: "abc" }), Error, "400");
       await assertRejects(() => chamar("noticias", ana, { imperio: "999999" }), Error, "404");
     });

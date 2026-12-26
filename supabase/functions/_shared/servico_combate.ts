@@ -667,6 +667,8 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
   const minhaAlianca = siglas.get(imp.id)?.id ?? null;
   return {
     alcance: { min: Math.ceil(min), max: Math.floor(max) },
+    // espionar e sabotar também só no alcance (o app apaga os botões dos outros)
+    espionagemSoNoAlcance: config.espionagem.soNoAlcance,
     alvos: linhas.map((l) => {
       const esp = relatorios.get(l.id);
       return {

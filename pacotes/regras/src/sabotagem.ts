@@ -10,6 +10,7 @@ import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./c
 import { gastarTurnos, zeroRecursos } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import type { Sorteio } from "./sorteio.ts";
+import { foraDoAlcanceDosEspioes } from "./espionagem.ts";
 
 export interface RelatorioSabotagem {
   sucesso: boolean;
@@ -22,7 +23,7 @@ export interface RelatorioSabotagem {
   espioesPerdidos: number;
 }
 
-export type MotivoRecusaSabotagem = "sem_espioes" | "turnos_insuficientes";
+export type MotivoRecusaSabotagem = "sem_espioes" | "turnos_insuficientes" | "fora_do_alcance";
 
 export type ResultadoSabotagem =
   | { ok: true; sabotador: EstadoImperio; relatorio: RelatorioSabotagem; turnosGastos: number; producao: Recursos }
@@ -58,6 +59,8 @@ export function sabotar(
   if ((sabotador.tropas[TIPO_ESPIAO] ?? 0) < 1) {
     return { ok: false, motivo: "sem_espioes", mensagem: "treine espiões para sabotar" };
   }
+  const longe = foraDoAlcanceDosEspioes(config, sabotador, alvo);
+  if (longe) return { ok: false, motivo: "fora_do_alcance", mensagem: longe };
   const turnos = config.acoesTurnos.sabotar;
   if (sabotador.turnos < turnos) {
     return {

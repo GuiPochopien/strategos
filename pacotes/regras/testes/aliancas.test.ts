@@ -21,6 +21,7 @@ Deno.test("alianças: nome, sigla e textos nos limites do config", () => {
   assertEquals(validarSigla(c, "leg"), null);
   assert(validarSigla(c, "L"));
   assert(validarSigla(c, "LEGIO"));
+  assert(validarSigla(c, "LE")); // só 3
   assert(validarSigla(c, "LÉG"));
   assertEquals(validarTextoAlianca(c, "", true), null);
   assert(validarTextoAlianca(c, "   ", false));

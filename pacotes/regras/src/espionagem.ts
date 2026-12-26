@@ -4,7 +4,7 @@
  * penalidade de "atacar sem informação"; a falha custa uma parte dos espiões e avisa o alvo.
  */
 import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
-import { forca, tiposSoldado } from "./combate.ts";
+import { alcance, forca, tiposSoldado } from "./combate.ts";
 import { gastarTurnos, zeroRecursos } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
@@ -30,7 +30,15 @@ export interface RelatorioEspionagem {
   espioesPerdidos: number;
 }
 
-export type MotivoRecusaEspionagem = "sem_espioes" | "turnos_insuficientes";
+export type MotivoRecusaEspionagem = "sem_espioes" | "turnos_insuficientes" | "fora_do_alcance";
+
+/** Com `espionagem.so_no_alcance`, espionar e sabotar só alvos no alcance do ataque; a mensagem da recusa ou null. */
+export function foraDoAlcanceDosEspioes(config: Config, espiao: EstadoImperio, alvo: EstadoImperio): string | null {
+  if (!config.espionagem.soNoAlcance) return null;
+  const { min, max } = alcance(config, espiao.provincias);
+  if (alvo.provincias >= min && alvo.provincias <= max) return null;
+  return `os espiões só alcançam impérios com ${Math.ceil(min)} a ${Math.floor(max)} províncias`;
+}
 
 export type ResultadoEspionagem =
   | {
@@ -84,6 +92,8 @@ export function espionar(
   if ((espiao.tropas[TIPO_ESPIAO] ?? 0) < 1) {
     return { ok: false, motivo: "sem_espioes", mensagem: "treine espiões para espionar" };
   }
+  const longe = foraDoAlcanceDosEspioes(config, espiao, alvo);
+  if (longe) return { ok: false, motivo: "fora_do_alcance", mensagem: longe };
   const turnos = config.acoesTurnos.espionar;
   if (espiao.turnos < turnos) {
     return {

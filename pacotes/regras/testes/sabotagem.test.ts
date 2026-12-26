@@ -1,7 +1,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { TIPO_ESPIAO } from "../src/config.ts";
 import { producaoTurno } from "../src/economia.ts";
-import { chanceEspionagem } from "../src/espionagem.ts";
+import { chanceEspionagem, espionar } from "../src/espionagem.ts";
 import type { Contexto } from "../src/estado.ts";
 import { criarImperio } from "../src/inicio.ts";
 import { chanceSabotagem, duracaoSabotagem, sabotar } from "../src/sabotagem.ts";
@@ -61,4 +61,14 @@ Deno.test("sabotagem: a falha perde espiões; sem espiões ou turnos é recusada
   cansado.turnos = c.acoesTurnos.sabotar - 1;
   const t = sabotar(c, cansado, ctx, novo("egito", 1), fixo(0));
   assertEquals(t.ok ? null : t.motivo, "turnos_insuficientes");
+});
+
+Deno.test("espionar e sabotar só no alcance do ataque", () => {
+  const eu = novo("roma", 50);
+  const longe = novo("egito", 1);
+  longe.provincias = eu.provincias * 10;
+  const e = espionar(c, eu, ctx, longe, null, fixo(0));
+  const s = sabotar(c, eu, ctx, longe, fixo(0));
+  assertEquals([e.ok ? "" : e.motivo, s.ok ? "" : s.motivo], ["fora_do_alcance", "fora_do_alcance"]);
+  assert(sabotar(c, eu, ctx, novo("egito", 1), fixo(0)).ok);
 });

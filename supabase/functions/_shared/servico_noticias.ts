@@ -4,7 +4,8 @@
  * Público (qualquer jogador vê): batalhas (quem atacou quem, o tipo, quem venceu e as províncias
  * tomadas numa invasão), impérios que entraram no round e tréguas iniciadas. Só do próprio império:
  * o prestígio que ele ganhou ou perdeu nas batalhas, as espionagens fracassadas contra ele, as dele que falharam e
- * as sabotagens que ele fez.
+ * as sabotagens que ele fez (estas duas também na página do alvo, só para quem tentou).
+ * As notícias começam na fundação do próprio império; o histórico de um alvo vem inteiro.
  * Recursos saqueados, perdas e forças ficam nos relatórios de quem lutou (/relatorios).
  * Alianças (decisão 35, públicas): fundação, entrada de um império e inimigas declaradas; cada participante traz a
  * sigla da aliança atual e a batalha diz se foi entre inimigas.
@@ -137,40 +138,44 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
         espiao: p(e.espiao_id),
       });
     }
-    const falhas = await sql`
-      select id::text as id, criado_em, alvo_id::text as alvo_id, relatorio from espionagens
-      where espiao_id = ${proprio.id} and not sucesso and criado_em <= ${agora}
-      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
-    for (const e of falhas) {
-      noticias.push({
-        id: `espionagem-feita-${e.id}`,
-        em: e.criado_em.toISOString(),
-        tipo: "espionagem_falhou",
-        alvo: p(e.alvo_id),
-        chance: Number(e.relatorio?.chance ?? 0),
-        espioesPerdidos: Number(e.relatorio?.espioesPerdidos ?? 0),
-      });
-    }
+  }
+
+  // o que o próprio império tentou (espionagens que falharam e sabotagens): só ele vê, também na página do alvo
+  const falhas = await sql`
+    select id::text as id, criado_em, alvo_id::text as alvo_id, relatorio from espionagens
+    where espiao_id = ${proprio.id} and not sucesso and criado_em <= ${agora}
+      and (${filtro}::bigint is null or alvo_id = ${filtro}::bigint)
+    order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+  for (const e of falhas) {
+    noticias.push({
+      id: `espionagem-feita-${e.id}`,
+      em: e.criado_em.toISOString(),
+      tipo: "espionagem_falhou",
+      alvo: p(e.alvo_id),
+      chance: Number(e.relatorio?.chance ?? 0),
+      espioesPerdidos: Number(e.relatorio?.espioesPerdidos ?? 0),
+    });
+  }
+  const feitas = await sql`
+    select id::text as id, criado_em, alvo_id::text as alvo_id, sucesso, relatorio from sabotagens
+    where sabotador_id = ${proprio.id} and criado_em <= ${agora}
+      and (${filtro}::bigint is null or alvo_id = ${filtro}::bigint)
+    order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+  for (const s of feitas) {
+    noticias.push({
+      id: `sabotagem-feita-${s.id}`,
+      em: s.criado_em.toISOString(),
+      tipo: "sabotagem_feita",
+      alvo: p(s.alvo_id),
+      sucesso: s.sucesso,
+      chance: Number(s.relatorio?.chance ?? 0),
+      corteProducao: s.relatorio?.corteProducao ?? null,
+      sabotadaAte: s.relatorio?.sabotadaAte ?? null,
+      espioesPerdidos: Number(s.relatorio?.espioesPerdidos ?? 0),
+    });
   }
 
   if (filtro === null) {
-    const feitas = await sql`
-      select id::text as id, criado_em, alvo_id::text as alvo_id, sucesso, relatorio from sabotagens
-      where sabotador_id = ${proprio.id} and criado_em <= ${agora}
-      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
-    for (const s of feitas) {
-      noticias.push({
-        id: `sabotagem-feita-${s.id}`,
-        em: s.criado_em.toISOString(),
-        tipo: "sabotagem_feita",
-        alvo: p(s.alvo_id),
-        sucesso: s.sucesso,
-        chance: Number(s.relatorio?.chance ?? 0),
-        corteProducao: s.relatorio?.corteProducao ?? null,
-        sabotadaAte: s.relatorio?.sabotadaAte ?? null,
-        espioesPerdidos: Number(s.relatorio?.espioesPerdidos ?? 0),
-      });
-    }
     const sabotagens = await sql`
       select id::text as id, criado_em, sucesso, sabotador_id::text as sabotador_id from sabotagens
       where alvo_id = ${proprio.id} and criado_em <= ${agora}
@@ -231,7 +236,10 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
   }
 
   noticias.sort((a, b) => b.em.localeCompare(a.em) || b.id.localeCompare(a.id));
-  return { imperio: filtro, noticias: noticias.slice(0, TAMANHO_LISTA) };
+  // as notícias do jogo começam quando o próprio império foi fundado (o histórico de um alvo fica inteiro)
+  const fundado = imperios.find((i) => i.id === proprio.id)!.entrada_em.toISOString();
+  const lista = filtro === null ? noticias.filter((n) => n.em >= fundado) : noticias;
+  return { imperio: filtro, noticias: lista.slice(0, TAMANHO_LISTA) };
 }
 
 // deno-lint-ignore no-explicit-any

@@ -124,6 +124,8 @@
     "validade_horas": 24, "compartilhada_na_alianca": true,
     "_encerra_protecao_e_tregua": "espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra império de treino)",
     "encerra_protecao_e_tregua": true,
+    "_so_no_alcance": "espionar e sabotar só alvos no alcance do ataque (decisão do dono)",
+    "so_no_alcance": true,
     "sabotagem": { "peso_defensor": 1.5, "corte_producao": 0.15, "duracao_horas": 6 }
   },
   "tregua": { "duracao_horas": 8, "custo_ouro_base": 400, "custo_ouro_por_provincia": 12, "custo_comida_por_soldado": 1, "usos_por_dia": 1, "recarga_horas": 16, "pode_atacar_durante": false, "bloqueia_espionagem": false, "vendida_por_dinheiro": false },
@@ -138,7 +140,7 @@
     "espera_apos_sair_horas": 24,
     "convite_validade_horas": 72,
     "nome_letras": { "min": 3, "max": 24 },
-    "sigla_letras": { "min": 2, "max": 4 },
+    "sigla_letras": { "min": 3, "max": 3 },
     "texto_max": 280,
     "mural_mostradas": 50,
     "_envio": "envio de recursos entre aliados: fica para depois (facilita trapaça com contas falsas)",

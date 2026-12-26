@@ -64,6 +64,8 @@ export function configSimulador(): Config {
   const ganhos = (json.combate as Record<string, Record<string, Record<string, unknown>>>).ganhos;
   ganhos.saque.recursos = ["ouro", "comida"];
   json.terreno_proprio = true;
+  // o simulador espiona qualquer um (o alcance dos espiões é decisão do dono)
+  (json.espionagem as Record<string, unknown>).so_no_alcance = false;
   return carregarConfig(json);
 }
 

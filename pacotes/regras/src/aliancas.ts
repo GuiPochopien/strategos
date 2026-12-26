@@ -22,7 +22,8 @@ export function validarSigla(config: Config, sigla: string): string | null {
   const s = normalizarSigla(sigla);
   const { min, max } = config.aliancas.siglaLetras;
   if (!/^[A-Z0-9]+$/.test(s) || s.length < min || s.length > max) {
-    return `a sigla deve ter de ${min} a ${max} letras (A a Z) ou algarismos`;
+    const tamanho = min === max ? `${min}` : `de ${min} a ${max}`;
+    return `a sigla deve ter ${tamanho} letras (A a Z) ou algarismos`;
   }
   return null;
 }

@@ -70,8 +70,8 @@ Deno.test("round com config antigo continua jogável", async () => {
     await chamar("entrar", u.id, { nomeExibicao: "Ana", nomeImperio: "Reino Ana", civilizacao: "roma" });
     const e = await chamar("estado", u.id);
     assert(e.estado.turnos > 0);
-    await chamar("acao", u.id, { acao: "alianca", op: "criar", nome: "Velha Guarda", sigla: "VG" });
-    assertEquals((await chamar("alianca", u.id)).alianca.sigla, "VG");
+    await chamar("acao", u.id, { acao: "alianca", op: "criar", nome: "Velha Guarda", sigla: "VGD" });
+    assertEquals((await chamar("alianca", u.id)).alianca.sigla, "VGD");
     assert(Array.isArray((await chamar("ranking", u.id)).arrasados.lista));
     assertEquals((await chamar("encerramento", u.id)).encerrado, null);
     // o número gravado do round continua valendo: 2 h com 7 turnos por hora

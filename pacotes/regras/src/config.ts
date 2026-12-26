@@ -259,6 +259,8 @@ export interface Config {
     sabotagem: { pesoDefensor: number; corteProducao: number; duracaoHoras: number };
     /** Espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra treino). */
     encerraProtecaoETregua: boolean;
+    /** Espionar e sabotar só alvos no alcance do ataque. */
+    soNoAlcance: boolean;
   };
   /** Alianças (decisão 35): limites, prestígio extra contra inimigos e o que cada cargo pode fazer. */
   aliancas: ConfigAliancas;
@@ -755,6 +757,7 @@ export function carregarConfig(json: unknown): Config {
         duracaoHoras: num(json, "espionagem.sabotagem.duracao_horas"),
       },
       encerraProtecaoETregua: bool(json, "espionagem.encerra_protecao_e_tregua"),
+      soNoAlcance: bool(json, "espionagem.so_no_alcance"),
     },
     aliancas: lerAliancas(json),
     estratagemas: {
