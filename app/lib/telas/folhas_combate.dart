@@ -154,7 +154,7 @@ String? avisoEncerra(CombateAceito r) => switch ((r.encerraProtecao, r.encerraTr
 
 /// Linhas da prévia de uma ação de combate (só o que o servidor mandou).
 List<(String, String)> linhasPrevia(CombateAceito r) => [
-  if (r.custo.values.any((v) => v > 0)) ('Custo', listaRecursos(r.custo, (v) => inteiro(v.ceil()))),
+  if (r.custo.values.any((v) => v > 0)) ('Custo', listaRecursos(r.custo, (v) => inteiro(v.floor()))),
   if (r.turnosGastos > 0) ...[
     ('Turnos', '${r.turnosGastos}'),
     ('Produção nesses turnos', listaRecursos(r.producao, variacao)),

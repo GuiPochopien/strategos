@@ -11,6 +11,11 @@ class ErroJogo implements Exception {
   String toString() => mensagem;
 }
 
+/// Texto para um pedido que o servidor não entendeu (app e servidor em versões diferentes).
+const mensagemPedidoInvalido =
+    'Atenção: o servidor não entendeu o pedido. O app e o servidor podem estar em versões diferentes: '
+    'atualize os dois e tente de novo.';
+
 /// Pedidos ao servidor do jogo. As telas só conhecem esta interface.
 abstract interface class JogoApi {
   /// Round ativo, civilizações e se o jogador pode entrar.

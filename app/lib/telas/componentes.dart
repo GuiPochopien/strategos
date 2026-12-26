@@ -147,18 +147,21 @@ class BotaoAcao extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
               padding: const .symmetric(horizontal: 12, vertical: 10),
+              // centralizado, como os botões do protótipo (pedido do dono)
               child: Column(
-                crossAxisAlignment: .start,
+                crossAxisAlignment: .center,
                 mainAxisAlignment: .center,
                 children: [
                   Text(
                     titulo,
+                    textAlign: .center,
                     style: TextStyle(fontWeight: .w600, color: corTexto),
                   ),
-                  if (detalhe case final d?) Text(d, style: _estiloDetalhe),
+                  if (detalhe case final d?) Text(d, textAlign: .center, style: _estiloDetalhe),
                   if (itens.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Wrap(
+                      alignment: .center,
                       spacing: 10,
                       runSpacing: 2,
                       children: [
@@ -184,12 +187,13 @@ class BotaoAcao extends StatelessWidget {
   }
 }
 
-/// Caixa de alerta com borda dourada (o "Desgaste" do protótipo).
+/// Caixa de alerta com borda dourada (o "Desgaste" do protótipo). [linhas] aparecem uma embaixo da outra.
 class Aviso extends StatelessWidget {
-  const Aviso({super.key, required this.titulo, required this.texto});
+  const Aviso({super.key, required this.titulo, this.texto = '', this.linhas = const []});
 
   final String titulo;
   final String texto;
+  final List<String> linhas;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +208,12 @@ class Aviso extends StatelessWidget {
         crossAxisAlignment: .start,
         children: [
           Text(titulo, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
-          Text(texto, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+          if (texto.isNotEmpty) Text(texto, style: const TextStyle(fontSize: 13, color: Cores.textoMedio)),
+          for (final l in linhas)
+            Text(
+              l,
+              style: const TextStyle(fontSize: 14, color: Cores.texto, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
         ],
       ),
     );

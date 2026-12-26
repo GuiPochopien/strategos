@@ -95,11 +95,36 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const _TituloGrade(titulo: 'Situação', ajuda: 'O terreno de hoje, sua fama e o tamanho da economia.'),
-          if (e.clima case final clima?) ...[
-            CartaoTerrenoDoDia(clima: clima, inicioRound: e.roundInicio),
-            const SizedBox(height: 8),
-          ],
+          const _TituloGrade(
+            titulo: 'Situação',
+            ajuda: 'O terreno de hoje, o imposto, sua fama e o tamanho da economia.',
+          ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: .stretch,
+              children: [
+                if (e.clima case final clima?) ...[
+                  Expanded(
+                    child: CartaoTerreno(clima: clima, inicioRound: e.roundInicio),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (e.imposto case final imposto?)
+                  Expanded(
+                    child: CartaoImposto(
+                      imposto: imposto,
+                      ajustar: imposto.ajustavel
+                          ? () async {
+                              if (!GuiaControlador.permite(context, 'imposto')) return;
+                              if (await mostrarImposto(context, api: api, imposto: imposto)) recarregar();
+                            }
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           Grade(
             colunas: 2,
             filhos: [
@@ -122,7 +147,7 @@ class ImperioPainel extends StatelessWidget {
             Aviso(
               titulo: 'Fome à vista',
               texto:
-                  'A comida cai ${decimal(-comidaPorTurno)} por turno. Sem comida, a população '
+                  'A comida cai ${inteiro(-comidaPorTurno.floor())} por turno. Sem comida, a população '
                   'encolhe e a moral cai. Construa fazendas.',
             ),
           ],
@@ -131,14 +156,14 @@ class ImperioPainel extends StatelessWidget {
             Aviso(
               titulo: 'Ouro em queda',
               texto:
-                  'O exército custa ${decimal(-(e.producaoPorTurno['ouro'] ?? 0))} de ouro a mais do que você rende '
+                  'O exército custa ${inteiro(-(e.producaoPorTurno['ouro'] ?? 0).floor())} de ouro a mais do que você rende '
                   'por turno. Quando o ouro acabar, ${percentual(e.militar.desercaoPorTurno)} de cada tropa deserta a '
                   'cada turno. Construa mercados ou suba o imposto.',
             ),
           ],
           if (e.desgaste.algumEfeito) ...[
             const SizedBox(height: 16),
-            Aviso(titulo: 'Desgaste', texto: _textoDesgaste(e)),
+            Aviso(titulo: 'Desgaste', linhas: _linhasDesgaste(e)),
           ],
           if (e.sabotadaAte case final ate?) ...[
             const SizedBox(height: 16),
@@ -162,51 +187,23 @@ class ImperioPainel extends StatelessWidget {
               AlvoGuia(
                 ativo: guiaAcao(.governar),
                 texto: 'Toque em Governar: cada turno gasto recolhe a produção do império.',
-                child: BotaoAcao(
-                  titulo: 'Governar',
-                  detalhe: 'Por turno',
-                  itens: _itensGovernar(e),
-                  destaque: true,
-                  aoTocar: () => abrirAcao(.governar),
-                ),
+                child: BotaoAcao(titulo: 'Governar', destaque: true, aoTocar: () => abrirAcao(.governar)),
               ),
               AlvoGuia(
                 ativo: guiaAcao(.explorar),
                 texto: 'Toque em Explorar para ganhar uma província nova.',
-                child: BotaoAcao(
-                  titulo: 'Explorar',
-                  detalhe: '+1 província',
-                  itens: [
-                    '${inteiro((e.custoExplorar['ouro'] ?? 0).ceil())} ouro',
-                    '${inteiro(e.custoExplorar['turnos'] ?? 0)} turnos',
-                  ],
-                  aoTocar: () => abrirAcao(.explorar),
-                ),
+                child: BotaoAcao(titulo: 'Explorar', aoTocar: () => abrirAcao(.explorar)),
               ),
               AlvoGuia(
                 ativo: guiaAcao(.construir),
                 texto: 'Toque em Construir.',
-                child: BotaoAcao(
-                  titulo: 'Construir',
-                  detalhe: 'Províncias livres',
-                  itens: [inteiro(e.provinciasLivres)],
-                  aoTocar: () => abrirAcao(.construir),
-                ),
+                child: BotaoAcao(titulo: 'Construir', aoTocar: () => abrirAcao(.construir)),
               ),
-              BotaoAcao(
-                titulo: 'Exército',
-                detalhe: 'Soldados',
-                itens: ['${inteiro(e.soldados)} / ${inteiro(e.militar.limiteExercito)}'],
-                aoTocar: () => abrirAba(.exercito),
-              ),
-              BotaoAcao(titulo: 'Atacar', detalhe: 'Alvos e relatórios', aoTocar: () => abrirAba(.atacar)),
+              BotaoAcao(titulo: 'Exército', aoTocar: () => abrirAba(.exercito)),
+              BotaoAcao(titulo: 'Atacar', aoTocar: () => abrirAba(.atacar)),
               BotaoAcao(
                 titulo: 'Reforçar muralha',
-                detalhe: e.muralha >= e.militar.muralhaMaximo ? 'Nível ${e.muralha} (máximo)' : 'Nível ${e.muralha}',
-                itens: [
-                  if (e.muralha < e.militar.muralhaMaximo)
-                    '${inteiro((e.militar.custoMuralha['pedra'] ?? 0).ceil())} pedra',
-                ],
+                detalhe: e.muralha >= e.militar.muralhaMaximo ? 'Nível máximo' : null,
                 aoTocar: e.muralha >= e.militar.muralhaMaximo ? null : () => abrirAcao(.reforcarMuralha),
               ),
             ],
@@ -225,8 +222,8 @@ class ImperioPainel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Próxima construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).ceil())} ouro, '
-            '${inteiro((e.custoConstruir['pedra'] ?? 0).ceil())} pedra, '
+            'Próxima construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).floor())} ouro, '
+            '${inteiro((e.custoConstruir['pedra'] ?? 0).floor())} pedra, '
             '${inteiro(e.custoConstruir['turnos'] ?? 0)} ${(e.custoConstruir['turnos'] ?? 0) == 1 ? 'turno' : 'turnos'}.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
@@ -240,22 +237,21 @@ class ImperioPainel extends StatelessWidget {
   void _explicar(BuildContext context, Quadro q) =>
       mostrarExplicacao(context, q, estado, api: api, aoMudarImposto: recarregar);
 
-  /// "+42 ouro", "+30 comida", … (produção líquida de um turno gasto).
-  static List<String> _itensGovernar(EstadoImperio e) => [
-    for (final r in recursos)
-      if ((e.producaoPorTurno[r] ?? 0).truncate() != 0)
-        '${variacao(e.producaoPorTurno[r]!, casas: 0)} ${rotuloRecurso(r).toLowerCase()}',
-  ];
-
-  /// "Na virada do dia, em 6h12: prestígio 412 → 399; muralha 9 → 8; moral −1 (sem ação militar)."
-  static String _textoDesgaste(EstadoImperio e) {
+  /// "Em 6 horas", "Prestígio −13", "Muralha −1", "Moral −1" (pedido do dono: direto, sem os minutos).
+  static List<String> _linhasDesgaste(EstadoImperio e) {
     final d = e.desgaste;
-    final partes = [
-      if (d.prestigio != 0) 'prestígio ${inteiro(e.prestigio)} → ${inteiro(e.prestigio + d.prestigio)}',
-      if (d.muralha != 0) 'muralha ${e.muralha} → ${e.muralha + d.muralha}',
-      if (d.moral != 0) 'moral ${variacao(d.moral, casas: 0)} (sem ação militar: faça um exercício)',
+    final horas = Duration(milliseconds: d.msAteVirada).inHours;
+    return [
+      switch (horas) {
+        0 => 'Em menos de 1 hora',
+        1 => 'Em 1 hora',
+        _ => 'Em $horas horas',
+      },
+      // arredondado para baixo, como todo número do jogo (−0,6 de prestígio aparece como −1)
+      if (d.prestigio != 0) 'Prestígio ${variacao(d.prestigio)}',
+      if (d.muralha != 0) 'Muralha ${variacao(d.muralha)}',
+      if (d.moral != 0) 'Moral ${variacao(d.moral)}',
     ];
-    return 'Na virada do dia, em ${duracao(Duration(milliseconds: d.msAteVirada))}: ${partes.join('; ')}.';
   }
 }
 

@@ -252,7 +252,7 @@ class _TabelaForcas extends StatelessWidget {
     final enviados = _soma(r.enviadas);
     final perdasAtk = _soma(r.perdasAtacante);
     final perdasDef = _soma(r.perdasDefensor);
-    String pct(int perdas, int total) => total == 0 ? '' : ' (${decimal(perdas / total * 100)}%)';
+    String pct(int perdas, int total) => total == 0 ? '' : ' (${inteiro((perdas / total * 100).floor())}%)';
     String porTipo(Map<String, int> m) => [
       for (final t in ordemTropas)
         if ((m[t] ?? 0) > 0) '${inteiro(m[t]!)} ${rotulo(t)}',

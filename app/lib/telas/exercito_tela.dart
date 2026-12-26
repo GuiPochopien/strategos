@@ -96,7 +96,7 @@ class ExercitoPainel extends StatelessWidget {
           itens: [
             if (restantes > 0) ...[
               '${variacao(m.moralExercicio, casas: 0)} moral',
-              '${inteiro((m.custoExercicio['ouro'] ?? 0).ceil())} ouro',
+              '${inteiro((m.custoExercicio['ouro'] ?? 0).floor())} ouro',
               '${inteiro(m.custoExercicio['turnos'] ?? 0)} turno',
             ],
           ],

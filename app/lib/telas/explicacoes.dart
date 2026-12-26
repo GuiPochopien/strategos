@@ -6,7 +6,6 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
-import 'guia.dart';
 
 /// Quadros da aba Império que abrem uma explicação ao toque.
 enum Quadro { ouro, comida, pedra, ferro, populacao, moral, prestigio, riqueza, turnos }
@@ -94,7 +93,7 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   ),
 };
 
-/// Abre a folha do quadro. No ouro, [api] e [aoMudarImposto] dão acesso ao imposto.
+/// Abre a folha do quadro (o imposto tem quadro próprio, ao lado do terreno).
 Future<void> mostrarExplicacao(
   BuildContext context,
   Quadro q,
@@ -108,7 +107,6 @@ Future<void> mostrarExplicacao(
   shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
   builder: (contexto) {
     final x = explicacao(q, e);
-    final imposto = e.imposto;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const .fromLTRB(20, 16, 20, 20),
@@ -128,18 +126,6 @@ Future<void> mostrarExplicacao(
             _Lista(titulo: 'Ganha com', itens: x.ganha, bonus: true),
             const SizedBox(height: 8),
             _Lista(titulo: 'Perde com', itens: x.perde, bonus: false),
-            if (q == Quadro.ouro && api != null && imposto != null && imposto.ajustavel) ...[
-              const SizedBox(height: 8),
-              _LinhaImposto(
-                imposto: imposto,
-                ajustar: () async {
-                  Navigator.of(contexto).pop();
-                  if (!GuiaControlador.permite(context, 'imposto')) return;
-                  final mudou = await mostrarImposto(context, api: api, imposto: imposto);
-                  if (mudou) aoMudarImposto?.call();
-                },
-              ),
-            ],
           ],
         ),
       ),
@@ -185,45 +171,6 @@ class _Lista extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LinhaImposto extends StatelessWidget {
-  const _LinhaImposto({required this.imposto, required this.ajustar});
-
-  final Imposto imposto;
-  final VoidCallback ajustar;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const .fromLTRB(14, 6, 8, 6),
-    decoration: BoxDecoration(
-      color: Cores.cartao,
-      border: Border.all(color: Cores.borda),
-      borderRadius: .circular(10),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(text: 'Imposto '),
-                TextSpan(
-                  text: percentual(imposto.taxa),
-                  style: const TextStyle(fontWeight: .w700),
-                ),
-              ],
-            ),
-          ),
-        ),
-        OutlinedButton(
-          onPressed: ajustar,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-          child: const Text('Ajustar'),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Folha do imposto: escolhe a taxa, vê o efeito (o ouro por turno vem da prévia do servidor) e confirma.
@@ -303,10 +250,12 @@ class _FolhaImpostoState extends State<FolhaImposto> {
   Widget build(BuildContext context) {
     final i = widget.imposto;
     final taxa = _pontos / 100;
-    final moral = i.moralPorTurno(taxa);
+    // moral por turno é fração (−0,4): em 10 turnos fica inteira e mais fácil de ler
+    final moral10 = (i.moralPorTurno(taxa) * 10).truncate();
     final crescimento = i.fatorCrescimento(taxa) - 1;
+    final fuga = i.fugaPorTurno(taxa);
     final ouro = switch (_previa) {
-      AcaoAceita(:final ouroPorTurnoDepois?) => ouroPorTurnoDepois,
+      AcaoAceita(:final ouroPorTurnoDepois?) => ouroPorTurnoDepois.floor(),
       _ => null,
     };
     return SafeArea(
@@ -316,11 +265,12 @@ class _FolhaImpostoState extends State<FolhaImposto> {
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            const Text('IMPOSTO', style: estiloTituloTela),
+            const Text('IMPOSTOS', style: estiloTituloTela),
             const SizedBox(height: 4),
-            const Text(
-              'Imposto alto rende mais ouro, mas tira moral e freia a população. Imposto baixo faz o contrário.',
-              style: TextStyle(fontSize: 13, color: Cores.textoSuave),
+            Text(
+              'Mais imposto, mais ouro. Acima de ${percentual(i.padrao)}, a moral cai e o povo foge. '
+              'Abaixo, a moral sobe e a população cresce mais.',
+              style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -346,13 +296,15 @@ class _FolhaImpostoState extends State<FolhaImposto> {
             const SizedBox(height: 12),
             CaixaLinhas(
               linhas: [
-                ('Ouro por turno', ouro == null ? '…' : variacao(ouro)),
-                ('Moral por turno', moral == 0 ? 'sem mudança' : variacao(moral, casas: 2)),
+                ('Ouro por turno', ouro == null ? '…' : variacao(ouro.toDouble(), casas: 0)),
+                ('Moral a cada 10 turnos', moral10 == 0 ? 'sem mudança' : variacao(moral10.toDouble(), casas: 0)),
                 (
-                  'Crescimento da população',
-                  crescimento.abs() < 1e-9
+                  'População',
+                  fuga > 0
+                      ? 'foge ${percentual(fuga)} por turno'
+                      : crescimento.abs() < 1e-9
                       ? 'normal'
-                      : '${percentual(crescimento.abs())} ${crescimento > 0 ? 'mais rápido' : 'mais devagar'}',
+                      : 'cresce ${percentual(crescimento.abs())} ${crescimento > 0 ? 'mais' : 'menos'}',
                 ),
               ],
             ),

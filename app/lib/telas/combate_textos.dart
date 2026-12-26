@@ -17,13 +17,14 @@ String nomeFormacao(String? id) => id == null ? 'Nenhuma' : rotuloRecurso(id);
 
 String percentual(double fracao) => '${inteiro((fracao * 100).round())}%';
 
-/// Efeitos de uma formação como estão no config: "defesa ×1,20 · ataque ×0,85".
+/// Efeitos de uma formação, com os números do config: "defesa +20% · ataque −15%".
 String descreverEfeitos(Map<String, double> efeitos) => [
   for (final MapEntry(key: chave, value: v) in efeitos.entries)
     switch (chave) {
       'revelada_se_chance_espionagem_acima' => 'espiões a veem com chance acima de ${percentual(v)}',
       'destroi_cerco_inimigo' => 'destrói ${percentual(v)} do cerco inimigo',
-      _ => '${rotulo(chave)} ×${decimal(v, casas: 2)}',
+      // multiplicador como porcentagem: 1,2 → "defesa +20%", 0,85 → "ataque −15%"
+      _ => '${rotulo(chave)} ${v >= 1 ? '+' : '−'}${inteiro(((v - 1).abs() * 100).round())}%',
     },
 ].join(' · ');
 
@@ -31,7 +32,7 @@ String descreverEfeitos(Map<String, double> efeitos) => [
 String detalheFormacao(Formacao f) => [
   descreverEfeitos(f.efeitos),
   if (textoRequisitos(f) case final r when r.isNotEmpty) r,
-  if (f.custoOuroPorSoldado > 0) '${numeroCurto(f.custoOuroPorSoldado)} ouro por soldado',
+  if (f.custoOuroPorSoldado > 0) '${inteiro(f.custoOuroPorSoldado.floor())} ouro por soldado',
   if (f.civilizacao != null) 'exclusiva',
 ].join(' · ');
 

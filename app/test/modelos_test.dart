@@ -300,8 +300,10 @@ void main() {
     expect(decimal(24.4079), '24,4');
     expect(decimal(1234.5, casas: 2), '1.234,50');
     expect(decimal(12.6, casas: 0), '13');
-    expect(variacao(-3), '-3,0');
-    expect(variacao(24.44), '+24,4');
+    expect(variacao(-3), '-3');
+    expect(variacao(40.23), '+40'); // inteiros, arredondados para baixo
+    expect(variacao(-0.4), '-1');
+    expect(variacao(24.44, casas: 1), '+24,4');
     expect(duracao(const Duration(minutes: 13, seconds: 5)), '13 min 05 s');
     expect(duracao(const Duration(hours: 2, minutes: 3)), '2h03');
     expect(rotulo('ouro_mercados'), 'ouro mercados');

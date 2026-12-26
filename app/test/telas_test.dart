@@ -74,7 +74,9 @@ void main() {
     expect(find.textContaining('${e.civilizacao.toUpperCase()} · Dia '), findsOneWidget);
   });
 
-  testWidgets('quadros: o toque explica o que é, como ganha e como perde; o ouro leva ao imposto', (tester) async {
+  testWidgets('quadros: o toque explica o que é, como ganha e como perde; o imposto tem quadro próprio', (
+    tester,
+  ) async {
     final api = await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     await tester.tap(find.text(inteiro(e.recursos['ouro']!))); // o quadro do ouro
@@ -82,8 +84,13 @@ void main() {
     expect(find.text('A moeda do império.'), findsOneWidget);
     expect(find.text('Ganha com'), findsOneWidget);
     expect(find.text('Perde com'), findsOneWidget);
-    await tester.tap(find.text('Ajustar'));
+    expect(find.text('Ajustar'), findsNothing); // o imposto saiu da folha do ouro
+    Navigator.of(tester.element(find.text('Ganha com'))).pop(); // fecha a folha
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(CartaoImposto));
+    await tester.tap(find.byType(CartaoImposto));
+    await tester.pumpAndSettle();
+    expect(find.text('IMPOSTOS'), findsOneWidget);
     expect(api.previas.last, {'acao': 'imposto', 'n': 15});
     await tester.tap(find.text('25%'));
     await tester.pumpAndSettle();
@@ -94,9 +101,10 @@ void main() {
   testWidgets('terreno do dia: quadro no Império só com o de hoje; o toque mostra todos', (tester) async {
     await abrirLogado(tester);
     final clima = EstadoImperio.fromJson(respostaDemo('estado')).clima!;
-    final quadro = find.byType(CartaoTerrenoDoDia);
+    final quadro = find.byType(CartaoTerreno);
+    expect(find.descendant(of: quadro, matching: find.text('Terreno')), findsOneWidget);
     expect(find.descendant(of: quadro, matching: find.text(nomeClima(clima.hoje))), findsOneWidget);
-    expect(find.descendant(of: quadro, matching: find.textContaining('Amanhã é surpresa')), findsOneWidget);
+    expect(find.descendant(of: quadro, matching: find.textContaining('Muda em')), findsOneWidget);
     await tester.tap(quadro);
     await tester.pumpAndSettle();
     for (final nome in clima.efeitos.keys) {
@@ -243,8 +251,9 @@ void main() {
     await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     expect(find.text('Desgaste'), findsOneWidget);
-    expect(find.textContaining('prestígio ${inteiro(e.prestigio)} →'), findsOneWidget);
-    expect(find.text('Nível ${e.muralha}'), findsOneWidget);
+    // direto, uma linha por efeito: "Em 6 horas", "Prestígio −13", "Moral −1"
+    expect(find.textContaining(RegExp(r'^Em (\d+ horas?|menos de 1 hora)$')), findsOneWidget);
+    if (e.desgaste.prestigio != 0) expect(find.text('Prestígio ${variacao(e.desgaste.prestigio)}'), findsOneWidget);
 
     await tester.tap(find.text('Reforçar muralha'));
     await esperar(tester);

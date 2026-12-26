@@ -168,7 +168,7 @@ class _JogoTelaState extends State<JogoTela> {
     if (r == null || !mounted) return;
     _depoisDaAcao(
       'Feito: trégua${r.treguaAte == null ? '' : ' até ${dataHora(r.treguaAte!)}'}, '
-      'por ${listaRecursos(r.custo, (v) => inteiro(v.ceil()))}.',
+      'por ${listaRecursos(r.custo, (v) => inteiro(v.floor()))}.',
     );
   }
 

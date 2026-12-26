@@ -199,7 +199,23 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     vazias). App: chips na montagem do ataque (um toque preenche, limitado ao que está em casa) e "Salvar este ataque";
     lista na aba Exército. A defesa continua uma só: todas as tropas em casa defendem com a formação de defesa salva; a
     folha avisa antes de salvar ("todos os ataques que você sofrer usam só …").
-30. Estratagemas só com prestígio (decisão do dono): as folhas mostram a tabela Prestígio/Estratagemas (Custo, Tem, Depois).
+30. Estratagemas só com prestígio (decisão do dono): as folhas mostram o prestígio que custa e o estratagema que ganha.
+31. Formações e predefinições (decisão do dono): cada formação pede uma parte mínima de cada tropa (`requisitos` no
+    config, ex.: testudo 60% de infantaria, cunha 30% de cavalaria) e só vale se as tropas que lutam a atendem. O jogador
+    tem `combate.predefinicoes` (3) posições, de ataque ou de defesa ({acao: "predefinicao", posicao, nome, papel,
+    tropas, formacao} ou {…, apagar: true}); se a civilização tem formação própria, a primeira posição é dela (papel
+    fixo). A defesa em uso é uma predefinição de defesa ({acao: "formacao_defesa", posicao} ou posicao null): só as
+    tropas dela lutam e morrem (até o que há em casa); sem ela, todas defendem sem formação (muda a decisão 12 para o
+    defensor). Regras: `requisitosAtendidos`, `tropasQueDefendem`, `validarPredefinicao`, `posicaoDaCivilizacao`,
+    `SituacaoAtaque.tropasDefesa`. Banco: `imperios.predefinicoes` (era predefinicoes_ataque) e `defesa_ativa`;
+    `formacao_defesa` deixou de ser usada. App: seção Defesa e Predefinições no Exército (predefinicoes.dart).
+32. Imposto mais severo (decisão do dono): moral 4× por ponto (40% → −1 por turno, 5% → +0,4) e, acima de 15%, a
+    população foge d × 4% por turno (40% → −1%), mesmo no máximo (`efeito_taxa.fuga_populacao_por_ponto`). App: quadro
+    Impostos ao lado do Terreno, fora da folha do ouro.
+33. Números inteiros (decisão do dono, `numeros_inteiros`): a produção por turno e os custos (construir, treinar,
+    explorar, exercício, trégua, formação e marcha do ataque) e o saque são arredondados para baixo (40,23 → 40;
+    49,5 → 49). Os testes que comparam com o simulador desligam (`configJson()` dos testes). O app nunca mostra frações
+    de recursos (`variacao` arredonda para baixo).
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
@@ -345,6 +361,9 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   (`textoRecusa`: "Faltam turnos. Você tem 543."), com o botão do máximo dizendo a ação ("Governar 543 turnos");
   grade de opções sem cortar nomes e com colunas equilibradas (`colunasEquilibradas`); trégua, espionar, sabotar e
   estratagemas com a tabela de custo.
+  Terceira passada (pedido do dono): cartões de ação só com o nome, centralizados; quadro direto "Custo / Ganha / Perde"
+  (`QuadroCusto`, `quadroDaAcao`) no lugar da tabela; treino com o custo de cada tropa em linhas; desgaste em linhas
+  ("Em 6 horas", "Prestígio −1"); quadros Terreno e Impostos lado a lado; pedido_invalido vira um texto claro.
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

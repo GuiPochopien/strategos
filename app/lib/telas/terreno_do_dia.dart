@@ -45,13 +45,78 @@ Duration ateMudarTerreno(DateTime inicioRound, DateTime agora) {
   return dia * (passado.inMinutes ~/ dia.inMinutes + 1) - passado;
 }
 
-/// "14 h" ou "40 min".
-String _tempoCurto(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.clamp(1, 59)} min';
+/// Quadro pequeno da aba Império (Terreno e Impostos lado a lado): rótulo, valor grande, uma linha de efeito
+/// e uma nota curta. O toque abre a folha com os detalhes.
+class QuadroSituacao extends StatelessWidget {
+  const QuadroSituacao({
+    super.key,
+    required this.rotulo,
+    required this.icone,
+    required this.valor,
+    required this.efeito,
+    required this.nota,
+    this.corEfeito = Cores.verde,
+    this.aoTocar,
+    this.semantica,
+  });
 
-/// Cartão "Terreno do dia" na aba Império: o terreno de hoje (o mesmo para todos), o efeito e quando
-/// muda. O toque mostra os quatro terrenos.
-class CartaoTerrenoDoDia extends StatelessWidget {
-  const CartaoTerrenoDoDia({super.key, required this.clima, required this.inicioRound, this.agora});
+  final String rotulo;
+  final IconData icone;
+  final String valor;
+  final String efeito;
+  final String nota;
+  final Color corEfeito;
+  final VoidCallback? aoTocar;
+  final String? semantica;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: aoTocar != null,
+    label: semantica,
+    excludeSemantics: semantica != null,
+    child: Material(
+      color: Cores.cartao,
+      shape: RoundedRectangleBorder(
+        borderRadius: .circular(10),
+        side: const BorderSide(color: Cores.ouroVelho),
+      ),
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: .circular(10),
+        child: Padding(
+          padding: const .all(12),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Row(
+                children: [
+                  Icon(icone, color: Cores.carmim, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(rotulo, style: estiloRotulo)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                valor,
+                style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18),
+              ),
+              Text(
+                efeito,
+                style: TextStyle(fontSize: 12.5, fontWeight: .w600, color: corEfeito),
+              ),
+              const Spacer(),
+              Text(nota, style: estiloNota),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Quadro "Terreno": o terreno de hoje (o mesmo para todos), o efeito e quando muda.
+class CartaoTerreno extends StatelessWidget {
+  const CartaoTerreno({super.key, required this.clima, required this.inicioRound, this.agora});
 
   final ClimaDoDia clima;
   final DateTime inicioRound;
@@ -62,54 +127,44 @@ class CartaoTerrenoDoDia extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final efeitos = textosClima(clima.efeito(clima.hoje));
-    final falta = ateMudarTerreno(inicioRound, agora ?? DateTime.now());
-    return Semantics(
-      button: true,
-      label: 'Terreno do dia: ${nomeClima(clima.hoje)}. Toque para ver os quatro terrenos.',
-      excludeSemantics: true,
-      child: Material(
-        color: Cores.cartao,
-        shape: RoundedRectangleBorder(
-          borderRadius: .circular(10),
-          side: const BorderSide(color: Cores.ouroVelho),
-        ),
-        child: InkWell(
-          onTap: () => mostrarClima(context, clima),
-          borderRadius: .circular(10),
-          child: Padding(
-            padding: const .fromLTRB(12, 12, 12, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: Cores.avisoFundo, borderRadius: .circular(10)),
-                  child: Icon(_icone(clima.hoje), color: Cores.carmim, size: 26),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: .start,
-                    children: [
-                      Text('Terreno do dia', style: estiloRotulo),
-                      Text(
-                        nomeClima(clima.hoje),
-                        style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18),
-                      ),
-                      Text(
-                        efeitos.isEmpty ? 'Sem efeito hoje' : '${efeitos.join(' · ')} para todos',
-                        style: const TextStyle(fontSize: 13, fontWeight: .w600, color: Cores.verde),
-                      ),
-                      Text('Muda em ${_tempoCurto(falta)}. Amanhã é surpresa.', style: estiloNota),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: Cores.textoSuave),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final horas = ateMudarTerreno(inicioRound, agora ?? DateTime.now()).inHours;
+    return QuadroSituacao(
+      rotulo: 'Terreno',
+      icone: _icone(clima.hoje),
+      valor: nomeClima(clima.hoje),
+      efeito: efeitos.isEmpty ? 'Sem efeito' : efeitos.join(' · '),
+      nota: horas < 1 ? 'Muda em menos de 1 hora' : 'Muda em $horas ${horas == 1 ? 'hora' : 'horas'}',
+      aoTocar: () => mostrarClima(context, clima),
+      semantica: 'Terreno: ${nomeClima(clima.hoje)}. Toque para ver os quatro terrenos.',
+    );
+  }
+}
+
+/// Quadro "Impostos": a taxa, o efeito por turno e o toque para ajustar.
+class CartaoImposto extends StatelessWidget {
+  const CartaoImposto({super.key, required this.imposto, this.ajustar});
+
+  final Imposto imposto;
+  final VoidCallback? ajustar;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = imposto;
+    final acima = i.taxa > i.padrao + 1e-9;
+    final abaixo = i.taxa < i.padrao - 1e-9;
+    return QuadroSituacao(
+      rotulo: 'Impostos',
+      icone: Icons.account_balance,
+      valor: '${(i.taxa * 100).round()}%',
+      efeito: acima
+          ? 'Moral cai, povo foge'
+          : abaixo
+          ? 'Moral sobe, menos ouro'
+          : 'Sem efeito na moral',
+      corEfeito: acima ? Cores.falta : Cores.verde,
+      nota: ajustar == null ? 'Taxa fixa' : 'Toque para ajustar',
+      aoTocar: ajustar,
+      semantica: 'Impostos: ${(i.taxa * 100).round()}%. Toque para ajustar.',
     );
   }
 }
@@ -127,11 +182,10 @@ Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBo
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          const Text('TERRENO DO DIA', style: estiloTituloTela),
+          const Text('TERRENO', style: estiloTituloTela),
           const SizedBox(height: 8),
           const Text(
-            'Todo dia o terreno muda e vale para todos os impérios. Ninguém sabe qual vem amanhã: '
-            'aproveite o de hoje para atacar, se defender ou produzir.',
+            'Muda todo dia e vale para todos. O de amanhã é surpresa.',
             style: TextStyle(fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 12),

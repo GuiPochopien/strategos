@@ -553,7 +553,7 @@ class AvisoOuroNegativo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Mensagem(
     .atencao,
-    'Atenção: depois disto, o ouro cai ${decimal(-ouroPorTurno)} por turno. Quando acabar, parte das tropas '
+    'Atenção: depois disto, o ouro cai ${inteiro(-ouroPorTurno.floor())} por turno. Quando acabar, parte das tropas '
     'deserta a cada turno. Construa mercados, suba o imposto ou treine menos.',
   );
 }

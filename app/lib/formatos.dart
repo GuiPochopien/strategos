@@ -19,7 +19,9 @@ String decimal(num v, {int casas = 1}) {
 }
 
 /// Variação com sinal: +24,4 / -3,0.
-String variacao(num v, {int casas = 1}) => '${v >= 0 ? '+' : ''}${decimal(v, casas: casas)}';
+/// "+40", "−3": inteiro arredondado para baixo (o jogo não mostra frações; 40,23 → +40). Com [casas], decimal.
+String variacao(num v, {int casas = 0}) =>
+    casas <= 0 ? '${v >= 0 ? '+' : ''}${inteiro(v.floor())}' : '${v >= 0 ? '+' : ''}${decimal(v, casas: casas)}';
 
 String duracao(Duration d) {
   if (d.inHours >= 1) return '${d.inHours}h${(d.inMinutes % 60).toString().padLeft(2, '0')}';
@@ -68,7 +70,7 @@ String numeroCurto(num v) => (v - v.round()).abs() < 0.005 ? inteiro(v.round()) 
 /// "33 ouro · 5 ferro" (omite recursos zerados); numa frase, com [separador] ', '.
 String listaCusto(Map<String, double> custo, {String separador = ' · '}) => [
   for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-    if ((custo[r] ?? 0) > 0) '${numeroCurto(custo[r]!)} $r',
+    if ((custo[r] ?? 0).floor() > 0) '${inteiro(custo[r]!.floor())} $r',
 ].join(separador);
 
 /// "05/12 às 18:00" no horário local.

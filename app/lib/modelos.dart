@@ -378,6 +378,7 @@ class Imposto {
     required this.ajustavel,
     required this.moralPorPonto,
     required this.crescimentoPorPonto,
+    this.fugaPorPonto = 0,
     required this.fator,
   });
 
@@ -391,6 +392,12 @@ class Imposto {
   /// Com d = taxa − padrão: moral −d × [moralPorPonto] por turno; crescimento × (1 − d × [crescimentoPorPonto]).
   final double moralPorPonto;
   final double crescimentoPorPonto;
+
+  /// Acima da padrão, a população encolhe d × [fugaPorPonto] por turno (o povo foge).
+  final double fugaPorPonto;
+
+  /// Fração da população que foge por turno com a taxa [t] (zero até a padrão).
+  double fugaPorTurno(double t) => t > padrao ? (t - padrao) * fugaPorPonto : 0;
 
   /// Ouro por habitante por ponto de taxa (imposto = população × taxa × fator).
   final double fator;
@@ -412,6 +419,7 @@ class Imposto {
       ajustavel: j['ajustavel'] as bool,
       moralPorPonto: _d(efeito['moralPorTurnoPorPonto']),
       crescimentoPorPonto: _d(efeito['crescimentoPorPonto']),
+      fugaPorPonto: _d(efeito['fugaPopulacaoPorPonto']),
       fator: _d(j['fator']),
     );
   }

@@ -16,7 +16,11 @@ class SupabaseJogoApi implements JogoApi {
     } on FunctionException catch (e) {
       final detalhes = e.details;
       if (detalhes is Map && detalhes['erro'] is String) {
-        throw ErroJogo(detalhes['erro'] as String, detalhes['mensagem'] as String? ?? 'erro');
+        final codigo = detalhes['erro'] as String;
+        // o pedido mal formado quase sempre é app e servidor em versões diferentes: a mensagem técnica
+        // ("campo n deve ser um número inteiro") não ajuda o jogador
+        if (codigo == 'pedido_invalido') throw const ErroJogo('pedido_invalido', mensagemPedidoInvalido);
+        throw ErroJogo(codigo, detalhes['mensagem'] as String? ?? 'erro');
       }
       throw ErroJogo('erro_servidor', 'O servidor respondeu ${e.status}. Tente de novo.');
     }
