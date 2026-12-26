@@ -107,6 +107,8 @@
     "_retorno": "depois do ataque, os sobreviventes voltam em marcha (não defendem nem atacam) e trazem o saque; o exército anda no passo do tipo mais lento enviado",
     "_predefinicoes": "quantas composições próprias (tropas e formação) o jogador pode salvar para atacar e para defender; a formação da civilização vem pronta, com todas as tropas em casa, e não ocupa espaço",
     "predefinicoes": { "ataque": 2, "defesa": 2 },
+    "_formacoes_gerais": "false (decisão do dono): as formações gerais (muralha de escudos, cunha, flanco, emboscada) ficam fora; a montagem é só de tropas e a formação da civilização vale sozinha quando as tropas que lutam têm a parte pedida",
+    "formacoes_gerais": false,
     "retorno": {
       "minutos": { "cavalaria": 10, "infantaria": 20, "lanceiros": 20, "arqueiros": 20, "cerco": 40 },
       "marcha_forcada_reducao": 0.25,

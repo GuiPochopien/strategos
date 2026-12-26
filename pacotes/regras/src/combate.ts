@@ -172,7 +172,7 @@ export function turnosAtaque(config: Config, civilizacao: string): number {
 /** Formações que a civilização pode usar no papel dado. */
 export function formacoesDisponiveis(config: Config, civilizacao: string, papel: "ataque" | "defesa"): string[] {
   return Object.entries(config.formacoes)
-    .filter(([, f]) => f.civilizacao === null || f.civilizacao === civilizacao)
+    .filter(([, f]) => f.civilizacao === civilizacao || (f.civilizacao === null && config.combate.formacoesGerais))
     .filter(([, f]) => papel === "ataque" ? !f.soDefesa : f.soDefesa || "defesa" in f.efeitos)
     .map(([nome]) => nome);
 }
@@ -752,8 +752,57 @@ export interface Predefinicao {
  */
 export function formacaoDaCivilizacao(config: Config, civilizacao: string, papel: "ataque" | "defesa"): string | null {
   const propria = Object.entries(config.formacoes).find(([, f]) => f.civilizacao === civilizacao);
-  if (!propria || (papel === "ataque" && propria[1].soDefesa)) return null;
-  return propria[0];
+  if (!propria) return null;
+  // as `so_defesa` não atacam; para defender, só as que têm efeito na defesa (os carros do Egito só atacam)
+  const [nome, f] = propria;
+  const serve = papel === "ataque" ? !f.soDefesa : f.soDefesa || "defesa" in f.efeitos;
+  return serve ? nome : null;
+}
+
+/**
+ * A formação que vale para estas tropas sem o jogador escolher (decisão 34, com `formacoes_gerais: false`): a da
+ * civilização no papel, se as tropas que lutam têm a parte pedida; senão nenhuma.
+ */
+export function formacaoAutomatica(
+  config: Config,
+  civilizacao: string,
+  papel: "ataque" | "defesa",
+  tropas: Record<string, number>,
+): string | null {
+  const f = formacaoDaCivilizacao(config, civilizacao, papel);
+  return f !== null && requisitosAtendidos(config, f, tropas) ? f : null;
+}
+
+/**
+ * As tropas da montagem da civilização (decisão 34): o jeito de cada civilização se proteger (ou atacar) no começo.
+ * Vão todas as tropas dos tipos que a formação pede e, dos outros tipos, só o que cabe sem a parte pedida cair abaixo
+ * do mínimo (repartido na proporção de cada tipo, para baixo). Sem formação no papel ou sem requisitos, vão todas.
+ */
+export function tropasDaCivilizacao(
+  config: Config,
+  civilizacao: string,
+  papel: "ataque" | "defesa",
+  emCasa: Record<string, number>,
+): Record<string, number> {
+  const todas: Record<string, number> = {};
+  for (const t of tiposSoldado(config)) if ((emCasa[t] ?? 0) > 0) todas[t] = emCasa[t];
+  const f = formacaoDaCivilizacao(config, civilizacao, papel);
+  const req = f === null ? {} : config.formacoes[f].requisitos;
+  if (Object.keys(req).length === 0) return todas;
+  const pedidas = Object.keys(req).reduce((s, t) => s + (todas[t] ?? 0), 0);
+  const outros = Object.entries(todas).filter(([t]) => !(t in req));
+  const totalOutros = outros.reduce((s, [, q]) => s + q, 0);
+  // cada tipo pedido t precisa de q_t ≥ min_t × (pedidas + x): os outros podem somar até x
+  let x = totalOutros;
+  for (const [t, min] of Object.entries(req)) if (min > 0) x = Math.min(x, (todas[t] ?? 0) / min - pedidas);
+  if (pedidas === 0 || x < 0) return todas; // nem só com os tipos pedidos a formação vale: vão todas (ela não vai valer)
+  const r: Record<string, number> = {};
+  for (const t of Object.keys(req)) if ((todas[t] ?? 0) > 0) r[t] = todas[t];
+  for (const [t, q] of outros) {
+    const parte = totalOutros === 0 ? 0 : Math.floor(q * x / totalOutros + 1e-9);
+    if (parte > 0) r[t] = parte;
+  }
+  return r;
 }
 
 /**

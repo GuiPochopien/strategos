@@ -154,6 +154,8 @@ class EstadoImperio {
     this.defesasSalvas = const [],
     this.defesaAtiva,
     this.formacaoCivilizacao = (ataque: null, defesa: null),
+    this.tropasCivilizacao = (ataque: const {}, defesa: const {}),
+    this.formacoesGerais = false,
     this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
@@ -238,6 +240,12 @@ class EstadoImperio {
   /// A formação própria da civilização para atacar e para defender (null se não tem ou não serve).
   final FormacaoCivilizacao formacaoCivilizacao;
 
+  /// A montagem da civilização (decisão 34): as tropas em casa que entram no cartão dela, para atacar e defender.
+  final ({Map<String, int> ataque, Map<String, int> defesa}) tropasCivilizacao;
+
+  /// Se false (decisão 34), não há escolha de formação: a da civilização vale sozinha quando as tropas atendem.
+  final bool formacoesGerais;
+
   /// A defesa salva em uso, se houver.
   Predefinicao? get defesa =>
       defesaAtiva == null || defesaAtiva! < 0 ? null : defesasSalvas.elementAtOrNull(defesaAtiva!);
@@ -317,6 +325,11 @@ class EstadoImperio {
         final Map<String, dynamic> f => (ataque: f['ataque'] as String?, defesa: f['defesa'] as String?),
         _ => (ataque: null, defesa: null),
       },
+      tropasCivilizacao: switch (j['tropasCivilizacao']) {
+        final Map<String, dynamic> t => (ataque: _mapaInteiros(t['ataque']), defesa: _mapaInteiros(t['defesa'])),
+        _ => (ataque: const <String, int>{}, defesa: const <String, int>{}),
+      },
+      formacoesGerais: j['formacoesGerais'] as bool? ?? false,
       tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
       imposto: switch (derivados['imposto']) {
@@ -329,6 +342,14 @@ class EstadoImperio {
   }
 
   /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
+  /// "Round acaba em 3 dias" / "Último dia do round" / "Round encerrado" (pedido do dono, no lugar de "Dia X de Y").
+  String fimDoRound(DateTime agora) {
+    final horas = roundFim.difference(agora).inMinutes / 60;
+    if (horas <= 0) return 'Round encerrado';
+    final dias = (horas / 24).ceil();
+    return dias <= 1 ? 'Último dia do round' : 'Round acaba em $dias dias';
+  }
+
   (int, int) diaDoRound(DateTime agora) =>
       (agora.difference(roundInicio).inDays + 1, (roundFim.difference(roundInicio).inHours / 24).ceil());
 }

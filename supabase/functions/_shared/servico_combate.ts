@@ -13,6 +13,7 @@ import {
   encerraAoEspionar,
   espionar,
   forcaAtaqueEstimada,
+  formacaoAutomatica,
   formacaoDaCivilizacao,
   iniciarTregua,
   minutosDeRetorno,
@@ -256,10 +257,19 @@ async function atacar(
   const a = await prepararImperio(tx, config, atk, agora);
   const d = await prepararImperio(tx, config, def, agora);
   const situacao = await situacaoDoAtaque(tx, config, atk, def, agora);
-  const regras = { tipo: pedido.tipo, tropas: pedido.tropas, formacao: pedido.formacao };
+  // decisão 34: sem formações gerais, a da civilização vale sozinha se as tropas enviadas a atendem
+  let formacao = config.combate.formacoesGerais
+    ? pedido.formacao
+    : formacaoAutomatica(config, atk.estado.civilizacao, "ataque", pedido.tropas);
+  let regras = { tipo: pedido.tipo, tropas: pedido.tropas, formacao };
   const opcoesRetorno = { marchaForcada: atk.ativos.marchaForcada, alvoTreino: def.treino };
 
-  const preparado = prepararAtaque(config, a.estado, a.ctx, d.estado, situacao, regras);
+  let preparado = prepararAtaque(config, a.estado, a.ctx, d.estado, situacao, regras);
+  if (!preparado.ok && formacao !== null && !config.combate.formacoesGerais) {
+    // a formação automática tem custo (os mercenários de Cartago): sem ouro para ela, ataca sem a formação
+    const sem = prepararAtaque(config, a.estado, a.ctx, d.estado, situacao, { ...regras, formacao: null });
+    if (sem.ok) [preparado, formacao, regras] = [sem, null, { ...regras, formacao: null }];
+  }
   const antes = { estado: a.estado, relogio: a.relogio };
   if (!preparado.ok) {
     const r = recusa(preparado.motivo, preparado.mensagem);
@@ -278,7 +288,7 @@ async function atacar(
     forcaAtaqueEstimada: forcaAtaqueEstimada(
       config,
       preparado,
-      pedido.formacao,
+      formacao,
       await composicaoConhecida(tx, config, atk.id, def.id, agora),
       situacao.atacanteEspionouAlvo,
       a.ctx.clima,
@@ -548,7 +558,13 @@ async function predefinicao(
   const limite = config.combate.predefinicoes[pedido.papel];
   const invalida = p === null
     ? (pedido.posicao >= 0 && pedido.posicao < limite ? null : "posição inválida")
-    : validarPredefinicao(config, imp.estado.civilizacao, pedido.posicao, p);
+    : validarPredefinicao(
+      config,
+      imp.estado.civilizacao,
+      pedido.posicao,
+      // decisão 34: a montagem é só de tropas (a formação da civilização vale sozinha)
+      config.combate.formacoesGerais ? p : { ...p, formacao: null },
+    );
   if (invalida) {
     const r = recusa("pedido_invalido", invalida);
     if (confirmar) await registrar(tx, imp, jogadorId, "predefinicao", corpo, r, 0, antes, null, agora);
@@ -556,7 +572,11 @@ async function predefinicao(
   }
   const lista = listaPredefinicoes(config, imp);
   lista[pedido.papel][pedido.posicao] = p &&
-    { ...p, tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)) };
+    {
+      ...p,
+      formacao: config.combate.formacoesGerais ? p.formacao : null,
+      tropas: Object.fromEntries(Object.entries(p.tropas).filter(([, q]) => q > 0)),
+    };
   let defesaAtiva = imp.defesaAtiva;
   if (pedido.papel === "defesa") {
     if (defesaAtiva === pedido.posicao && p === null) defesaAtiva = null;

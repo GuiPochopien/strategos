@@ -68,10 +68,13 @@ void main() {
     expect(find.text('${e.turnos}/${e.turnosMaximo}', findRichText: true), findsOneWidget);
     expect(find.textContaining('+1 em'), findsOneWidget);
     expect(find.text(inteiro(e.recursos['ouro']!)), findsOneWidget); // ouro arredondado para baixo, com milhar
-    expect(inteiro(e.recursos['ouro']!), contains('.'));
+    expect(inteiro(1680), '1.680');
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
     expect(find.text(inteiro(e.riquezaPorTurno)), findsOneWidget);
-    expect(find.textContaining('${e.civilizacao.toUpperCase()} · Dia '), findsOneWidget);
+    expect(
+      find.textContaining(RegExp('${e.civilizacao.toUpperCase()} · .* (Round acaba em|Último dia|Round encerrado)')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('quadros: o toque explica o que é, como ganha e como perde; o imposto tem quadro próprio', (
@@ -321,7 +324,7 @@ void main() {
     expect(find.textContaining('Feito: exercício militar'), findsOneWidget);
   });
 
-  testWidgets('predefinição de defesa: a formação só vale com a parte mínima de cada tropa', (tester) async {
+  testWidgets('predefinição de defesa: a montagem é só de tropas (decisão 34)', (tester) async {
     final api = await abrirLogado(tester);
     api.respostaAcaoCombate = (_) => const CombateAceito();
     await tester.tap(find.text('Exército').last);
@@ -332,14 +335,11 @@ void main() {
     await esperar(tester);
     expect(find.text('MONTAR DEFESA'), findsOneWidget);
     expect(find.textContaining('só estas tropas defendem'), findsOneWidget);
+    // sem a lista de formações: só as tropas
+    expect(find.text('Formação'), findsNothing);
+    expect(find.text('Muralha de escudos'), findsNothing);
 
-    // muralha de escudos pede 50% de infantaria: com 1 de 11, não vale
-    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '1');
-    await tester.pump();
-    expect(find.textContaining('Falta tropa: Muralha de escudos pede 50% de infantaria'), findsOneWidget);
     final salvar = find.widgetWithText(FilledButton, 'Salvar Escudos');
-    expect(tester.widget<FilledButton>(salvar).onPressed, isNull);
-
     await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '30');
     await tester.pump();
     await tester.ensureVisible(salvar);
@@ -352,7 +352,7 @@ void main() {
       'posicao': 0,
       'nome': 'Escudos',
       'tropas': {'infantaria': 30, 'arqueiros': 10},
-      'formacao': 'muralha_de_escudos',
+      'formacao': null,
     });
     expect(find.text('Feito: Escudos salvo.'), findsOneWidget);
   });

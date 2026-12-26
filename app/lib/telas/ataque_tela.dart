@@ -78,7 +78,12 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   int get _totalEnviado => _tropas.values.fold(0, (a, b) => a + b);
 
-  Atacar get _pedido => Atacar(alvo: widget.alvo.id, tipo: _tipo, tropas: _tropas, formacao: _formacao);
+  Atacar get _pedido => Atacar(
+    alvo: widget.alvo.id,
+    tipo: _tipo,
+    tropas: _tropas,
+    formacao: widget.estado.formacoesGerais ? _formacao : null,
+  );
 
   void _mudou(VoidCallback f) => setState(() {
     f();
@@ -231,7 +236,14 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     avatar: const Icon(Icons.bookmark, size: 18, color: Cores.carmim),
                     label: Text(nomeFormacao(civAtaque)),
                     onPressed: () => _aplicar(
-                      Predefinicao(nome: nomeFormacao(civAtaque), tropas: widget.estado.tropas, formacao: civAtaque),
+                      Predefinicao(
+                        nome: nomeFormacao(civAtaque),
+                        // decisão 34: a montagem da civilização; antes, todas as tropas com a formação dela
+                        tropas: widget.estado.formacoesGerais
+                            ? widget.estado.tropas
+                            : widget.estado.tropasCivilizacao.ataque,
+                        formacao: civAtaque,
+                      ),
                     ),
                   ),
                 for (final p in _predefinicoes)
@@ -299,26 +311,39 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
           const SizedBox(height: 16),
-          const TituloSecao('Formação'),
-          for (final (id, f) in [(null, null), for (final f in c.formacoesAtaque) (f.id, f)]) ...[
-            OpcaoEscolha(
-              titulo: nomeFormacao(id),
-              detalhe: switch (f) {
-                null => 'sem efeito',
-                final f => [
-                  descreverEfeitos(f.efeitos),
-                  if (textoRequisitos(f) case final r when r.isNotEmpty) r,
-                  if (f.civilizacao != null) 'exclusiva',
-                ].join(' · '),
-              },
-              direita: f != null && f.custoOuroPorSoldado > 0
-                  ? '${inteiro(f.custoOuroPorSoldado.floor())} ouro/soldado'
-                  : null,
-              bloqueada: f != null && !f.atende(_tropas),
-              selecionada: id == _formacao,
-              aoTocar: () => _mudou(() => _formacao = id),
+          if (widget.estado.formacoesGerais) ...[
+            const TituloSecao('Formação'),
+            for (final (id, f) in [(null, null), for (final f in c.formacoesAtaque) (f.id, f)]) ...[
+              OpcaoEscolha(
+                titulo: nomeFormacao(id),
+                detalhe: switch (f) {
+                  null => 'sem efeito',
+                  final f => [
+                    descreverEfeitos(f.efeitos),
+                    if (textoRequisitos(f) case final r when r.isNotEmpty) r,
+                    if (f.civilizacao != null) 'exclusiva',
+                  ].join(' · '),
+                },
+                direita: f != null && f.custoOuroPorSoldado > 0
+                    ? '${inteiro(f.custoOuroPorSoldado.floor())} ouro/soldado'
+                    : null,
+                bloqueada: f != null && !f.atende(_tropas),
+                selecionada: id == _formacao,
+                aoTocar: () => _mudou(() => _formacao = id),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ] else if (c.formacoesAtaque.where((f) => f.id == widget.estado.formacaoCivilizacao.ataque).firstOrNull
+              case final f?) ...[
+            // decisão 34: sem escolha de formação; a da civilização vale sozinha quando as tropas enviadas atendem
+            Mensagem(
+              f.atende(_tropas) ? .feito : .atencao,
+              f.atende(_tropas)
+                  ? 'Feito: com estas tropas, vale a ${nomeFormacao(f.id)} da sua civilização.'
+                  : 'Atenção: a ${nomeFormacao(f.id)} da sua civilização só vale com '
+                        '${textoRequisitos(f).replaceFirst('pede ', '')}.',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
           ],
           OutlinedButton.icon(
             onPressed: _totalEnviado > 0 && !_ocupado && _predefinicoes.isNotEmpty ? _salvar : null,

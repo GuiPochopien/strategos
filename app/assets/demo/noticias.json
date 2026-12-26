@@ -21,10 +21,10 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 10.785223081060519
+   "prestigio": 15.415643957539265
   },
   {
-   "id": "tregua-54",
+   "id": "tregua-58",
    "em": "2026-12-06T02:50:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -35,14 +35,50 @@
    }
   },
   {
-   "id": "sabotagem-3",
+   "id": "sabotagem-7",
    "em": "2026-12-06T02:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
   },
   {
-   "id": "sabotagem-2",
+   "id": "sabotagem-6",
+   "em": "2026-12-06T02:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-5",
+   "em": "2026-12-06T02:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-4",
+   "em": "2026-12-06T02:50:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma"
+   }
+  },
+  {
+   "id": "sabotagem-3",
    "em": "2026-12-06T02:50:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": false,
@@ -76,7 +112,7 @@
    "prestigio": null
   },
   {
-   "id": "espionagem-4",
+   "id": "espionagem-5",
    "em": "2026-12-06T01:30:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -109,7 +145,7 @@
    "prestigio": 8
   },
   {
-   "id": "sabotagem-feita-1",
+   "id": "sabotagem-feita-2",
    "em": "2026-12-05T21:20:00.000Z",
    "tipo": "sabotagem_feita",
    "alvo": {
@@ -119,10 +155,26 @@
     "civilizacaoNome": "Egito"
    },
    "sucesso": true,
-   "chance": 0.7763975155279503,
+   "chance": 0.7352941176470589,
    "corteProducao": 0.15,
    "sabotadaAte": "2026-12-06T03:20:00.000Z",
    "espioesPerdidos": 0
+  },
+  {
+   "id": "sabotagem-feita-1",
+   "em": "2026-12-05T21:20:00.000Z",
+   "tipo": "sabotagem_feita",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito"
+   },
+   "sucesso": false,
+   "chance": 0.7763975155279503,
+   "corteProducao": null,
+   "sabotadaAte": null,
+   "espioesPerdidos": 5
   },
   {
    "id": "batalha-1",
@@ -144,7 +196,7 @@
    "atacanteVenceu": true,
    "provinciasTomadas": 0,
    "papel": "ataque",
-   "prestigio": 10.551453993216429
+   "prestigio": 12.22574654351224
   },
   {
    "id": "entrada-8",

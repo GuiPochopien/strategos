@@ -98,7 +98,7 @@ try {
       nome: "Escudos",
       papel: "defesa",
       tropas: { infantaria: 40, arqueiros: 10 },
-      formacao: "muralha_de_escudos",
+      formacao: null,
     },
   ];
   for (const p of roteiro) await exigir(u.id, p);
@@ -130,7 +130,7 @@ try {
     nome: "Cavalaria",
     papel: "ataque",
     tropas: { cavalaria: 10 },
-    formacao: "cunha",
+    formacao: null,
   });
 
   // Combate (a proteção inicial já acabou): espionar e saquear um império de treino,
@@ -151,8 +151,8 @@ try {
     acao: "atacar",
     alvo: alvo("Treino 12"),
     tipo: "saque",
-    tropas: { infantaria: 30, arqueiros: 5, cavalaria: 15 }, // a cunha pede 30% de cavalaria
-    formacao: "cunha",
+    tropas: { infantaria: 30, arqueiros: 5, cavalaria: 15 },
+    formacao: null,
   });
   // Sabotagem sorteada: tenta até dar certo, para o relatório mostrar uma de cada.
   for (let i = 0; i < 5; i++) {

@@ -17,6 +17,8 @@ export function configJson(): Record<string, unknown> {
   for (const civ of Object.values(json.civilizacoes)) {
     for (const f of Object.values((civ.formacao ?? {}) as Record<string, Record<string, unknown>>)) delete f.requisitos;
   }
+  // o simulador tem as formações gerais (decisão 34 as desliga no jogo)
+  (json.combate as Record<string, unknown>).formacoes_gerais = true;
   return { ...json, numeros_inteiros: false };
 }
 
@@ -28,6 +30,12 @@ export function configInteiros(): Config {
 /** O game_config.json como está, com os requisitos de formação e os números inteiros. */
 export function configJogo(): Config {
   return carregarConfig(lerJson("game_config.json"));
+}
+
+/** O config do jogo com as formações gerais ligadas, para os testes das regras delas (a decisão 34 as desliga). */
+export function configJogoComFormacoesGerais(): Config {
+  const json = lerJson("game_config.json") as Record<string, Record<string, unknown>>;
+  return carregarConfig({ ...json, combate: { ...json.combate, formacoes_gerais: true } });
 }
 
 export function config(): Config {

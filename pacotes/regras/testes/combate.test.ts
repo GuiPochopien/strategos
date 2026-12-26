@@ -2,6 +2,7 @@ import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
   type AtaquePreparado,
   forcaAtaqueEstimada,
+  formacaoAutomatica,
   formacaoDaCivilizacao,
   formacoesDisponiveis,
   minutosDeRetorno,
@@ -12,6 +13,7 @@ import {
   resolverBatalha,
   separarMarcha,
   type SituacaoAtaque,
+  tropasDaCivilizacao,
   tropasQueDefendem,
   validarPredefinicao,
 } from "../src/combate.ts";
@@ -21,7 +23,7 @@ import { soldados } from "../src/acoes.ts";
 import { forcaExercito } from "../src/ranking.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
 import { criarSorteio, SORTEIO_NEUTRO } from "../src/sorteio.ts";
-import { configJogo, configSimulador, quase } from "./ajuda.ts";
+import { configJogo, configJogoComFormacoesGerais, configSimulador, quase } from "./ajuda.ts";
 import { type CasoBatalha, REF } from "./referencia.ts";
 
 // regras da muralha fora do simulador desligadas (ver muralha.test.ts)
@@ -430,7 +432,7 @@ Deno.test("tropas em marcha pagam manutenção, contam no limite do exército e 
 });
 
 Deno.test("formações com requisitos: só valem com a fração mínima de cada tropa (decisão 31)", () => {
-  const cj = configJogo();
+  const cj = configJogoComFormacoesGerais();
   const a = imperio("roma");
   const d = imperio("egito");
   // cunha pede 30% de cavalaria: sem cavalaria é recusada
@@ -492,7 +494,31 @@ Deno.test("validar predefinição: formação da civilização, papel, posição
   assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null }), null);
   assert(validarPredefinicao(cj, "roma", 0, { ...ok, tropas: { infantaria: 10, arqueiros: 40 } })); // < 60%
   assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: null }), null);
-  assert(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: "emboscada" })); // só defesa
+  assert(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: "mercenarios" })); // de outra
   assert(validarPredefinicao(cj, "roma", 2, ok)); // 2 de defesa
   assert(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null, tropas: { espioes: 5 } }));
+});
+
+Deno.test("decisão 34: só a formação da civilização, que vale sozinha, e a montagem dela", () => {
+  const cj = configJogo();
+  // sem as formações gerais no jogo
+  assertEquals(formacoesDisponiveis(cj, "roma", "defesa"), ["testudo"]);
+  assertEquals(formacoesDisponiveis(cj, "roma", "ataque"), []);
+  // vale sozinha quando as tropas atendem (testudo pede 60% de infantaria)
+  assertEquals(formacaoAutomatica(cj, "roma", "defesa", { infantaria: 60, arqueiros: 40 }), "testudo");
+  assertEquals(formacaoAutomatica(cj, "roma", "defesa", { infantaria: 50, arqueiros: 50 }), null);
+  assertEquals(formacaoAutomatica(cj, "roma", "ataque", { infantaria: 100 }), null);
+  // montagem da civilização: toda a infantaria e só o que cabe dos outros (100 / 0,6 − 100 = 66)
+  assertEquals(tropasDaCivilizacao(cj, "roma", "defesa", { infantaria: 100, arqueiros: 100, cavalaria: 50 }), {
+    infantaria: 100,
+    arqueiros: 44,
+    cavalaria: 22,
+  });
+  // já atende: vão todas; sem requisitos (Bizâncio): todas; sem a tropa pedida: todas (não vai valer)
+  assertEquals(tropasDaCivilizacao(cj, "roma", "defesa", { infantaria: 90, arqueiros: 10 }), {
+    infantaria: 90,
+    arqueiros: 10,
+  });
+  assertEquals(tropasDaCivilizacao(cj, "bizancio", "defesa", { lanceiros: 5, espioes: 3 }), { lanceiros: 5 });
+  assertEquals(tropasDaCivilizacao(cj, "roma", "defesa", { arqueiros: 10 }), { arqueiros: 10 });
 });

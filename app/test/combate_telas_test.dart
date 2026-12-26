@@ -37,7 +37,7 @@ void main() {
     expect(find.text('espionado'), findsOneWidget);
     expect(find.text('fora do seu alcance'), findsWidgets);
     expect(find.text('Escudos'), findsOneWidget); // a predefinição de defesa em uso
-    expect(find.textContaining('Muralha de escudos ·'), findsOneWidget);
+    expect(find.textContaining('40 infantaria · 10 arqueiros'), findsOneWidget); // as tropas da defesa montada
     expect(find.text('Pedir trégua'), findsOneWidget);
   });
 
@@ -188,14 +188,8 @@ void main() {
       for (final t in ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco'])
         if ((e.tropas[t] ?? 0) > 0) t: t == 'infantaria' ? 10 : e.tropas[t]!,
     };
-    // só as formações com a parte mínima de cada tropa podem ser escolhidas
-    final formacoes = e.combate.formacoesAtaque;
-    final vale = formacoes.firstWhere((f) => f.atende(tropas));
-    for (final f in formacoes.where((f) => !f.atende(tropas))) {
-      await tester.tap(find.text(nomeFormacao(f.id)).last, warnIfMissed: false);
-    }
-    await tester.tap(find.text(nomeFormacao(vale.id)).last);
-    await tester.pump();
+    // decisão 34: sem escolha de formação; a da civilização (os mercenários de Cartago) vale sozinha
+    expect(find.textContaining('vale a Mercenários da sua civilização'), findsOneWidget);
     await tester.tap(find.textContaining('Ver custo'));
     await esperar(tester);
     expect(api.pedidosCombate.last, {
@@ -204,7 +198,7 @@ void main() {
       'alvo': espionado.id,
       'tipo': 'saque',
       'tropas': tropas,
-      'formacao': vale.id,
+      'formacao': null,
     });
     expect(find.text('Custo'), findsOneWidget);
     // força estimada pelo servidor, comparada com a defesa do relatório do espião

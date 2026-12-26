@@ -383,7 +383,6 @@ class _Cabecalho extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = estado;
-    final (dia, dias) = e.diaDoRound(DateTime.now());
     return Container(
       padding: const .fromLTRB(20, 16, 8, 12),
       decoration: const BoxDecoration(
@@ -410,7 +409,7 @@ class _Cabecalho extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${civilizacaoExibida(e.civilizacao)} · Dia ${dia.clamp(1, dias)} de $dias · ${inteiro(e.provincias)} províncias',
+                  '${civilizacaoExibida(e.civilizacao)} · ${inteiro(e.provincias)} províncias · ${e.fimDoRound(DateTime.now())}',
                   style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
                 ),
               ],

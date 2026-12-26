@@ -1,7 +1,7 @@
 {
  "alcance": {
   "min": 17,
-  "max": 68
+  "max": 66
  },
  "alvos": [
   {
@@ -59,9 +59,9 @@
       "infantaria": 0.5
      },
      "margemErro": 0.12625343158503105,
-     "formacaoDefesa": "muralha_de_escudos",
+     "formacaoDefesa": null,
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 319.7967436868591
+     "forcaDefesaEstimada": 269.33020705640513
     }
    }
   },
@@ -73,7 +73,7 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 4,
+   "prestigio": 6,
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,

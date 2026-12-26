@@ -76,14 +76,17 @@ class DefesaOpcoes extends StatelessWidget {
     final guiado = GuiaControlador.of(context)?.guiaFormacao ?? false;
     final alvoGuia = posicaoParaDefesa(e);
     final civ = _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa);
-    final civAtende = civ?.atende(_soldadosEmCasa(e)) ?? false;
+    final civAtende = civ?.atende(e.formacoesGerais ? _soldadosEmCasa(e) : e.tropasCivilizacao.defesa) ?? false;
     return _GradeFormacoes(
       cartoes: [
         _CartaoFormacao(
           chave: const Key('defesa_todas'),
           icone: Icons.groups,
           titulo: 'Todas as tropas',
-          linhas: const ['Sem formação', 'Todas em casa defendem'],
+          linhas: [
+            'Todas em casa defendem',
+            if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: true) else 'Sem formação',
+          ],
           emUso: e.defesaAtiva == null,
           aoTocar: () => escolher(null),
         ),
@@ -93,9 +96,12 @@ class DefesaOpcoes extends StatelessWidget {
           titulo: civ == null ? 'Formação da civilização' : nomeFormacao(civ.id),
           linhas: civ == null
               ? const ['A civilização não traz formação de defesa']
-              : civAtende
+              : !civAtende
+              ? ['Falta tropa: ${textoRequisitos(civ)}']
+              : e.formacoesGerais
               ? const ['Da civilização', 'Todas em casa defendem']
-              : ['Falta tropa: ${textoRequisitos(civ)}'],
+              // decisão 34: a montagem da civilização (o jeito dela se proteger), com as tropas que entram
+              : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.defesa)],
           emUso: e.defesaAtiva == defesaDaCivilizacao,
           bloqueado: civ == null || (!civAtende && e.defesaAtiva != defesaDaCivilizacao),
           aoTocar: () => escolher(defesaDaCivilizacao),
@@ -103,14 +109,14 @@ class DefesaOpcoes extends StatelessWidget {
         for (final (i, p) in e.defesasSalvas.indexed)
           AlvoGuia(
             ativo: guiado && i == alvoGuia,
-            texto: 'Toque para montar a sua defesa: quais tropas defendem e a formação.',
+            texto: 'Toque para montar a sua defesa: quais tropas defendem.',
             child: p == null
                 ? _CartaoVazio(chave: Key('criar_defesa_$i'), numero: i + 1, aoTocar: () => editar(i))
                 : _CartaoFormacao(
                     chave: Key('defesa_$i'),
                     icone: Icons.shield,
                     titulo: p.nome,
-                    linhas: _linhasMontada(p),
+                    linhas: _linhasMontada(e, p, defesa: true),
                     emUso: e.defesaAtiva == i,
                     aoTocar: () => escolher(i),
                     editar: () => editar(i),
@@ -121,11 +127,27 @@ class DefesaOpcoes extends StatelessWidget {
   }
 }
 
-/// "Muralha de escudos", "20 infantaria", "10 arqueiros": a formação e uma tropa por linha.
-List<String> _linhasMontada(Predefinicao p) => [
-  nomeFormacao(p.formacao),
+/// "20 infantaria", "10 arqueiros": uma tropa por linha.
+List<String> _linhasTropas(Map<String, int> tropas) => [
   for (final t in ordemTropas)
-    if ((p.tropas[t] ?? 0) > 0) '${inteiro(p.tropas[t]!)} ${rotulo(t)}',
+    if ((tropas[t] ?? 0) > 0) '${inteiro(tropas[t]!)} ${rotulo(t)}',
+];
+
+/// A formação da civilização no papel, se ela tiver uma.
+Formacao? _formacaoCiv(EstadoImperio e, {required bool defesa}) => defesa
+    ? _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa)
+    : _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
+
+/// "Com a Testudo" quando a formação da civilização vale para estas tropas (decisão 34: ela vale sozinha).
+String? _comFormacao(EstadoImperio e, Map<String, int> tropas, {required bool defesa}) {
+  final f = _formacaoCiv(e, defesa: defesa);
+  return f != null && f.atende(tropas) ? 'Com a ${nomeFormacao(f.id)}' : null;
+}
+
+/// As linhas de um espaço montado: a formação (escolhida, ou a da civilização quando vale) e uma tropa por linha.
+List<String> _linhasMontada(EstadoImperio e, Predefinicao p, {required bool defesa}) => [
+  if (e.formacoesGerais) nomeFormacao(p.formacao) else ?_comFormacao(e, p.tropas, defesa: defesa),
+  ..._linhasTropas(p.tropas),
 ];
 
 /// Cartão da grade: ícone, nome, algumas linhas curtas, "EM USO" quando é a defesa escolhida e "Editar" nos
@@ -308,15 +330,18 @@ class PredefinicoesSecao extends StatelessWidget {
         DefesaOpcoes(estado: e, escolher: escolherDefesa, editar: editarDefesa),
         const SizedBox(height: 12),
         const TituloSecao('Ataque'),
-        const Text('Na hora de atacar, um toque num destes preenche as tropas e a formação.', style: estiloNota),
+        const Text('Na hora de atacar, um toque num destes preenche as tropas.', style: estiloNota),
         const SizedBox(height: 8),
         _GradeFormacoes(
           cartoes: [
-            const _CartaoFormacao(
-              chave: Key('ataque_todas'),
+            _CartaoFormacao(
+              chave: const Key('ataque_todas'),
               icone: Icons.groups,
               titulo: 'Todas as tropas',
-              linhas: ['Sem formação', 'Todas em casa atacam'],
+              linhas: [
+                'Todas em casa atacam',
+                if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false),
+              ],
             ),
             _CartaoFormacao(
               chave: const Key('ataque_civilizacao'),
@@ -324,7 +349,9 @@ class PredefinicoesSecao extends StatelessWidget {
               titulo: civAtaque == null ? 'Formação da civilização' : nomeFormacao(civAtaque.id),
               linhas: civAtaque == null
                   ? const ['A civilização não traz formação de ataque']
-                  : const ['Da civilização', 'Todas em casa atacam'],
+                  : e.formacoesGerais
+                  ? const ['Da civilização', 'Todas em casa atacam']
+                  : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.ataque)],
               bloqueado: civAtaque == null,
             ),
             for (final (i, p) in e.ataquesSalvos.indexed)
@@ -334,7 +361,7 @@ class PredefinicoesSecao extends StatelessWidget {
                       chave: Key('ataque_$i'),
                       icone: Icons.gps_fixed,
                       titulo: p.nome,
-                      linhas: _linhasMontada(p),
+                      linhas: _linhasMontada(e, p, defesa: false),
                       aoTocar: () => editarAtaque(i),
                       editar: () => editarAtaque(i),
                     ),
@@ -465,7 +492,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
     final guiado = GuiaControlador.of(context)?.guiaFormacao ?? false;
     final tropas = _tropas;
     final total = tropas.values.fold(0, (s, q) => s + q);
-    final escolhida = _formacoes.where((f) => f.id == _formacao).firstOrNull;
+    final escolhida = _e.formacoesGerais ? _formacoes.where((f) => f.id == _formacao).firstOrNull : null;
     final formacaoVale = escolhida == null || escolhida.atende(tropas);
     final nome = _nome.text.trim();
     final pronto = total > 0 && nome.isNotEmpty && formacaoVale;
@@ -478,8 +505,8 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
           const SizedBox(height: 4),
           Text(
             _defesa
-                ? 'Escolha quantas tropas defendem e a formação. Não custa nada.'
-                : 'Escolha quantas tropas atacam e a formação. Não custa nada.',
+                ? 'Escolha quantas tropas de cada tipo defendem. Não custa nada.'
+                : 'Escolha quantas tropas de cada tipo atacam. Não custa nada.',
             style: estiloNota,
           ),
           const SizedBox(height: 12),
@@ -502,26 +529,37 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             const SizedBox(height: 6),
           ],
           const SizedBox(height: 10),
-          const TituloSecao('Formação'),
-          for (final (id, f) in [(null, null), for (final f in _formacoes) (f.id, f)]) ...[
-            OpcaoEscolha(
-              titulo: nomeFormacao(id),
-              detalhe: f == null ? 'sem efeito' : detalheFormacao(f),
-              selecionada: id == _formacao,
-              bloqueada: f != null && !f.atende(tropas),
-              aoTocar: () => setState(() => _formacao = id),
+          if (_e.formacoesGerais) ...[
+            const TituloSecao('Formação'),
+            for (final (id, f) in [(null, null), for (final f in _formacoes) (f.id, f)]) ...[
+              OpcaoEscolha(
+                titulo: nomeFormacao(id),
+                detalhe: f == null ? 'sem efeito' : detalheFormacao(f),
+                selecionada: id == _formacao,
+                bloqueada: f != null && !f.atende(tropas),
+                aoTocar: () => setState(() => _formacao = id),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (escolhida != null && !formacaoVale) ...[
+              Mensagem(.falta, 'Falta tropa: ${nomeFormacao(escolhida.id)} ${textoRequisitos(escolhida)}.'),
+              const SizedBox(height: 8),
+            ],
+          ] else if (_formacaoCiv(_e, defesa: _defesa) case final f?) ...[
+            // decisão 34: a montagem é só de tropas; a formação da civilização vale sozinha quando elas atendem
+            Mensagem(
+              f.atende(tropas) ? .feito : .atencao,
+              f.atende(tropas)
+                  ? 'Feito: com estas tropas, vale a ${nomeFormacao(f.id)} da sua civilização.'
+                  : 'Atenção: a ${nomeFormacao(f.id)} da sua civilização só vale com ${textoRequisitos(f).replaceFirst('pede ', '')}.',
             ),
-            const SizedBox(height: 8),
-          ],
-          if (escolhida != null && !formacaoVale) ...[
-            Mensagem(.falta, 'Falta tropa: ${nomeFormacao(escolhida.id)} ${textoRequisitos(escolhida)}.'),
             const SizedBox(height: 8),
           ],
           Mensagem(
             .atencao,
             _defesa
                 ? 'Atenção: com esta defesa em uso, só estas tropas defendem. As outras não lutam nem morrem.'
-                : 'Atenção: o ataque salvo aparece na tela de ataque. Um toque preenche as tropas e a formação.',
+                : 'Atenção: o ataque salvo aparece na tela de ataque. Um toque preenche as tropas.',
           ),
           const SizedBox(height: 12),
           if (_erro case final m?) ...[Mensagem(.falta, m), const SizedBox(height: 8)],
@@ -532,7 +570,14 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             child: FilledButton(
               onPressed: !pronto || _ocupado
                   ? null
-                  : () => _enviar(Predefinicao(nome: nome, defesa: _defesa, tropas: tropas, formacao: _formacao)),
+                  : () => _enviar(
+                      Predefinicao(
+                        nome: nome,
+                        defesa: _defesa,
+                        tropas: tropas,
+                        formacao: _e.formacoesGerais ? _formacao : null,
+                      ),
+                    ),
               child: Text('Salvar ${nome.isEmpty ? (_defesa ? 'defesa' : 'ataque') : nome}'),
             ),
           ),

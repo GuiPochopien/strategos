@@ -29,8 +29,11 @@ class DemoJogoApi implements JogoApi {
     final j = await _ler('estado');
     // as respostas gravadas são de outra hora: os exércitos em marcha do demo chegam sempre daqui a 12 min
     final chegada = DateTime.now().add(const Duration(minutes: 12)).toUtc().toIso8601String();
+    // e o round acaba sempre daqui a 2 dias (as datas gravadas ficaram no passado)
+    final fim = DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String();
     return EstadoImperio.fromJson({
       ...j,
+      'round': {...j['round'] as Map<String, dynamic>, 'fim': fim},
       'marchas': [
         for (final m in j['marchas'] as List? ?? const []) {...m as Map<String, dynamic>, 'voltaEm': chegada},
       ],

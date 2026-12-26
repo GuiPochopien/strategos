@@ -42,6 +42,7 @@ import {
   type Sql,
   taxaDe,
   treinoPorLote,
+  tropasDaCivilizacao,
   turnosAtaque,
 } from "./deps.ts";
 import { ErroServico, pedidoInvalido, roundEncerrado, semImperio, semRoundAtivo } from "./erros.ts";
@@ -201,6 +202,12 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       ataque: formacaoDaCivilizacao(config, imp.estado.civilizacao, "ataque"),
       defesa: formacaoDaCivilizacao(config, imp.estado.civilizacao, "defesa"),
     },
+    // a montagem da civilização (decisão 34): as tropas em casa que entram no cartão dela, para atacar e defender
+    tropasCivilizacao: {
+      ataque: tropasDaCivilizacao(config, imp.estado.civilizacao, "ataque", estado.tropas),
+      defesa: tropasDaCivilizacao(config, imp.estado.civilizacao, "defesa", estado.tropas),
+    },
+    formacoesGerais: config.combate.formacoesGerais,
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),

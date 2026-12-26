@@ -112,21 +112,20 @@ Deno.test("combate no servidor", async (t) => {
     await t.step("predefinições: ataque e defesa separados, a da civilização; só a defesa em uso defende", async () => {
       const vazio = await chamar("estado", ana);
       assertEquals(vazio.predefinicoes, { ataque: [null, null], defesa: [null, null] });
-      assertEquals([vazio.defesaAtiva, vazio.formacaoDefesa], [null, null]);
+      // decisão 34: a formação da civilização vale sozinha em qualquer defesa (se as tropas a atendem)
+      assertEquals([vazio.defesaAtiva, vazio.formacaoDefesa], [null, "testudo"]);
       assertEquals(vazio.formacaoCivilizacao, { ataque: null, defesa: "testudo" }); // Roma: a testudo só defende
       assert(vazio.derivados.combate.formacoes.defesa.some((f: Json) => f.id === "testudo" && f.requisitos.infantaria));
       assertEquals(vazio.derivados.combate.turnosAtaque, CONFIG_JSON.acoes_turnos.atacar);
-      // a da civilização: todas as tropas com a testudo, sem ocupar posição
+      // a montagem da civilização: toda a infantaria e só o que cabe das outras tropas
+      assertEquals(vazio.tropasCivilizacao.defesa.infantaria, vazio.estado.tropas.infantaria);
+      assertEquals(vazio.formacoesGerais, false);
       assert((await acao(ana, { acao: "formacao_defesa", posicao: "civilizacao" })).ok);
       let e = await chamar("estado", ana);
       assertEquals([e.defesaAtiva, e.formacaoDefesa], [-1, "testudo"]);
       assert((await acao(ana, { acao: "formacao_defesa", posicao: null })).ok);
-      // a testudo pede 60% de infantaria
+      // a montagem é só de tropas: a formação que vier no pedido é ignorada
       const testudo = { acao: "predefinicao", posicao: 0, nome: "Testudo", papel: "defesa", formacao: "testudo" };
-      assertEquals(
-        (await acao(ana, { ...testudo, tropas: { infantaria: 10, arqueiros: 10 } })).motivo,
-        "pedido_invalido",
-      );
       assert((await acao(ana, { ...testudo, tropas: { infantaria: 30, arqueiros: 0 } })).ok);
       e = await chamar("estado", ana);
       // a primeira defesa salva passa a defender
@@ -135,11 +134,10 @@ Deno.test("combate no servidor", async (t) => {
         nome: "Testudo",
         papel: "defesa",
         tropas: { infantaria: 30 },
-        formacao: "testudo",
+        formacao: null,
       });
       const ataque = { acao: "predefinicao", posicao: 1, nome: "Rápido", papel: "ataque", tropas: { infantaria: 20 } };
       assert((await acao(ana, { ...ataque, formacao: null })).ok);
-      assertEquals((await acao(ana, { ...ataque, formacao: "cunha" })).motivo, "pedido_invalido"); // pede cavalaria
       assertEquals((await acao(ana, { ...ataque, posicao: 2 })).motivo, "pedido_invalido"); // 2 de ataque
       assertEquals((await acao(ana, { ...ataque, tropas: { espioes: 5 } })).motivo, "pedido_invalido");
       assertEquals((await acao(ana, { ...ataque, papel: "nenhum" })).motivo, "pedido_invalido");
@@ -147,7 +145,7 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals((await acao(ana, { acao: "formacao_defesa", posicao: 1 })).motivo, "pedido_invalido");
       assert((await acao(ana, { acao: "formacao_defesa", posicao: null })).ok);
       e = await chamar("estado", ana);
-      assertEquals([e.defesaAtiva, e.formacaoDefesa], [null, null]);
+      assertEquals([e.defesaAtiva, e.formacaoDefesa], [null, "testudo"]);
       assert((await acao(ana, { acao: "formacao_defesa", posicao: 0 })).ok);
       assert((await acao(ana, { acao: "predefinicao", papel: "ataque", posicao: 1, apagar: true })).ok);
       e = await chamar("estado", ana);
@@ -274,7 +272,7 @@ Deno.test("combate no servidor", async (t) => {
       assert(r.relatorio.sucesso, "a chance é alta; deveria ter acertado");
       const alvo = (await chamar("alvos", ana)).alvos.find((a: Json) => a.id === t20);
       assertEquals(alvo.espionagem.relatorio.forcaDefesaEstimada, r.relatorio.forcaDefesaEstimada);
-      assertEquals(alvo.espionagem.relatorio.formacaoDefesa, "muralha_de_escudos");
+      assertEquals(alvo.espionagem.relatorio.formacaoDefesa, null); // os carros do Egito só atacam (decisão 34)
       // com o relatório, a estimativa passa a contar a composição vista e a espionagem
       assertNotEquals((await previa(ana, ataque)).forcaAtaqueEstimada, antes);
       // depois da validade, o relatório some da lista

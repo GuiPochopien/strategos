@@ -55,11 +55,14 @@ void main() {
 
   test('lê alvos, relatórios e o combate do estado', () {
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    expect(e.formacaoDefesa, 'muralha_de_escudos');
+    // decisão 34: sem formações gerais; Cartago só tem os mercenários, que atacam
+    expect(e.formacaoDefesa, isNull);
+    expect(e.formacoesGerais, isFalse);
+    expect(e.tropasCivilizacao.ataque, isNotEmpty);
     expect(e.elo, greaterThan(0));
     expect(e.combate.turnosAtaque, greaterThan(0));
-    expect(e.combate.formacoesAtaque.map((f) => f.id), containsAll(['cunha', 'mercenarios']));
-    expect(e.combate.formacoesDefesa.map((f) => f.id), contains('emboscada'));
+    expect(e.combate.formacoesAtaque.map((f) => f.id), ['mercenarios']);
+    expect(e.combate.formacoesDefesa, isEmpty);
     expect(e.combate.custoTregua['ouro'], greaterThan(0));
 
     final lista = ListaAlvos.fromJson(respostaDemo('alvos'));

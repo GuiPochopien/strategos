@@ -12,6 +12,7 @@ import {
   type Recursos,
   type RelogioTurnos,
   type Sql,
+  tropasDaCivilizacao,
 } from "./deps.ts";
 
 export interface Imperio {
@@ -115,7 +116,17 @@ function defesaEmUso(
   civilizacao: string,
   predefinicoes: Predefinicoes,
   ativa: number | null,
+  tropas: Record<string, number>,
 ): { formacao: string | null; tropas: Record<string, number> | null } {
+  if (!config.combate.formacoesGerais) {
+    // decisão 34: a formação da civilização vale sozinha (o combate confere se as tropas que defendem a atendem);
+    // o cartão da civilização defende com a montagem dela
+    const formacao = formacaoDaCivilizacao(config, civilizacao, "defesa");
+    if (ativa === DEFESA_DA_CIVILIZACAO) {
+      return { formacao, tropas: tropasDaCivilizacao(config, civilizacao, "defesa", tropas) };
+    }
+    return { formacao, tropas: ativa === null ? null : predefinicoes.defesa?.[ativa]?.tropas ?? null };
+  }
   if (ativa === DEFESA_DA_CIVILIZACAO) {
     return { formacao: formacaoDaCivilizacao(config, civilizacao, "defesa"), tropas: null };
   }
@@ -196,7 +207,13 @@ async function carregarImperio(
     voltaEm: m.volta_em,
   }));
   const predefinicoes: Predefinicoes = { ataque: [], defesa: [], ...l.predefinicoes };
-  const defesa = defesaEmUso(await configPorId(sql, l.config_id), l.civilizacao, predefinicoes, l.defesa_ativa);
+  const defesa = defesaEmUso(
+    await configPorId(sql, l.config_id),
+    l.civilizacao,
+    predefinicoes,
+    l.defesa_ativa,
+    tropas,
+  );
 
   return {
     id: l.id,

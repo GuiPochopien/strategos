@@ -15,7 +15,7 @@
  "protegidoAte": "2026-12-05T18:00:00.000Z",
  "treguaAte": null,
  "sabotadaAte": null,
- "formacaoDefesa": "muralha_de_escudos",
+ "formacaoDefesa": null,
  "elo": 1245.8278203282016,
  "tutorial": {
   "estratagemas": 2,
@@ -217,13 +217,13 @@
    "tropas": {
     "arqueiros": 9,
     "cavalaria": 13,
-    "infantaria": 71
+    "infantaria": 72
    },
    "saque": {
-    "ouro": 258,
-    "ferro": 25,
-    "pedra": 25,
-    "comida": 194
+    "ouro": 369,
+    "ferro": 36,
+    "pedra": 36,
+    "comida": 277
    }
   }
  ],
@@ -235,7 +235,7 @@
     "tropas": {
      "cavalaria": 10
     },
-    "formacao": "cunha"
+    "formacao": null
    },
    null
   ],
@@ -247,7 +247,7 @@
      "arqueiros": 10,
      "infantaria": 40
     },
-    "formacao": "muralha_de_escudos"
+    "formacao": null
    },
    null
   ]
@@ -255,22 +255,31 @@
  "defesaAtiva": 0,
  "formacaoCivilizacao": {
   "ataque": "mercenarios",
-  "defesa": "mercenarios"
+  "defesa": null
  },
+ "tropasCivilizacao": {
+  "ataque": {
+   "infantaria": 10
+  },
+  "defesa": {
+   "infantaria": 10
+  }
+ },
+ "formacoesGerais": false,
  "estado": {
   "civilizacao": "cartago",
   "terreno": "floresta",
-  "provincias": 34,
-  "provinciasMax": 34,
+  "provincias": 33,
+  "provinciasMax": 33,
   "recursos": {
-   "ouro": 1680,
-   "comida": 7475,
-   "pedra": 3158,
-   "ferro": 1429
+   "ouro": 807,
+   "comida": 7492,
+   "pedra": 3167,
+   "ferro": 1447
   },
-  "populacao": 640,
+  "populacao": 630,
   "moral": 82,
-  "prestigio": 19.213777074276944,
+  "prestigio": 23.51849050105151,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -279,10 +288,10 @@
   "tropas": {
    "infantaria": 10,
    "arqueiros": 0,
-   "espioes": 25,
+   "espioes": 20,
    "cavalaria": 0
   },
-  "turnos": 45,
+  "turnos": 44,
   "bonusTardio": false,
   "muralha": 1,
   "desgasteDia": 4,
@@ -291,75 +300,75 @@
   "tropasFora": {
    "arqueiros": 9,
    "cavalaria": 13,
-   "infantaria": 71
+   "infantaria": 72
   }
  },
  "derivados": {
-  "provinciasLivres": 22,
-  "capacidadePopulacao": 640,
+  "provinciasLivres": 21,
+  "capacidadePopulacao": 630,
   "producaoPorTurno": {
    "ouro": 60,
-   "comida": 62,
-   "pedra": 35,
+   "comida": 60,
+   "pedra": 34,
    "ferro": 14
   },
   "producaoDetalhada": {
-   "fator": 0.9778357235984355,
+   "fator": 0.9784735812133072,
    "linhas": {
     "ouro": [
      {
       "fonte": "mercado",
-      "valor": 52.5684485006519
+      "valor": 52.6027397260274
      },
      {
       "fonte": "provincias_livres",
-      "valor": 43.02477183833116
+      "valor": 41.0958904109589
      },
      {
       "fonte": "imposto",
-      "valor": 11.264667535853977
+      "valor": 11.095890410958903
      },
      {
       "fonte": "tropas",
-      "valor": -46
+      "valor": -43.8
      }
     ],
     "comida": [
      {
       "fonte": "fazenda",
-      "valor": 44.0026075619296
+      "valor": 44.031311154598825
      },
      {
       "fonte": "provincias_livres",
-      "valor": 64.53715775749674
+      "valor": 61.64383561643835
      },
      {
       "fonte": "tropas",
-      "valor": -27
+      "valor": -26.700000000000003
      },
      {
       "fonte": "populacao",
-      "valor": -19.2
+      "valor": -18.9
      }
     ],
     "pedra": [
      {
       "fonte": "mina",
-      "valor": 14.667535853976533
+      "valor": 14.677103718199607
      },
      {
       "fonte": "provincias_livres",
-      "valor": 21.51238591916558
+      "valor": 20.54794520547945
      },
      {
       "fonte": "muralha",
-      "valor": -0.68
+      "valor": -0.66
      }
     ],
     "ferro": [
      {
       "fonte": "mina",
-      "valor": 14.667535853976533
+      "valor": 14.677103718199607
      }
     ]
    }
@@ -419,7 +428,7 @@
    "turnos": 1
   },
   "custoExplorar": {
-   "ouro": 225,
+   "ouro": 218,
    "turnos": 2
   },
   "tiposConstrucao": [
@@ -431,17 +440,17 @@
   ],
   "turnosMaximo": 108,
   "moralMaximo": 100,
-  "riquezaPorTurno": 217.04276401564536,
+  "riquezaPorTurno": 212.76135029354208,
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 600000,
-   "prestigio": -0.5764133122283077,
+   "prestigio": -0.7055547150315462,
    "muralha": 0,
    "moral": 0
   },
   "militar": {
-   "soldados": 103,
-   "limiteExercito": 256,
+   "soldados": 104,
+   "limiteExercito": 252,
    "tiposTropa": [
     "cerco",
     "espioes",
@@ -489,7 +498,7 @@
     }
    },
    "treino": {
-    "porLote": 64,
+    "porLote": 63,
     "turnos": 1
    },
    "descontoTropas": {
@@ -505,8 +514,8 @@
     },
     "bonus": 0.02,
     "bonusProximo": 0.04,
-    "manutencaoPedra": 0.68,
-    "manutencaoPorNivel": 0.68,
+    "manutencaoPedra": 0.66,
+    "manutencaoPorNivel": 0.66,
     "derrotaPerdeNiveis": 1
    },
    "exercicio": {
@@ -530,41 +539,6 @@
    "formacoes": {
     "ataque": [
      {
-      "id": "cunha",
-      "civilizacao": null,
-      "custoOuroPorSoldado": 5,
-      "efeitos": {
-       "ataque": 1.15
-      },
-      "requisitos": {
-       "cavalaria": 0.3
-      }
-     },
-     {
-      "id": "flanco",
-      "civilizacao": null,
-      "custoOuroPorSoldado": 0,
-      "efeitos": {
-       "cavalaria": 1.3,
-       "infantaria": 0.9
-      },
-      "requisitos": {
-       "cavalaria": 0.4
-      }
-     },
-     {
-      "id": "muralha_de_escudos",
-      "civilizacao": null,
-      "custoOuroPorSoldado": 0,
-      "efeitos": {
-       "ataque": 0.85,
-       "defesa": 1.2
-      },
-      "requisitos": {
-       "infantaria": 0.5
-      }
-     },
-     {
       "id": "mercenarios",
       "civilizacao": "cartago",
       "custoOuroPorSoldado": 10,
@@ -574,37 +548,12 @@
       "requisitos": {}
      }
     ],
-    "defesa": [
-     {
-      "id": "emboscada",
-      "civilizacao": null,
-      "custoOuroPorSoldado": 0,
-      "efeitos": {
-       "defesa": 1.15,
-       "revelada_se_chance_espionagem_acima": 0.8
-      },
-      "requisitos": {
-       "arqueiros": 0.3
-      }
-     },
-     {
-      "id": "muralha_de_escudos",
-      "civilizacao": null,
-      "custoOuroPorSoldado": 0,
-      "efeitos": {
-       "ataque": 0.85,
-       "defesa": 1.2
-      },
-      "requisitos": {
-       "infantaria": 0.5
-      }
-     }
-    ]
+    "defesa": []
    },
    "tregua": {
     "custo": {
-     "ouro": 808,
-     "comida": 103,
+     "ouro": 796,
+     "comida": 104,
      "pedra": 0,
      "ferro": 0
     },
@@ -614,11 +563,11 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 1680,
-   "comida": 7475,
-   "pedra": 3158,
-   "ferro": 1429
+   "ouro": 807,
+   "comida": 7492,
+   "pedra": 3167,
+   "ferro": 1447
   },
-  "populacao": 640
+  "populacao": 630
  }
 }

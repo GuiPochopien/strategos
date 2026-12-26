@@ -115,6 +115,8 @@ export interface ConfigCombate {
   retorno: { minutos: Record<string, number>; marchaForcadaReducao: number; fatorTreino: number };
   /** Quantas composições próprias (tropas e formação) o jogador pode salvar para atacar e para defender. */
   predefinicoes: { ataque: number; defesa: number };
+  /** Se false, só a formação da civilização existe, e ela vale sozinha quando as tropas atendem (decisão 34). */
+  formacoesGerais: boolean;
 }
 
 export interface ConfigCivilizacao {
@@ -739,6 +741,7 @@ export function carregarConfig(json: unknown): Config {
         ataque: num(json, "combate.predefinicoes.ataque"),
         defesa: num(json, "combate.predefinicoes.defesa"),
       },
+      formacoesGerais: bool(json, "combate.formacoes_gerais"),
     },
     formacoes,
     elo: {

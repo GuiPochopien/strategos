@@ -155,9 +155,12 @@ class _SuaDefesa extends StatelessWidget {
             _ => e.defesa?.nome ?? 'Todas as tropas',
           },
           detalhe: switch ((e.defesaAtiva, e.defesa)) {
+            (defesaDaCivilizacao, _) when !e.formacoesGerais =>
+              '${descreverTropas(e.tropasCivilizacao.defesa)}. Toque para trocar.',
             (defesaDaCivilizacao, _) => 'Todas as tropas em casa, com a formação. Toque para trocar.',
+            (_, final d?) when !e.formacoesGerais => descreverTropas(d.tropas),
             (_, final d?) => '${nomeFormacao(d.formacao)} · ${descreverTropas(d.tropas)}',
-            _ => 'Sem formação. Toque para escolher ou montar uma defesa.',
+            _ => 'Todas as tropas em casa defendem. Toque para escolher ou montar uma defesa.',
           },
           destaque: e.defesaAtiva == null,
           aoTocar: mudarFormacao,

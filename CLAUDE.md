@@ -220,6 +220,17 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     49,5 → 49). Os testes que comparam com o simulador desligam (`configJson()` dos testes). O app nunca mostra frações
     de recursos (`variacao` arredonda para baixo).
 
+34. Formações só da civilização (decisão do dono, `combate.formacoes_gerais: false`): saem as formações gerais (muralha
+    de escudos, cunha, flanco, emboscada); a montagem é só de tropas (a formação do pedido é ignorada e gravada null) e a
+    formação da civilização vale sozinha quando as tropas que lutam têm a parte pedida (regras `formacaoAutomatica`; no
+    ataque o servidor a escolhe, e sem ouro para o custo dela, como os mercenários de Cartago, ataca sem ela; na defesa
+    `formacaoDefesa` é sempre a da civilização e o combate confere os requisitos). Para defender, só as formações com
+    efeito na defesa (os carros do Egito só atacam). O cartão da civilização é a montagem dela (`tropasDaCivilizacao`):
+    todas as tropas dos tipos pedidos e, dos outros, só o que cabe sem cair abaixo do mínimo. /estado traz
+    `tropasCivilizacao {ataque, defesa}` e `formacoesGerais`. Os bônus das civilizações continuam. Os testes que
+    comparam com o simulador ligam as gerais (`configJson()`; `configJogoComFormacoesGerais()`).
+    O topo do app diz "Round acaba em N dias" / "Último dia do round" no lugar de "Dia X de Y".
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
