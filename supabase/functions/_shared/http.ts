@@ -141,6 +141,15 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
     } catch (e) {
       if (e instanceof ErroServico) return erro(e.status, e.codigo, e.message);
       console.error(e);
+      // tabela ou coluna que não existe: o servidor é mais novo que o banco (faltou aplicar as migrações)
+      const codigo = (e as { code?: string })?.code;
+      if (codigo === "42P01" || codigo === "42703") {
+        return erro(
+          500,
+          "banco_desatualizado",
+          "o banco de dados está numa versão mais antiga que o servidor: rode npx supabase db push --remote",
+        );
+      }
       return erro(500, "erro_interno", "erro inesperado no servidor");
     }
   };

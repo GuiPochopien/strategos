@@ -267,6 +267,17 @@ Deno.test("alianças no servidor", async (t) => {
       assertEquals([depois.proximo.nome, depois.proximo.temImperio], ["Alfa 2", false]);
       assertEquals((await chamar("round", ana)).temImperio, false);
     });
+
+    await t.step("banco sem a migração: o erro diz para rodar o db push", async () => {
+      await sql`drop table alianca_membros cascade`;
+      let erro = "";
+      try {
+        await chamar("encerramento", ana);
+      } catch (e) {
+        erro = String(e);
+      }
+      assert(erro.includes("banco_desatualizado") && erro.includes("db push"), erro);
+    });
   } finally {
     await sql.end();
   }
