@@ -6,6 +6,7 @@
  * mudar uma regra, rode `ferramentas/copiar_regras.ts`; o teste copia_regras.test.ts confere.
  */
 export * from "./regras/mod.ts";
+export { CONFIG_ATUAL } from "./regras/config_atual.ts";
 
 import postgres from "npm:postgres@3.4.11";
 export { postgres };

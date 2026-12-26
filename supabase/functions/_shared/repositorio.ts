@@ -5,6 +5,7 @@
 import {
   carregarConfig,
   type Config,
+  CONFIG_ATUAL,
   type EstadoImperio,
   type EstratagemasAtivos,
   formacaoDaCivilizacao,
@@ -136,13 +137,30 @@ function defesaEmUso(
 
 const cacheConfig = new Map<string, Config>();
 
+/**
+ * Completa o config gravado de um round com o que falta nele e existe no game_config.json atual (blocos de partes
+ * novas do jogo, como as alianças, que vieram depois de o round ser criado). O que está gravado nunca muda: os números
+ * do round continuam os dele; só as chaves ausentes vêm do atual. Listas e valores simples ficam como estão; um valor
+ * gravado que hoje é um bloco (formato que mudou) vira o bloco atual.
+ */
+export function completarConfig(gravado: unknown, atual: unknown): unknown {
+  const ehObjeto = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!ehObjeto(atual)) return gravado;
+  // o formato mudou (um número virou um bloco): o código novo não lê o antigo, então vale o bloco atual
+  if (!ehObjeto(gravado)) return atual;
+  const r: Record<string, unknown> = { ...gravado };
+  for (const [k, v] of Object.entries(atual)) r[k] = k in gravado ? completarConfig(gravado[k], v) : v;
+  return r;
+}
+
 /** Configs são imutáveis no banco, então podem ficar em memória para sempre. */
 export async function configPorId(sql: Sql, id: string): Promise<Config> {
   const guardada = cacheConfig.get(id);
   if (guardada) return guardada;
   const [linha] = await sql`select conteudo from config_regras where id = ${id}`;
   if (!linha) throw new Error(`config ${id} não existe`);
-  const config = carregarConfig(linha.conteudo);
+  const config = carregarConfig(completarConfig(linha.conteudo, CONFIG_ATUAL));
   cacheConfig.set(id, config);
   return config;
 }

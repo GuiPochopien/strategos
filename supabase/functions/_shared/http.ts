@@ -141,6 +141,14 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
     } catch (e) {
       if (e instanceof ErroServico) return erro(e.status, e.codigo, e.message);
       console.error(e);
+      // as regras gravadas do round não servem para este servidor nem completadas com as atuais
+      if (e instanceof Error && e.name === "ErroConfig") {
+        return erro(
+          500,
+          "config_do_round",
+          `as regras gravadas neste round são antigas demais para o servidor (${e.message}): crie um round novo`,
+        );
+      }
       // tabela ou coluna que não existe: o servidor é mais novo que o banco (faltou aplicar as migrações)
       const codigo = (e as { code?: string })?.code;
       if (codigo === "42P01" || codigo === "42703") {

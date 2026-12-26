@@ -3,7 +3,7 @@
  * fonte (pacotes/regras). Se falhar: rode `deno run --allow-read --allow-write ferramentas/copiar_regras.ts`.
  */
 import { assertEquals } from "@std/assert";
-import { arquivosDasRegras } from "../../ferramentas/copiar_regras.ts";
+import { arquivosDasRegras, moduloConfigAtual } from "../../ferramentas/copiar_regras.ts";
 
 Deno.test("a cópia das regras para o deploy está igual a pacotes/regras", () => {
   const raiz = new URL("../../", import.meta.url);
@@ -15,4 +15,10 @@ Deno.test("a cópia das regras para o deploy está igual a pacotes/regras", () =
     const copia = Deno.readTextFileSync(new URL(`supabase/functions/_shared/regras/${f}`, raiz));
     assertEquals(copia === fonte, true, `${f} está desatualizado: rode ferramentas/copiar_regras.ts`);
   }
+  const config = Deno.readTextFileSync(new URL("supabase/functions/_shared/regras/config_atual.ts", raiz));
+  assertEquals(
+    config === moduloConfigAtual(),
+    true,
+    "config_atual.ts desatualizado: rode ferramentas/copiar_regras.ts",
+  );
 });

@@ -19,6 +19,16 @@ export function arquivosDasRegras(): string[] {
   return ["mod.ts", ...src];
 }
 
+/**
+ * O game_config.json atual como módulo, para o servidor completar o config gravado de um round antigo com os blocos
+ * que vieram depois (ver `completarConfig` em repositorio.ts).
+ */
+export function moduloConfigAtual(): string {
+  const json = Deno.readTextFileSync(new URL("game_config.json", RAIZ));
+  return "// deno-fmt-ignore-file\n// Cópia gerada do game_config.json atual: não editar (ferramentas/copiar_regras.ts).\n" +
+    `export const CONFIG_ATUAL: Record<string, unknown> = ${JSON.stringify(JSON.parse(json))};\n`;
+}
+
 function copiar() {
   try {
     Deno.removeSync(destino, { recursive: true });
@@ -29,6 +39,7 @@ function copiar() {
   for (const f of arquivosDasRegras()) {
     Deno.copyFileSync(new URL(f, origem), new URL(f, destino));
   }
+  Deno.writeTextFileSync(new URL("config_atual.ts", destino), moduloConfigAtual());
   Deno.writeTextFileSync(
     new URL("LEIA-ME.md", destino),
     "# Cópia gerada: não editar\n\nCópia de `pacotes/regras` para o deploy das Edge Functions. Edite em `pacotes/regras` e rode\n" +
