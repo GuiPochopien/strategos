@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,7 +58,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
   };
 
   /// Ataques salvos (atualizados aqui quando o jogador salva um).
-  late List<PredefinicaoAtaque?> _predefinicoes = widget.estado.predefinicoesAtaque;
+  late List<Predefinicao?> _predefinicoes = widget.estado.predefinicoes;
 
   (Atacar, ResultadoCombate)? _previa;
   bool _ocupado = false;
@@ -84,6 +82,9 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   void _mudou(VoidCallback f) => setState(() {
     f();
+    // a formação escolhida deixa de valer se as tropas mudarem e não tiverem mais a parte mínima pedida
+    final formacao = widget.estado.combate.formacoesAtaque.where((x) => x.id == _formacao).firstOrNull;
+    if (formacao != null && !formacao.atende(_tropas)) _formacao = null;
     _previa = null;
     _erro = null;
   });
@@ -103,20 +104,26 @@ class _AtaqueTelaState extends State<AtaqueTela> {
   }
 
   /// Preenche a montagem com um ataque salvo: as tropas (até o que o império tem em casa) e a formação.
-  void _aplicar(PredefinicaoAtaque p) => _mudou(() {
+  void _aplicar(Predefinicao p) => _mudou(() {
     for (final t in _tropasDisponiveis) {
       _quantidades[t]!.text = '${(p.tropas[t] ?? 0).clamp(0, widget.estado.tropas[t] ?? 0)}';
     }
     final formacoes = widget.estado.combate.formacoesAtaque.map((f) => f.id);
-    _formacao = formacoes.contains(p.formacao) ? p.formacao : null;
+    _formacao = formacoes.contains(p.formacao) ? p.formacao : null; // _mudou confere os requisitos
   });
 
   /// Salva a montagem atual numa posição escolhida pelo jogador, com um nome.
   Future<void> _salvar() async {
-    final escolha = await escolherPredefinicao(context, predefinicoes: _predefinicoes);
+    final civ = widget.estado.posicaoCivilizacao;
+    // a primeira posição é da formação da civilização: só recebe um ataque com ela
+    final livres = [
+      for (final (i, _) in _predefinicoes.indexed)
+        if (civ == null || i != 0 || (!civ.defesa && civ.formacao == _formacao)) i,
+    ];
+    final escolha = await escolherPredefinicao(context, predefinicoes: _predefinicoes, livres: livres);
     if (escolha == null || !mounted) return;
     final (posicao, nome) = escolha;
-    final p = PredefinicaoAtaque(nome: nome, tropas: _tropas, formacao: _formacao);
+    final p = Predefinicao(nome: nome, tropas: _tropas, formacao: _formacao);
     await _executar(() async {
       final r = await widget.api.acaoCombate(SalvarPredefinicao(posicao, p));
       if (!mounted) return;
@@ -214,7 +221,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               ],
             ),
           ),
-          if (_predefinicoes.any((p) => p != null)) ...[
+          if (_predefinicoes.any((p) => p != null && !p.defesa)) ...[
             const SizedBox(height: 16),
             const TituloSecao('Ataques salvos'),
             Wrap(
@@ -222,7 +229,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               runSpacing: 8,
               children: [
                 for (final p in _predefinicoes)
-                  if (p != null)
+                  if (p != null && !p.defesa)
                     ActionChip(
                       avatar: const Icon(Icons.bookmark, size: 18, color: Cores.carmim),
                       label: Text('${p.nome} · ${inteiro(p.soldados)}'),
@@ -287,19 +294,21 @@ class _AtaqueTelaState extends State<AtaqueTela> {
           ),
           const SizedBox(height: 16),
           const TituloSecao('Formação'),
-          for (final (id, detalhe, custo) in [
-            (null, 'sem efeito', null),
-            for (final f in c.formacoesAtaque)
-              (
-                f.id,
-                descreverEfeitos(f.efeitos) + (f.civilizacao != null ? ' · exclusiva' : ''),
-                f.custoOuroPorSoldado > 0 ? '${numeroCurto(f.custoOuroPorSoldado)} ouro/soldado' : null,
-              ),
-          ]) ...[
+          for (final (id, f) in [(null, null), for (final f in c.formacoesAtaque) (f.id, f)]) ...[
             OpcaoEscolha(
               titulo: nomeFormacao(id),
-              detalhe: detalhe,
-              direita: custo,
+              detalhe: switch (f) {
+                null => 'sem efeito',
+                final f => [
+                  descreverEfeitos(f.efeitos),
+                  if (textoRequisitos(f) case final r when r.isNotEmpty) r,
+                  if (f.civilizacao != null) 'exclusiva',
+                ].join(' · '),
+              },
+              direita: f != null && f.custoOuroPorSoldado > 0
+                  ? '${inteiro(f.custoOuroPorSoldado.floor())} ouro/soldado'
+                  : null,
+              bloqueada: f != null && !f.atende(_tropas),
               selecionada: id == _formacao,
               aoTocar: () => _mudou(() => _formacao = id),
             ),
@@ -320,14 +329,10 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     _Comparacao(forcaAtaque: forca, relatorio: widget.relatorio?.$2),
                     const SizedBox(height: 8),
                   ],
-                  TabelaCusto(
-                    linhas: linhasDeCusto(
-                      custo: resultado.custo,
-                      producao: resultado.producao,
-                      turnosGastos: resultado.turnosGastos,
-                      recursos: widget.estado.recursos,
-                      turnos: widget.estado.turnos,
-                    ),
+                  quadroDaAcao(
+                    custo: resultado.custo,
+                    producao: resultado.producao,
+                    turnosGastos: resultado.turnosGastos,
                   ),
                   if (resultado.minutosRetorno case final m? when m > 0) ...[
                     const SizedBox(height: 8),
@@ -573,22 +578,30 @@ class _LinhaQuantidade extends StatelessWidget {
 }
 
 /// Pergunta em que posição salvar o ataque e com que nome. Devolve (posição, nome) ou null.
-Future<(int, String)?> escolherPredefinicao(BuildContext context, {required List<PredefinicaoAtaque?> predefinicoes}) =>
-    showModalBottomSheet<(int, String)>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Cores.fundo,
-      shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
-      builder: (context) => Padding(
-        padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SafeArea(child: _EscolherPredefinicao(predefinicoes: predefinicoes)),
-      ),
-    );
+Future<(int, String)?> escolherPredefinicao(
+  BuildContext context, {
+  required List<Predefinicao?> predefinicoes,
+  required List<int> livres,
+}) => showModalBottomSheet<(int, String)>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Cores.fundo,
+  shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(12))),
+  builder: (context) => Padding(
+    padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
+      child: _EscolherPredefinicao(predefinicoes: predefinicoes, livres: livres),
+    ),
+  ),
+);
 
 class _EscolherPredefinicao extends StatefulWidget {
-  const _EscolherPredefinicao({required this.predefinicoes});
+  const _EscolherPredefinicao({required this.predefinicoes, required this.livres});
 
-  final List<PredefinicaoAtaque?> predefinicoes;
+  final List<Predefinicao?> predefinicoes;
+
+  /// Posições que podem receber este ataque (a da civilização só com a formação dela).
+  final List<int> livres;
 
   @override
   State<_EscolherPredefinicao> createState() => _EscolherPredefinicaoState();
@@ -596,7 +609,10 @@ class _EscolherPredefinicao extends StatefulWidget {
 
 class _EscolherPredefinicaoState extends State<_EscolherPredefinicao> {
   /// Primeira posição vazia (ou a primeira, se todas estiverem ocupadas).
-  late int _posicao = max(0, widget.predefinicoes.indexWhere((p) => p == null));
+  late int _posicao = widget.livres.firstWhere(
+    (i) => widget.predefinicoes[i] == null,
+    orElse: () => widget.livres.firstOrNull ?? 0,
+  );
   late final _nome = TextEditingController(text: 'Ataque ${_posicao + 1}');
 
   @override
@@ -621,7 +637,12 @@ class _EscolherPredefinicaoState extends State<_EscolherPredefinicao> {
           for (final (i, p) in widget.predefinicoes.indexed) ...[
             OpcaoEscolha(
               titulo: '${i + 1}. ${p?.nome ?? 'Vazio'}',
-              detalhe: p == null ? 'livre' : '${descreverTropas(p.tropas)} · ${nomeFormacao(p.formacao)}',
+              detalhe: switch (p) {
+                _ when !widget.livres.contains(i) => 'da formação da sua civilização',
+                null => 'livre',
+                final p => '${p.defesa ? 'Defesa' : 'Ataque'} · ${descreverTropas(p.tropas)}',
+              },
+              bloqueada: !widget.livres.contains(i),
               selecionada: i == _posicao,
               aoTocar: () => setState(() {
                 _posicao = i;

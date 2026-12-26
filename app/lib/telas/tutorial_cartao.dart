@@ -18,7 +18,7 @@ import 'tutorial_conclusao.dart';
   RequisitoGovernarLote(:final n) => ('Governe $n turnos de uma vez', 'Império → Governar'),
   RequisitoSimples(tipo: 'explorar') => ('Explore uma província', 'Império → Explorar'),
   RequisitoSimples(tipo: 'treinar') => ('Treine tropas', 'aba Exército'),
-  RequisitoSimples(tipo: 'formacao_defesa') => ('Escolha a formação de defesa', 'aba Exército'),
+  RequisitoSimples(tipo: 'formacao_defesa') => ('Salve uma defesa', 'aba Exército'),
   RequisitoSimples(tipo: 'espionar_treino') => ('Espione um império de treino', 'aba Atacar'),
   RequisitoSimples(tipo: 'composicao') => ('Ataque mandando mais de um tipo de tropa', 'aba Atacar'),
   RequisitoSimples(tipo: 'atacar_treino') => ('Ataque um império de treino', 'aba Atacar'),

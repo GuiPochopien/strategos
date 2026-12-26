@@ -14,6 +14,7 @@ import 'explicacoes.dart';
 import 'folhas_combate.dart';
 import 'imperio_tela.dart';
 import 'painel_acao.dart';
+import 'predefinicoes.dart';
 import 'treino_folha.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
@@ -140,17 +141,18 @@ class _JogoTelaState extends State<JogoTela> {
     _recarregar();
   }
 
-  Future<void> _mudarFormacaoDefesa() async {
+  Future<void> _escolherDefesa() async {
     if (!GuiaControlador.permite(context, 'formacao_defesa')) return;
-    final e = _ultimo!;
-    final mudou = await escolherFormacaoDefesa(
-      context,
-      api: widget.api,
-      formacoes: e.combate.formacoesDefesa,
-      atual: e.formacaoDefesa,
-    );
+    final mudou = await escolherDefesa(context, api: widget.api, estado: _ultimo!);
     if (mudou != true || !mounted) return;
-    _depoisDaAcao('Feito: formação de defesa trocada.');
+    _depoisDaAcao('Feito: defesa trocada.');
+  }
+
+  Future<void> _editarPredefinicao(int posicao) async {
+    if (!GuiaControlador.permite(context, 'predefinicao')) return;
+    final resumo = await editarPredefinicao(context, api: widget.api, estado: _ultimo!, posicao: posicao);
+    if (resumo == null || !mounted) return;
+    _depoisDaAcao(resumo);
   }
 
   Future<void> _pedirTregua() async {
@@ -283,7 +285,8 @@ class _JogoTelaState extends State<JogoTela> {
                         ultimaAcao: _ultimaAcao,
                         abrirAcao: _abrirAcao,
                         treinar: _treinar,
-                        mudarFormacaoDefesa: _mudarFormacaoDefesa,
+                        escolherDefesa: _escolherDefesa,
+                        editarPredefinicao: _editarPredefinicao,
                         comprarEstratagema: () => _estratagema(e, const ComprarEstratagemas(1)),
                         usarEstratagema: (tipo) => _estratagema(e, UsarEstratagema(tipo)),
                         recarregar: _recarregar,
@@ -292,7 +295,10 @@ class _JogoTelaState extends State<JogoTela> {
                         api: widget.api,
                         estado: e,
                         ultimaAcao: _ultimaAcao,
-                        mudarFormacaoDefesa: _mudarFormacaoDefesa,
+                        // sem predefinição de defesa ainda, o toque abre a montagem de uma
+                        mudarDefesa: e.predefinicoes.any((p) => p?.defesa ?? false)
+                            ? _escolherDefesa
+                            : () => _editarPredefinicao(posicaoParaDefesa(e)),
                         pedirTregua: _pedirTregua,
                         aoMudar: _recarregar,
                       ),

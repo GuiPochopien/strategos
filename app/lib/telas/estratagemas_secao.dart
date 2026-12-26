@@ -214,33 +214,19 @@ class _ConfirmarState extends State<_Confirmar> {
               AsyncSnapshot(data: final EstratagemaAceito r) => Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  TabelaCusto(
-                    linhas: switch (widget.pedido) {
-                      ComprarEstratagemas() => [
-                        (
-                          rotulo: 'Prestígio',
-                          custa: r.custoPrestigio,
-                          tem: prestigio,
-                          fica: prestigio - r.custoPrestigio,
-                        ),
+                  switch (widget.pedido) {
+                    ComprarEstratagemas() => QuadroCusto(
+                      custo: ['${inteiro(r.custoPrestigio.floor())} prestígio'],
+                      ganha: [r.n == 1 ? '1 estratagema' : '${r.n} estratagemas'],
+                      rodape: [
+                        LinhaValor(rotulo: 'Prestígio depois', valor: inteiro((prestigio - r.custoPrestigio).floor())),
                       ],
-                      UsarEstratagema() => [
-                        (rotulo: 'Estratagemas', custa: 1, tem: e.disponiveis.toDouble(), fica: e.disponiveis - 1.0),
-                      ],
-                    },
-                    rodape: switch (widget.pedido) {
-                      ComprarEstratagemas() => [
-                        LinhaValor(
-                          rotulo: 'Estratagemas',
-                          valor: '${inteiro(e.disponiveis)} → ${inteiro(e.disponiveis + r.n)}',
-                          cor: Cores.verde,
-                        ),
-                      ],
-                      UsarEstratagema() => [
-                        if (r.ate case final ate?) LinhaValor(rotulo: 'Dura até', valor: dataHora(ate)),
-                      ],
-                    },
-                  ),
+                    ),
+                    UsarEstratagema() => QuadroCusto(
+                      custo: const ['1 estratagema'],
+                      rodape: [if (r.ate case final ate?) LinhaValor(rotulo: 'Dura até', valor: dataHora(ate))],
+                    ),
+                  },
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _ocupado ? null : _confirmar,

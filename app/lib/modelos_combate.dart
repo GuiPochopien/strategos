@@ -21,6 +21,7 @@ class Formacao {
     required this.civilizacao,
     required this.custoOuroPorSoldado,
     required this.efeitos,
+    this.requisitos = const {},
   });
 
   final String id;
@@ -30,11 +31,22 @@ class Formacao {
   final double custoOuroPorSoldado;
   final Map<String, double> efeitos;
 
+  /// Fração mínima de cada tipo de tropa para a formação valer (ex.: testudo, infantaria 0,6).
+  final Map<String, double> requisitos;
+
+  /// As tropas dadas atendem aos requisitos (a mesma conta do servidor, só para avisar antes).
+  bool atende(Map<String, int> tropas) {
+    final total = tropas.entries.where((t) => t.key != 'espioes').fold(0, (s, t) => s + t.value);
+    if (total == 0) return requisitos.isEmpty;
+    return requisitos.entries.every((r) => (tropas[r.key] ?? 0) / total + 1e-9 >= r.value);
+  }
+
   factory Formacao.fromJson(Map<String, dynamic> j) => Formacao(
     id: j['id'] as String,
     civilizacao: j['civilizacao'] as String?,
     custoOuroPorSoldado: _d(j['custoOuroPorSoldado']),
     efeitos: _numeros(j['efeitos']),
+    requisitos: _numeros(j['requisitos']),
   );
 }
 
@@ -554,18 +566,22 @@ class IniciarTregua extends PedidoCombate {
   Map<String, Object?> toJson() => {'acao': 'tregua'};
 }
 
-/// Ataque salvo pelo jogador: tropas por tipo e formação, para preencher a montagem com um toque.
-class PredefinicaoAtaque {
-  const PredefinicaoAtaque({required this.nome, required this.tropas, required this.formacao});
+/// Predefinição salva pelo jogador (ataque ou defesa): tropas por tipo e formação.
+class Predefinicao {
+  const Predefinicao({required this.nome, required this.tropas, required this.formacao, this.defesa = false});
 
   final String nome;
+
+  /// De defesa (só as tropas dela defendem quando está em uso); senão, de ataque.
+  final bool defesa;
   final Map<String, int> tropas;
   final String? formacao;
 
   int get soldados => tropas.values.fold(0, (s, q) => s + q);
 
-  factory PredefinicaoAtaque.fromJson(Map<String, dynamic> j) => PredefinicaoAtaque(
+  factory Predefinicao.fromJson(Map<String, dynamic> j) => Predefinicao(
     nome: j['nome'] as String,
+    defesa: j['papel'] == 'defesa',
     tropas: {for (final MapEntry(:key, :value) in (j['tropas'] as Map).entries) '$key': (value as num).toInt()},
     formacao: j['formacao'] as String?,
   );
@@ -576,15 +592,16 @@ class SalvarPredefinicao extends PedidoCombate {
   const SalvarPredefinicao(this.posicao, this.predefinicao);
 
   final int posicao;
-  final PredefinicaoAtaque? predefinicao;
+  final Predefinicao? predefinicao;
 
   @override
   Map<String, Object?> toJson() => switch (predefinicao) {
-    null => {'acao': 'predefinicao_ataque', 'posicao': posicao, 'apagar': true},
+    null => {'acao': 'predefinicao', 'posicao': posicao, 'apagar': true},
     final p => {
-      'acao': 'predefinicao_ataque',
+      'acao': 'predefinicao',
       'posicao': posicao,
       'nome': p.nome,
+      'papel': p.defesa ? 'defesa' : 'ataque',
       'tropas': {
         for (final MapEntry(:key, :value) in p.tropas.entries)
           if (value > 0) key: value,
@@ -594,14 +611,18 @@ class SalvarPredefinicao extends PedidoCombate {
   };
 }
 
-class MudarFormacaoDefesa extends PedidoCombate {
-  const MudarFormacaoDefesa(this.formacao);
+/// Escolhe a predefinição de defesa em uso (posição), ou nenhuma (null: todas as tropas defendem).
+class EscolherDefesa extends PedidoCombate {
+  const EscolherDefesa(this.posicao);
 
-  final String? formacao;
+  final int? posicao;
 
   @override
-  Map<String, Object?> toJson() => {'acao': 'formacao_defesa', 'formacao': formacao};
+  Map<String, Object?> toJson() => {'acao': 'formacao_defesa', 'posicao': posicao};
 }
+
+/// A posição reservada à formação própria da civilização (a primeira).
+typedef PosicaoCivilizacao = ({String formacao, bool defesa});
 
 /// Resposta de prévia ou ação de combate.
 sealed class ResultadoCombate {

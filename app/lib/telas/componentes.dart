@@ -262,11 +262,15 @@ class OpcaoEscolha extends StatelessWidget {
     required this.selecionada,
     this.aoTocar,
     this.direita,
+    this.bloqueada = false,
   });
 
   final String titulo;
   final String detalhe;
   final bool selecionada;
+
+  /// Opção que não pode ser escolhida agora (aparece apagada).
+  final bool bloqueada;
   final VoidCallback? aoTocar;
 
   /// Texto curto à direita (ex.: custo).
@@ -277,36 +281,40 @@ class OpcaoEscolha extends StatelessWidget {
     return Semantics(
       selected: selecionada,
       button: true,
-      child: Material(
-        color: selecionada ? Cores.selecionado : Cores.cartao,
-        shape: RoundedRectangleBorder(
-          borderRadius: .circular(8),
-          side: BorderSide(color: selecionada ? Cores.carmim : Cores.borda),
-        ),
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: .circular(8),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const .symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: .start,
-                      children: [
-                        Text(titulo, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
-                        Text(detalhe, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
-                      ],
+      enabled: !bloqueada,
+      child: Opacity(
+        opacity: bloqueada ? 0.5 : 1,
+        child: Material(
+          color: selecionada ? Cores.selecionado : Cores.cartao,
+          shape: RoundedRectangleBorder(
+            borderRadius: .circular(8),
+            side: BorderSide(color: selecionada ? Cores.carmim : Cores.borda),
+          ),
+          child: InkWell(
+            onTap: bloqueada ? null : aoTocar,
+            borderRadius: .circular(8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const .symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        children: [
+                          Text(titulo, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
+                          Text(detalhe, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (direita case final d?)
-                    Padding(
-                      padding: const .only(left: 8),
-                      child: Text(d, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
-                    ),
-                ],
+                    if (direita case final d?)
+                      Padding(
+                        padding: const .only(left: 8),
+                        child: Text(d, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -421,34 +429,46 @@ class Mensagem extends StatelessWidget {
   }
 }
 
-/// Uma linha da tabela de custo: quanto custa, quanto o império tem e com quanto fica.
-typedef LinhaCusto = ({String rotulo, double custa, double tem, double fica});
+/// Quadro direto do custo de uma ação (pedido do dono): "Custo" com o que se paga, um item por linha
+/// ("1 turno", "226 ouro"), e "Ganha"/"Perde" com o que os turnos produzem. Números inteiros, para baixo.
+class QuadroCusto extends StatelessWidget {
+  const QuadroCusto({
+    super.key,
+    required this.custo,
+    this.ganha = const [],
+    this.perde = const [],
+    this.rodape = const [],
+  });
 
-/// Tabela de custo do guia de estilo (Custo / Tem / Depois; Depois já conta a produção dos turnos gastos), com um rodapé opcional.
-/// Linha que fica negativa aparece em vermelho.
-class TabelaCusto extends StatelessWidget {
-  const TabelaCusto({super.key, required this.linhas, this.rodape = const []});
+  /// O que a ação paga, um item por linha.
+  final List<String> custo;
 
-  final List<LinhaCusto> linhas;
+  /// O que o império ganha com a ação (produção dos turnos, recompensa), um item por linha.
+  final List<String> ganha;
 
-  /// Linhas "rótulo … valor" embaixo da tabela (o que muda depois da ação).
+  /// O que o império perde além do custo (produção negativa nos turnos).
+  final List<String> perde;
+
+  /// Linhas "rótulo … valor" embaixo (o que muda depois da ação).
   final List<Widget> rodape;
 
-  static const _num = TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]);
-  static const _cab = TextStyle(fontSize: 12, fontWeight: .w600, color: Cores.textoSuave);
-
-  Widget _linha(List<Widget> celulas, {bool ultima = false}) => Container(
-    padding: const .symmetric(vertical: 8),
-    decoration: BoxDecoration(
-      border: ultima ? null : const Border(bottom: BorderSide(color: Cores.borda)),
-    ),
-    child: Row(
+  Widget _grupo(String titulo, List<String> itens, Color? cor) => Padding(
+    padding: const .only(bottom: 8),
+    child: Column(
+      crossAxisAlignment: .start,
       children: [
-        Expanded(flex: 5, child: celulas[0]),
-        for (final c in celulas.skip(1))
-          Expanded(
-            flex: 4,
-            child: Align(alignment: .centerRight, child: c),
+        Text(
+          titulo,
+          style: const TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.textoMedio),
+        ),
+        const SizedBox(height: 2),
+        for (final item in itens)
+          Padding(
+            padding: const .only(left: 4, top: 2),
+            child: Text(
+              '•  $item',
+              style: TextStyle(fontSize: 15, color: cor, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
           ),
       ],
     ),
@@ -456,7 +476,7 @@ class TabelaCusto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const .fromLTRB(14, 4, 14, 8),
+    padding: const .fromLTRB(14, 12, 14, 4),
     decoration: BoxDecoration(
       color: Cores.cartao,
       border: Border.all(color: Cores.borda),
@@ -465,24 +485,37 @@ class TabelaCusto extends StatelessWidget {
     child: Column(
       crossAxisAlignment: .stretch,
       children: [
-        _linha(const [
-          SizedBox.shrink(),
-          Text('Custo', style: _cab),
-          Text('Tem', style: _cab),
-          Text('Depois', style: _cab),
-        ]),
-        for (final (i, l) in linhas.indexed)
-          _linha([
-            Text(l.rotulo, style: const TextStyle(fontSize: 14)),
-            Text(inteiro(l.custa.ceil()), style: _num.copyWith(fontWeight: .w600)),
-            Text(inteiro(l.tem), style: _num),
-            Text(inteiro(l.fica), style: _num.copyWith(color: l.fica < 0 ? Cores.falta : null)),
-          ], ultima: i == linhas.length - 1 && rodape.isEmpty),
-        if (rodape.isNotEmpty) ...[const Divider(), ...rodape],
+        _grupo('Custo', custo.isEmpty ? const ['nada'] : custo, null),
+        if (ganha.isNotEmpty) _grupo('Ganha', ganha, Cores.verde),
+        if (perde.isNotEmpty) _grupo('Perde', perde, Cores.falta),
+        if (rodape.isNotEmpty) ...[const Divider(height: 8), ...rodape, const SizedBox(height: 8)],
       ],
     ),
   );
 }
+
+/// "1 turno", "5 turnos".
+String textoTurnos(int n) => n == 1 ? '1 turno' : '${inteiro(n)} turnos';
+
+/// "226 ouro", "5 ferro": um item por recurso maior que zero, arredondado para baixo.
+List<String> itensRecursos(Map<String, double> valores) => [
+  for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+    if ((valores[r] ?? 0).floor() > 0) '${inteiro(valores[r]!.floor())} ${rotulo(r)}',
+];
+
+/// Quadro de uma ação com turnos: custo (turnos e recursos) e o que a produção dos turnos dá ou tira.
+QuadroCusto quadroDaAcao({
+  required Map<String, double> custo,
+  Map<String, double> producao = const {},
+  required int turnosGastos,
+  List<String> ganhaMais = const [],
+  List<Widget> rodape = const [],
+}) => QuadroCusto(
+  custo: [if (turnosGastos > 0) textoTurnos(turnosGastos), ...itensRecursos(custo)],
+  ganha: [...itensRecursos(producao), ...ganhaMais],
+  perde: itensRecursos({for (final MapEntry(:key, :value) in producao.entries) key: -value}),
+  rodape: rodape,
+);
 
 /// Colunas para [n] quadros, no máximo [maximo], sem deixar a última linha quase vazia:
 /// 6 em 3 + 3 (e não 5 + 1), 5 numa linha só, 7 em 4 + 3.

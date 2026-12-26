@@ -7,7 +7,6 @@ import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/estratagemas_secao.dart';
-import 'package:strategos/telas/combate_textos.dart';
 
 import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/tutorial_conclusao.dart';
@@ -187,7 +186,6 @@ void main() {
   testWidgets('ação em lote: custo automático, confirmação e recarga', (tester) async {
     final api = await abrirLogado(tester);
     final leituras = api.leiturasEstado;
-    final e = EstadoImperio.fromJson(respostaDemo('estado'));
 
     await tester.tap(find.text('Construir'));
     await esperar(tester);
@@ -197,10 +195,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('quantidade')), '5');
     await esperar(tester);
     expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
-    // tabela de custo: Custo / Tem / Depois, com o que o império tem agora
-    expect(find.text('Tem'), findsOneWidget);
-    expect(find.text('Depois'), findsOneWidget);
-    expect(find.text(inteiro(e.recursos['ouro']!)), findsWidgets);
+    // quadro direto: Custo (turnos e recursos, um por linha) e o que os turnos produzem
+    expect(find.text('Custo'), findsOneWidget);
+    expect(find.text('•  5 turnos'), findsOneWidget);
+    expect(find.text('Ganha'), findsOneWidget);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);
@@ -263,14 +261,17 @@ void main() {
     await tester.pump();
     expect(find.textContaining('${e.soldados} / ${inteiro(e.militar.limiteExercito)} soldados'), findsOneWidget);
     expect(find.text('Infantaria'), findsOneWidget);
-    expect(find.text(nomeFormacao(e.formacaoDefesa)), findsOneWidget); // formação de defesa
-    expect(find.text('Cavalaria'), findsOneWidget); // ataque salvo no modo demonstração
+    expect(find.text('Escudos'), findsOneWidget); // a defesa em uso
+    expect(find.text('3. Cavalaria'), findsOneWidget); // ataque salvo no modo demonstração
 
     // um botão só para treinar vários tipos de uma vez
     await tester.tap(find.text('Treinar tropas'));
     await esperar(tester);
     expect(find.text('TREINAR TROPAS'), findsOneWidget);
-    expect(find.textContaining('33 ouro · 5 ferro'), findsWidgets); // Cartago: 30 × 1,1
+    // custo de uma unidade, um recurso por linha (Cartago: 30 × 1,1 = 33)
+    expect(find.text('33 ouro'), findsWidgets);
+    expect(find.text('5 ferro'), findsWidgets);
+    expect(find.textContaining('tem '), findsNothing);
     expect(api.previas, isNot(contains(containsPair('acao', 'treinar')))); // nada escolhido ainda
     await tester.enterText(find.byKey(const Key('treinar_infantaria')), '10');
     await esperar(tester);
@@ -280,7 +281,7 @@ void main() {
       'acao': 'treinar',
       'tropas': {'infantaria': 10, 'arqueiros': 1},
     });
-    expect(find.text('Depois'), findsOneWidget);
+    expect(find.text('Custo'), findsWidgets);
     await tester.tap(find.text('Treinar 11 tropas'));
     await esperar(tester);
     await tester.pump(const Duration(seconds: 1));
@@ -294,6 +295,41 @@ void main() {
     await esperar(tester);
     expect(find.text('EXERCÍCIO MILITAR'), findsOneWidget);
     expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
+  });
+
+  testWidgets('predefinição de defesa: a formação só vale com a parte mínima de cada tropa', (tester) async {
+    final api = await abrirLogado(tester);
+    api.respostaAcaoCombate = (_) => const CombateAceito();
+    await tester.tap(find.text('Exército').last);
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('2. Escudos'), 200);
+    await tester.tap(find.text('2. Escudos'));
+    await esperar(tester);
+    expect(find.text('PREDEFINIÇÃO DE DEFESA'), findsOneWidget);
+    expect(find.textContaining('só estas tropas defendem'), findsOneWidget);
+
+    // muralha de escudos pede 50% de infantaria: com 1 de 11, não vale
+    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '1');
+    await tester.pump();
+    expect(find.textContaining('Falta tropa: Muralha de escudos pede 50% de infantaria'), findsOneWidget);
+    final salvar = find.widgetWithText(FilledButton, 'Salvar Escudos');
+    expect(tester.widget<FilledButton>(salvar).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '30');
+    await tester.pump();
+    await tester.ensureVisible(salvar);
+    await tester.tap(salvar);
+    await esperar(tester);
+    expect(api.pedidosCombate.last, {
+      'rota': 'acao',
+      'acao': 'predefinicao',
+      'posicao': 1,
+      'nome': 'Escudos',
+      'papel': 'defesa',
+      'tropas': {'infantaria': 30, 'arqueiros': 10},
+      'formacao': 'muralha_de_escudos',
+    });
+    expect(find.text('Feito: "Escudos" salva.'), findsOneWidget);
   });
 
   testWidgets('aba Exército: exército em marcha com o tempo que falta, as tropas e o saque', (tester) async {

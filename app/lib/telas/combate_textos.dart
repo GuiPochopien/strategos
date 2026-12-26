@@ -30,9 +30,15 @@ String descreverEfeitos(Map<String, double> efeitos) => [
 /// Linha da formação: efeitos e custo por soldado, se houver.
 String detalheFormacao(Formacao f) => [
   descreverEfeitos(f.efeitos),
+  if (textoRequisitos(f) case final r when r.isNotEmpty) r,
   if (f.custoOuroPorSoldado > 0) '${numeroCurto(f.custoOuroPorSoldado)} ouro por soldado',
   if (f.civilizacao != null) 'exclusiva',
 ].join(' · ');
+
+/// "pede 60% de infantaria" (vazio se a formação não pede nada).
+String textoRequisitos(Formacao f) => f.requisitos.isEmpty
+    ? ''
+    : 'pede ${[for (final MapEntry(:key, :value) in f.requisitos.entries) '${percentual(value)} de ${rotulo(key)}'].join(' e ')}';
 
 /// "Infantaria 40%, arqueiros 25%, …" (do maior para o menor, sem os zerados).
 String descreverComposicao(Map<String, double> composicao) {

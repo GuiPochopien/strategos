@@ -143,7 +143,9 @@ class EstadoImperio {
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
     this.estratagemas = const Estratagemas(),
     this.marchas = const [],
-    this.predefinicoesAtaque = const [],
+    this.predefinicoes = const [],
+    this.defesaAtiva,
+    this.posicaoCivilizacao,
     this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
@@ -215,8 +217,17 @@ class EstadoImperio {
   /// Exércitos voltando de ataques, do que chega antes ao que chega depois.
   final List<Marcha> marchas;
 
-  /// Ataques salvos pelo jogador (tropas e formação); null nas posições vazias.
-  final List<PredefinicaoAtaque?> predefinicoesAtaque;
+  /// Predefinições de ataque e de defesa (tropas e formação); null nas posições vazias.
+  final List<Predefinicao?> predefinicoes;
+
+  /// Posição da predefinição de defesa em uso; null = todas as tropas defendem, sem formação.
+  final int? defesaAtiva;
+
+  /// A primeira posição é da formação própria da civilização (null se ela não tem).
+  final PosicaoCivilizacao? posicaoCivilizacao;
+
+  /// A predefinição de defesa em uso, se houver.
+  Predefinicao? get defesa => defesaAtiva == null ? null : predefinicoes.elementAtOrNull(defesaAtiva!);
 
   /// Tropas fora de casa (em marcha), por tipo: não defendem nem podem ser enviadas.
   final Map<String, int> tropasFora;
@@ -286,10 +297,15 @@ class EstadoImperio {
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
       estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
       marchas: [for (final m in j['marchas'] as List? ?? const []) Marcha.fromJson(m as Map<String, dynamic>)],
-      predefinicoesAtaque: [
-        for (final p in j['predefinicoesAtaque'] as List? ?? const [])
-          p == null ? null : PredefinicaoAtaque.fromJson(p as Map<String, dynamic>),
+      predefinicoes: [
+        for (final p in j['predefinicoes'] as List? ?? const [])
+          p == null ? null : Predefinicao.fromJson(p as Map<String, dynamic>),
       ],
+      defesaAtiva: (j['defesaAtiva'] as num?)?.toInt(),
+      posicaoCivilizacao: switch (j['posicaoCivilizacao']) {
+        {'formacao': final String f, 'papel': final String p} => (formacao: f, defesa: p == 'defesa'),
+        _ => null,
+      },
       tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
       imposto: switch (derivados['imposto']) {

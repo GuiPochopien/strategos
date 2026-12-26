@@ -8,7 +8,6 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
-import 'combate_textos.dart';
 import 'componentes.dart';
 import 'painel_acao.dart';
 import 'guia.dart';
@@ -88,14 +87,10 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
   Widget _custo(CombateAceito r) {
     final e = widget.estado;
     if (e == null) return CaixaLinhas(linhas: linhasPrevia(r));
-    return TabelaCusto(
-      linhas: linhasDeCusto(
-        custo: r.custo,
-        producao: r.producao,
-        turnosGastos: r.turnosGastos,
-        recursos: e.recursos,
-        turnos: e.turnos,
-      ),
+    return quadroDaAcao(
+      custo: r.custo,
+      producao: r.producao,
+      turnosGastos: r.turnosGastos,
       rodape: [if (r.duracaoTreguaHoras case final h?) LinhaValor(rotulo: 'Duração', valor: '${numeroCurto(h)} h')],
     );
   }
@@ -166,114 +161,3 @@ List<(String, String)> linhasPrevia(CombateAceito r) => [
   ],
   if (r.duracaoTreguaHoras case final h?) ('Duração', '${numeroCurto(h)} h'),
 ];
-
-/// Escolha da formação de defesa. Não custa nada: ao tocar, o servidor grava.
-/// Devolve true se mudou.
-Future<bool?> escolherFormacaoDefesa(
-  BuildContext context, {
-  required JogoApi api,
-  required List<Formacao> formacoes,
-  required String? atual,
-}) => _abrirFolha(context, _FormacaoDefesa(api: api, formacoes: formacoes, atual: atual));
-
-class _FormacaoDefesa extends StatefulWidget {
-  const _FormacaoDefesa({required this.api, required this.formacoes, required this.atual});
-
-  final JogoApi api;
-  final List<Formacao> formacoes;
-  final String? atual;
-
-  @override
-  State<_FormacaoDefesa> createState() => _FormacaoDefesaState();
-}
-
-class _FormacaoDefesaState extends State<_FormacaoDefesa> {
-  bool _ocupado = false;
-  String? _erro;
-
-  /// Formação tocada, ainda não salva: o aviso aparece antes de confirmar.
-  late String? _escolhida = widget.atual;
-
-  Future<void> _salvar(String? id) async {
-    if (id == widget.atual) {
-      Navigator.of(context).pop(false);
-      return;
-    }
-    setState(() {
-      _ocupado = true;
-      _erro = null;
-    });
-    try {
-      final r = await widget.api.acaoCombate(MudarFormacaoDefesa(id));
-      if (!mounted) return;
-      switch (r) {
-        case CombateAceito():
-          Navigator.of(context).pop(true);
-        case CombateRecusado(:final mensagem):
-          setState(() => _erro = mensagem);
-      }
-    } on ErroJogo catch (e) {
-      setState(() => _erro = e.mensagem);
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final guiado = GuiaControlador.of(context)?.guiaFormacao ?? false;
-    final mudou = _escolhida != widget.atual;
-    return SingleChildScrollView(
-      padding: const .fromLTRB(20, 16, 20, 20),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          const Text('FORMAÇÃO DE DEFESA', style: estiloTituloTela),
-          const SizedBox(height: 4),
-          const Text(
-            'Todas as tropas em casa defendem. Não custa nada.',
-            style: TextStyle(fontSize: 13, color: Cores.textoMedio),
-          ),
-          const SizedBox(height: 12),
-          for (final (id, detalhe) in [
-            (null, 'sem efeito'),
-            for (final f in widget.formacoes) (f.id, detalheFormacao(f)),
-          ]) ...[
-            AlvoGuia(
-              ativo: guiado && !mudou && id == widget.formacoes.firstOrNull?.id,
-              texto: 'Escolha uma formação: ela protege você de todos os ataques até mudar de novo.',
-              child: OpcaoEscolha(
-                titulo: nomeFormacao(id),
-                detalhe: detalhe,
-                selecionada: id == _escolhida,
-                aoTocar: _ocupado ? null : () => setState(() => _escolhida = id),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (mudou) ...[
-            const SizedBox(height: 4),
-            Mensagem(
-              .atencao,
-              _escolhida == null
-                  ? 'Atenção: sem formação, suas tropas defendem sem nenhum efeito.'
-                  : 'Atenção: todos os ataques que você sofrer usam só ${nomeFormacao(_escolhida)}, até você mudar.',
-            ),
-            const SizedBox(height: 12),
-            AlvoGuia(
-              ativo: guiado,
-              balaoNoTopo: true,
-              texto: 'Leia o aviso e toque para salvar a formação.',
-              child: FilledButton(
-                onPressed: _ocupado ? null : () => _salvar(_escolhida),
-                child: Text(_escolhida == null ? 'Defender sem formação' : 'Defender com ${nomeFormacao(_escolhida)}'),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (_erro case final e?) Mensagem(.falta, e),
-        ],
-      ),
-    );
-  }
-}

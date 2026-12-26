@@ -18,7 +18,7 @@ class AtacarPainel extends StatefulWidget {
     required this.api,
     required this.estado,
     required this.ultimaAcao,
-    required this.mudarFormacaoDefesa,
+    required this.mudarDefesa,
     required this.pedirTregua,
     required this.aoMudar,
   });
@@ -28,7 +28,7 @@ class AtacarPainel extends StatefulWidget {
 
   /// Mensagem "Feito" da última ação, se houver.
   final String? ultimaAcao;
-  final VoidCallback mudarFormacaoDefesa;
+  final VoidCallback mudarDefesa;
   final VoidCallback pedirTregua;
 
   /// Uma ação de combate mudou o império: o estado precisa ser lido de novo.
@@ -99,11 +99,7 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 ],
               ),
               const SizedBox(height: 16),
-              _SuaDefesa(
-                estado: widget.estado,
-                mudarFormacao: widget.mudarFormacaoDefesa,
-                pedirTregua: widget.pedirTregua,
-              ),
+              _SuaDefesa(estado: widget.estado, mudarFormacao: widget.mudarDefesa, pedirTregua: widget.pedirTregua),
               const SizedBox(height: 8),
               UltimaAcao(widget.ultimaAcao),
               const SizedBox(height: 16),
@@ -153,22 +149,13 @@ class _SuaDefesa extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         const TituloSecao('Sua defesa'),
-        if (e.formacaoDefesa == null) ...[
-          const Aviso(
-            titulo: 'Sem formação de defesa',
-            texto: 'Seu exército se defende sem formação. Escolha uma: não custa nada e vale até você mudar.',
-          ),
-          const SizedBox(height: 8),
-        ],
         BotaoAcao(
-          titulo: 'Formação: ${nomeFormacao(e.formacaoDefesa)}',
-          detalhe: e.formacaoDefesa == null
-              ? 'Sem efeito. Toque para escolher.'
-              : [
-                  for (final f in c.formacoesDefesa)
-                    if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
-                ].join(),
-          destaque: e.formacaoDefesa == null,
+          titulo: e.defesa?.nome ?? 'Todas as tropas',
+          detalhe: switch (e.defesa) {
+            final d? => '${nomeFormacao(d.formacao)} · ${descreverTropas(d.tropas)}',
+            null => 'Sem formação. Toque para montar uma defesa.',
+          },
+          destaque: e.defesa == null,
           aoTocar: mudarFormacao,
         ),
         const SizedBox(height: 8),
@@ -180,10 +167,7 @@ class _SuaDefesa extends StatelessWidget {
           BotaoAcao(
             titulo: 'Pedir trégua',
             detalhe: '${numeroCurto(c.duracaoTreguaHoras)} h sem ataques',
-            itens: [
-              for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-                if ((c.custoTregua[r] ?? 0) > 0) '${numeroCurto(c.custoTregua[r]!)} $r',
-            ],
+            itens: itensRecursos(c.custoTregua),
             aoTocar: pedirTregua,
           ),
       ],

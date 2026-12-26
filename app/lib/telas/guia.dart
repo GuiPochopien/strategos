@@ -80,7 +80,8 @@ class GuiaControlador extends ChangeNotifier {
   /// O passo guiado é feito com este pedido de combate (para destacar o Confirmar da folha).
   bool guiaPedido(PedidoCombate p) => switch (p) {
     Espionar() => guiaEspionar,
-    MudarFormacaoDefesa() => guiaFormacao,
+    EscolherDefesa() => guiaFormacao,
+    SalvarPredefinicao(:final predefinicao?) when predefinicao.defesa => guiaFormacao,
     _ => false,
   };
 

@@ -3,15 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
-import 'combate_textos.dart';
 import 'componentes.dart';
 import 'estratagemas_secao.dart';
 import 'painel_acao.dart';
 import 'guia.dart';
 import 'marchas_secao.dart';
+import 'predefinicoes.dart';
 
 /// Aba Exército do protótipo: as tropas do império (com a parte de cada tipo no exército), um botão
-/// para treinar vários tipos de uma vez, o exercício militar, a formação de defesa e os ataques salvos.
+/// para treinar vários tipos de uma vez, o exercício militar, a defesa em uso e as predefinições.
 class ExercitoPainel extends StatelessWidget {
   const ExercitoPainel({
     super.key,
@@ -19,7 +19,8 @@ class ExercitoPainel extends StatelessWidget {
     required this.ultimaAcao,
     required this.abrirAcao,
     required this.treinar,
-    required this.mudarFormacaoDefesa,
+    required this.escolherDefesa,
+    required this.editarPredefinicao,
     required this.comprarEstratagema,
     required this.usarEstratagema,
     this.recarregar,
@@ -35,7 +36,8 @@ class ExercitoPainel extends StatelessWidget {
   final VoidCallback treinar;
   final VoidCallback comprarEstratagema;
   final void Function(String tipo) usarEstratagema;
-  final VoidCallback mudarFormacaoDefesa;
+  final VoidCallback escolherDefesa;
+  final void Function(int posicao) editarPredefinicao;
 
   /// Pede o estado de novo ao servidor (quando um exército em marcha chega).
   final VoidCallback? recarregar;
@@ -101,39 +103,7 @@ class ExercitoPainel extends StatelessWidget {
           aoTocar: restantes > 0 ? () => abrirAcao(.exercicio) : null,
         ),
         const SizedBox(height: 16),
-        const Text('Formação de defesa', style: estiloTitulo),
-        const SizedBox(height: 8),
-        AlvoGuia(
-          ativo: GuiaControlador.of(context)?.guiaFormacao ?? false,
-          texto: 'Toque para escolher a formação de defesa. Não custa nada.',
-          child: BotaoAcao(
-            titulo: nomeFormacao(e.formacaoDefesa),
-            detalhe: e.formacaoDefesa == null
-                ? 'Sem efeito. Toque para escolher.'
-                : [
-                    for (final f in e.combate.formacoesDefesa)
-                      if (f.id == e.formacaoDefesa) descreverEfeitos(f.efeitos),
-                  ].join(),
-            destaque: e.formacaoDefesa == null,
-            aoTocar: mudarFormacaoDefesa,
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text('Ataques salvos', style: estiloTitulo),
-        const SizedBox(height: 8),
-        for (final (i, p) in e.predefinicoesAtaque.indexed) ...[
-          CaixaLinhas(
-            linhas: [
-              if (p == null)
-                ('${i + 1}. Vazio', 'monte e salve na tela de ataque')
-              else ...[
-                ('${i + 1}. ${p.nome}', nomeFormacao(p.formacao)),
-                ('Tropas', descreverTropas(p.tropas)),
-              ],
-            ],
-          ),
-          const SizedBox(height: 6),
-        ],
+        PredefinicoesSecao(estado: e, editar: editarPredefinicao, escolherDefesa: escolherDefesa),
         const SizedBox(height: 10),
         EstratagemasSecao(estado: e, comprar: comprarEstratagema, usar: usarEstratagema),
       ],

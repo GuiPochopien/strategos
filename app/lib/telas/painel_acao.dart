@@ -403,17 +403,17 @@ class _Custo extends StatelessWidget {
       AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
         crossAxisAlignment: .stretch,
         children: [
-          TabelaCusto(
-            linhas: linhasDeCusto(
-              custo: custo,
-              producao: producao,
-              turnosGastos: turnosGastos,
-              recursos: recursos,
-              turnos: turnos,
-            ),
+          quadroDaAcao(
+            custo: custo,
+            producao: producao,
+            turnosGastos: turnosGastos,
             rodape: [
               if (ouroPorTurnoDepois case final o?)
-                LinhaValor(rotulo: 'Ouro por turno depois', valor: variacao(o), cor: o < 0 ? Cores.falta : Cores.verde),
+                LinhaValor(
+                  rotulo: 'Ouro por turno depois',
+                  valor: variacao(o.floorToDouble(), casas: 0),
+                  cor: o < 0 ? Cores.falta : Cores.verde,
+                ),
             ],
           ),
           if (ouroPorTurnoDepois case final o? when o < 0) ...[
@@ -438,31 +438,6 @@ class _Custo extends StatelessWidget {
     };
   }
 }
-
-/// Linhas da tabela de custo: cada recurso pago (Depois já conta a produção dos turnos) e os turnos.
-List<LinhaCusto> linhasDeCusto({
-  required Map<String, double> custo,
-  Map<String, double> producao = const {},
-  required int turnosGastos,
-  required Map<String, int> recursos,
-  required int turnos,
-}) => [
-  for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-    if ((custo[r] ?? 0) > 0)
-      (
-        rotulo: rotuloRecurso(r),
-        custa: custo[r]!,
-        tem: (recursos[r] ?? 0).toDouble(),
-        fica: (recursos[r] ?? 0) - custo[r]! + (producao[r] ?? 0),
-      ),
-  if (turnosGastos > 0 || custo.values.every((v) => v <= 0))
-    (
-      rotulo: 'Turnos',
-      custa: turnosGastos.toDouble(),
-      tem: turnos.toDouble(),
-      fica: (turnos - turnosGastos).toDouble(),
-    ),
-];
 
 /// Recusa do servidor no padrão das mensagens: diz o que falta e quanto o império tem.
 class MensagemRecusa extends StatelessWidget {

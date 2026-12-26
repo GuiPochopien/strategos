@@ -124,10 +124,11 @@ class Tutorial {
       RequisitoGovernarLote() => acao == 'governar',
       RequisitoSimples(tipo: 'explorar') => acao == 'explorar',
       RequisitoSimples(tipo: 'treinar') => acao == 'treinar',
-      RequisitoSimples(tipo: 'formacao_defesa') => acao == 'formacao_defesa',
+      RequisitoSimples(tipo: 'formacao_defesa') => acao == 'formacao_defesa' || acao == 'predefinicao',
       RequisitoSimples(tipo: 'espionar_treino') => acao == 'espionar',
-      RequisitoSimples(tipo: 'composicao') => acao == 'atacar' || acao == 'espionar' || acao == 'treinar',
-      RequisitoSimples(tipo: 'atacar_treino') => acao == 'atacar' || acao == 'espionar',
+      RequisitoSimples(tipo: 'composicao') =>
+        acao == 'atacar' || acao == 'espionar' || acao == 'treinar' || acao == 'predefinicao',
+      RequisitoSimples(tipo: 'atacar_treino') => acao == 'atacar' || acao == 'espionar' || acao == 'predefinicao',
       RequisitoSimples() => true, // passo novo que o app não conhece: o servidor decide
     };
   }

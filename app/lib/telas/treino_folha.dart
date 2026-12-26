@@ -150,10 +150,11 @@ class _FolhaTreinoState extends State<FolhaTreino> {
             ),
             const SizedBox(height: 10),
             for (final tipo in m.tiposTropa) ...[
-              _LinhaTreino(
+              LinhaQuantidade(
+                chave: Key('treinar_$tipo'),
                 tipo: tipo,
-                tem: e.tropas[tipo] ?? 0,
-                custo: m.custoTreino[tipo] ?? const {},
+                tituloLinhas: 'Custo',
+                linhas: itensRecursos(m.custoTreino[tipo] ?? const {}),
                 campo: _campos[tipo]!,
                 aoMudar: _mudou,
                 somar: (d) => _somar(tipo, d),
@@ -173,15 +174,7 @@ class _FolhaTreinoState extends State<FolhaTreino> {
                 AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
                   crossAxisAlignment: .stretch,
                   children: [
-                    TabelaCusto(
-                      linhas: linhasDeCusto(
-                        custo: custo,
-                        producao: producao,
-                        turnosGastos: turnosGastos,
-                        recursos: e.recursos,
-                        turnos: e.turnos,
-                      ),
-                    ),
+                    quadroDaAcao(custo: custo, producao: producao, turnosGastos: turnosGastos),
                     if (ouroPorTurnoDepois case final o? when o < 0) ...[
                       const SizedBox(height: 10),
                       AvisoOuroNegativo(ouroPorTurno: o),
@@ -195,7 +188,7 @@ class _FolhaTreinoState extends State<FolhaTreino> {
             AlvoGuia(
               ativo: guiado && aceita != null,
               balaoNoTopo: true,
-              texto: 'O custo já está na tabela. Toque no botão para confirmar.',
+              texto: 'O custo está acima. Toque no botão para confirmar.',
               child: FilledButton(
                 onPressed: aceita == null || _confirmando || _calculando ? null : () => _confirmar(aceita.$1),
                 child: Text(total == 0 ? 'Treinar tropas' : textoBotao(TreinarTropas(_tropas))),
@@ -208,20 +201,25 @@ class _FolhaTreinoState extends State<FolhaTreino> {
   }
 }
 
-/// Uma tropa: nome, custo de uma unidade, quantas o império tem e a quantidade a treinar.
-class _LinhaTreino extends StatelessWidget {
-  const _LinhaTreino({
+/// Uma tropa com a quantidade escolhida (− campo +): nome, um título opcional ("Custo") e linhas curtas,
+/// uma por item ("30 ouro", "5 ferro"). Usada no treino e nas predefinições.
+class LinhaQuantidade extends StatelessWidget {
+  const LinhaQuantidade({
+    super.key,
+    this.chave,
     required this.tipo,
-    required this.tem,
-    required this.custo,
+    this.tituloLinhas,
+    this.linhas = const [],
     required this.campo,
     required this.aoMudar,
     required this.somar,
   });
 
+  /// Chave do campo de texto (para os testes).
+  final Key? chave;
   final String tipo;
-  final int tem;
-  final Map<String, double> custo;
+  final String? tituloLinhas;
+  final List<String> linhas;
   final TextEditingController campo;
   final VoidCallback aoMudar;
   final void Function(int delta) somar;
@@ -258,10 +256,12 @@ class _LinhaTreino extends StatelessWidget {
             crossAxisAlignment: .start,
             children: [
               Text(rotuloRecurso(tipo), style: const TextStyle(fontWeight: .w600, fontSize: 14)),
-              Text(
-                '${listaCusto(custo)} · tem ${inteiro(tem)}',
-                style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
-              ),
+              if (tituloLinhas case final t?)
+                Text(
+                  t,
+                  style: const TextStyle(fontSize: 12, fontWeight: .w600, color: Cores.textoMedio),
+                ),
+              for (final l in linhas) Text(l, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
             ],
           ),
         ),
@@ -269,7 +269,7 @@ class _LinhaTreino extends StatelessWidget {
         SizedBox(
           width: 60,
           child: TextField(
-            key: Key('treinar_$tipo'),
+            key: chave,
             controller: campo,
             textAlign: .center,
             keyboardType: .number,

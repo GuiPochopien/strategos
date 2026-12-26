@@ -41,7 +41,7 @@ void main() {
     expect(e.imposto!.fatorCrescimento(0.05), greaterThan(1));
     for (final r in recursos) {
       final soma = e.producaoDetalhada.linhas[r]!.fold(0.0, (s, l) => s + l.valor);
-      expect(soma, closeTo(e.producaoPorTurno[r]!, 1e-6), reason: r);
+      expect((soma + 1e-9).floorToDouble(), e.producaoPorTurno[r], reason: r); // a produção do turno é inteira
     }
     expect(e.producaoDetalhada.linhas['ouro']!.map((l) => l.fonte), contains('imposto'));
     expect(e.militar.muralhaBonus, closeTo(0.02 * e.muralha, 1e-9));
@@ -267,7 +267,8 @@ void main() {
     expect(const Espionar('3').toJson(), {'acao': 'espionar', 'alvo': '3'});
     expect(const Sabotar('3').toJson(), {'acao': 'sabotar', 'alvo': '3'});
     expect(const IniciarTregua().toJson(), {'acao': 'tregua'});
-    expect(const MudarFormacaoDefesa('emboscada').toJson(), {'acao': 'formacao_defesa', 'formacao': 'emboscada'});
+    expect(const EscolherDefesa(1).toJson(), {'acao': 'formacao_defesa', 'posicao': 1});
+    expect(const EscolherDefesa(null).toJson(), {'acao': 'formacao_defesa', 'posicao': null});
     expect(
       ResultadoCombate.fromJson({'ok': false, 'motivo': 'alvo_protegido', 'mensagem': 'o alvo está protegido'}),
       isA<CombateRecusado>().having((r) => r.motivo, 'motivo', 'alvo_protegido'),

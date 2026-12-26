@@ -36,29 +36,30 @@ void main() {
     }
     expect(find.text('espionado'), findsOneWidget);
     expect(find.text('fora do seu alcance'), findsWidgets);
-    expect(find.text('Formação: Muralha de escudos'), findsOneWidget);
-    expect(find.text('Sem formação de defesa'), findsNothing);
+    expect(find.text('Escudos'), findsOneWidget); // a predefinição de defesa em uso
+    expect(find.textContaining('Muralha de escudos ·'), findsOneWidget);
     expect(find.text('Pedir trégua'), findsOneWidget);
   });
 
-  testWidgets('formação de defesa: escolher grava no servidor e recarrega', (tester) async {
+  testWidgets('defesa em uso: trocar para todas as tropas grava no servidor e recarrega', (tester) async {
     final api = await abrirAtacar(tester);
     api.respostaAcaoCombate = (_) => const CombateAceito();
     final leituras = api.leiturasEstado;
 
-    await tester.tap(find.text('Formação: Muralha de escudos'));
+    await tester.tap(find.text('Escudos'));
     await navegar(tester);
-    expect(find.text('FORMAÇÃO DE DEFESA'), findsOneWidget);
-    await tester.tap(find.text('Emboscada'));
+    expect(find.text('DEFESA EM USO'), findsOneWidget);
+    expect(find.textContaining('só as tropas de Escudos defendem'), findsOneWidget);
+    await tester.tap(find.text('Todas as tropas'));
     await navegar(tester);
-    // aviso antes de salvar: só esta formação vale na defesa
+    // aviso antes de salvar: sem formação, todas podem morrer
     expect(api.pedidosCombate, isNot(contains(containsPair('acao', 'formacao_defesa'))));
-    expect(find.textContaining('usam só Emboscada'), findsOneWidget);
-    await tester.tap(find.text('Defender com Emboscada'));
+    expect(find.textContaining('todas as tropas em casa defendem, sem formação'), findsOneWidget);
+    await tester.tap(find.text('Defender com todas as tropas'));
     await navegar(tester);
-    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'formacao': 'emboscada'});
+    expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
     expect(api.leiturasEstado, greaterThan(leituras));
-    expect(find.text('Feito: formação de defesa trocada.'), findsOneWidget);
+    expect(find.text('Feito: defesa trocada.'), findsOneWidget);
   });
 
   testWidgets('trégua: prévia do servidor e confirmação', (tester) async {
@@ -73,9 +74,9 @@ void main() {
     await tester.tap(find.text('Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'tregua'});
-    // tabela de custo: Custo, Tem e Depois de cada recurso
-    expect(find.text('Depois'), findsOneWidget);
-    expect(find.text(inteiro(previa.custo['ouro']!.ceil())), findsWidgets);
+    // quadro de custo: um item por recurso, inteiro
+    expect(find.text('Custo'), findsOneWidget);
+    expect(find.text('•  ${inteiro(previa.custo['ouro']!.floor())} ouro'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'tregua'});
@@ -162,23 +163,30 @@ void main() {
 
     await tester.tap(find.text('Saque'));
     await tester.enterText(find.byKey(const Key('tropa_infantaria')), '10');
-    await tester.tap(find.text('Cunha'));
     await tester.pump();
-    await tester.tap(find.textContaining('Ver custo'));
-    await esperar(tester);
     final tropas = {
       for (final t in ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco'])
         if ((e.tropas[t] ?? 0) > 0) t: t == 'infantaria' ? 10 : e.tropas[t]!,
     };
+    // só as formações com a parte mínima de cada tropa podem ser escolhidas
+    final formacoes = e.combate.formacoesAtaque;
+    final vale = formacoes.firstWhere((f) => f.atende(tropas));
+    for (final f in formacoes.where((f) => !f.atende(tropas))) {
+      await tester.tap(find.text(nomeFormacao(f.id)), warnIfMissed: false);
+    }
+    await tester.tap(find.text(nomeFormacao(vale.id)));
+    await tester.pump();
+    await tester.tap(find.textContaining('Ver custo'));
+    await esperar(tester);
     expect(api.pedidosCombate.last, {
       'rota': 'previa',
       'acao': 'atacar',
       'alvo': espionado.id,
       'tipo': 'saque',
       'tropas': tropas,
-      'formacao': 'cunha',
+      'formacao': vale.id,
     });
-    expect(find.text('Turnos'), findsOneWidget);
+    expect(find.text('Custo'), findsOneWidget);
     // força estimada pelo servidor, comparada com a defesa do relatório do espião
     final forca = (previaCombateDemo('atacar') as CombateAceito).forcaAtaqueEstimada!;
     expect(find.text('Força do seu ataque'), findsOneWidget);
