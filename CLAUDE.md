@@ -94,6 +94,9 @@ Servidor: toda escrita passa por `acaoEmLote`/`entrarNoRound` (servico.ts) numa 
 império é travada com FOR UPDATE antes de ler. O app manda só a intenção ({acao, tipo, n}); qualquer
 outro campo é ignorado (mas o pedido fica no histórico como chegou). Ler o estado não grava nada: os
 turnos pelo relógio só são gravados quando uma ação é confirmada.
+Config de round antigo: cada round guarda o game_config com que foi criado; ao ler, o servidor completa o que falta
+nele com o atual (`completarConfig`, cópia em `_shared/regras/config_atual.ts`, gerada pelo copiar_regras), sem mudar os
+números gravados. Bloco novo no config não pode quebrar um round em andamento.
 
 Combate (servico_combate.ts): o app manda {acao: "atacar", alvo, tipo, tropas, formacao}, {acao: "espionar",
 alvo}, {acao: "sabotar", alvo}, {acao: "tregua"} ou {acao: "formacao_defesa", formacao} pelas mesmas rotas /previa e /acao. O ataque
