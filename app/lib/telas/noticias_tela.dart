@@ -22,6 +22,16 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
 (String, Tom) textoNoticia(Noticia n) => switch (n) {
   NoticiaBatalha() => _textoBatalha(n),
   NoticiaEspionagemSofrida(:final espiao) => ('Espiões de ${espiao.nome} falharam ao espionar você.', .neutro),
+  NoticiaSabotagemFeita(sucesso: true, :final alvo, :final corteProducao, :final sabotadaAte) => (
+    'Você sabotou ${alvo.nome}: produção ${corteProducao == null ? 'cortada' : '−${percentual(corteProducao)}'}'
+        '${sabotadaAte == null ? '' : ' até ${dataHora(sabotadaAte)}'}.',
+    .bom,
+  ),
+  NoticiaSabotagemFeita(:final alvo, :final chance, :final espioesPerdidos) => (
+    'Sua sabotagem contra ${alvo.nome} falhou (chance de ${percentual(chance)}) e ele sabe quem foi. '
+        '${espioesPerdidos == 1 ? '1 espião perdido' : '${inteiro(espioesPerdidos)} espiões perdidos'}.',
+    .ruim,
+  ),
   NoticiaEspionagemFalhou(:final alvo, :final chance, :final espioesPerdidos) => (
     'Sua espionagem contra ${alvo.nome} falhou (chance de ${percentual(chance)}). '
         '${espioesPerdidos == 1 ? '1 espião perdido' : '${inteiro(espioesPerdidos)} espiões perdidos'}.',

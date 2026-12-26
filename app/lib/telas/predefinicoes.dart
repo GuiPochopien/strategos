@@ -43,8 +43,26 @@ Map<String, int> _soldadosEmCasa(EstadoImperio e) => {
 /// A formação [id] na lista dada, se estiver lá.
 Formacao? _formacao(List<Formacao> lista, String? id) => lista.where((f) => f.id == id).firstOrNull;
 
-/// As opções de defesa: todas as tropas, a formação da civilização e as defesas montadas (ou "Criar defesa").
-/// Um toque numa opção pronta chama [escolher]; numa vazia, [editar]. "Editar" muda uma defesa montada.
+/// Uma grade de cartões, dois por linha (pedido do dono): "Todas as tropas" e a formação da civilização em cima,
+/// os espaços montados pelo jogador embaixo, e um "+" para mais espaços no futuro.
+class _GradeFormacoes extends StatelessWidget {
+  const _GradeFormacoes({required this.cartoes});
+
+  final List<Widget> cartoes;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .stretch,
+    children: [
+      Grade(colunas: 2, filhos: cartoes),
+      const SizedBox(height: 8),
+      const _CartaoMais(),
+    ],
+  );
+}
+
+/// Os cartões de defesa: todas as tropas, a formação da civilização e as defesas montadas (ou "Montar defesa").
+/// Um toque num cartão pronto chama [escolher]; num vazio, [editar]. "Editar" muda uma defesa montada.
 class DefesaOpcoes extends StatelessWidget {
   const DefesaOpcoes({super.key, required this.estado, required this.escolher, required this.editar});
 
@@ -59,89 +77,210 @@ class DefesaOpcoes extends StatelessWidget {
     final alvoGuia = posicaoParaDefesa(e);
     final civ = _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa);
     final civAtende = civ?.atende(_soldadosEmCasa(e)) ?? false;
-    return Column(
-      crossAxisAlignment: .stretch,
-      children: [
-        OpcaoEscolha(
+    return _GradeFormacoes(
+      cartoes: [
+        _CartaoFormacao(
+          chave: const Key('defesa_todas'),
+          icone: Icons.groups,
           titulo: 'Todas as tropas',
-          detalhe: 'Sem formação. Todas as tropas em casa defendem.',
-          selecionada: e.defesaAtiva == null,
+          linhas: const ['Sem formação', 'Todas em casa defendem'],
+          emUso: e.defesaAtiva == null,
           aoTocar: () => escolher(null),
         ),
-        const SizedBox(height: 8),
-        if (civ != null) ...[
-          OpcaoEscolha(
-            titulo: '${nomeFormacao(civ.id)} (da civilização)',
-            detalhe: civAtende
-                ? 'Todas as tropas em casa, com a ${nomeFormacao(civ.id)}.'
-                : 'Falta tropa: ${textoRequisitos(civ)}.',
-            selecionada: e.defesaAtiva == defesaDaCivilizacao,
-            bloqueada: !civAtende && e.defesaAtiva != defesaDaCivilizacao,
-            aoTocar: () => escolher(defesaDaCivilizacao),
-          ),
-          const SizedBox(height: 8),
-        ],
-        for (final (i, p) in e.defesasSalvas.indexed) ...[
+        _CartaoFormacao(
+          chave: const Key('defesa_civilizacao'),
+          icone: Icons.flag,
+          titulo: civ == null ? 'Formação da civilização' : nomeFormacao(civ.id),
+          linhas: civ == null
+              ? const ['A civilização não traz formação de defesa']
+              : civAtende
+              ? const ['Da civilização', 'Todas em casa defendem']
+              : ['Falta tropa: ${textoRequisitos(civ)}'],
+          emUso: e.defesaAtiva == defesaDaCivilizacao,
+          bloqueado: civ == null || (!civAtende && e.defesaAtiva != defesaDaCivilizacao),
+          aoTocar: () => escolher(defesaDaCivilizacao),
+        ),
+        for (final (i, p) in e.defesasSalvas.indexed)
           AlvoGuia(
             ativo: guiado && i == alvoGuia,
-            texto: 'Toque para montar a sua defesa: quantas tropas e qual formação.',
+            texto: 'Toque para montar a sua defesa: quais tropas defendem e a formação.',
             child: p == null
-                ? OpcaoEscolha(
-                    key: Key('criar_defesa_$i'),
-                    titulo: '+ Criar defesa',
-                    detalhe: 'Escolha as tropas que defendem e a formação.',
-                    selecionada: false,
-                    aoTocar: () => editar(i),
-                  )
-                : _OpcaoMontada(
+                ? _CartaoVazio(chave: Key('criar_defesa_$i'), numero: i + 1, aoTocar: () => editar(i))
+                : _CartaoFormacao(
                     chave: Key('defesa_$i'),
-                    predefinicao: p,
-                    selecionada: e.defesaAtiva == i,
+                    icone: Icons.shield,
+                    titulo: p.nome,
+                    linhas: _linhasMontada(p),
+                    emUso: e.defesaAtiva == i,
                     aoTocar: () => escolher(i),
                     editar: () => editar(i),
                   ),
           ),
-          const SizedBox(height: 8),
-        ],
       ],
     );
   }
 }
 
-/// Uma defesa ou um ataque montado, com o botão "Editar".
-class _OpcaoMontada extends StatelessWidget {
-  const _OpcaoMontada({
+/// "Muralha de escudos", "20 infantaria", "10 arqueiros": a formação e uma tropa por linha.
+List<String> _linhasMontada(Predefinicao p) => [
+  nomeFormacao(p.formacao),
+  for (final t in ordemTropas)
+    if ((p.tropas[t] ?? 0) > 0) '${inteiro(p.tropas[t]!)} ${rotulo(t)}',
+];
+
+/// Cartão da grade: ícone, nome, algumas linhas curtas, "EM USO" quando é a defesa escolhida e "Editar" nos
+/// espaços montados.
+class _CartaoFormacao extends StatelessWidget {
+  const _CartaoFormacao({
     required this.chave,
-    required this.predefinicao,
-    required this.selecionada,
-    required this.aoTocar,
-    required this.editar,
+    required this.icone,
+    required this.titulo,
+    required this.linhas,
+    this.emUso = false,
+    this.bloqueado = false,
+    this.aoTocar,
+    this.editar,
   });
 
   final Key chave;
-  final Predefinicao predefinicao;
-  final bool selecionada;
+  final IconData icone;
+  final String titulo;
+  final List<String> linhas;
+  final bool emUso;
+  final bool bloqueado;
   final VoidCallback? aoTocar;
-  final VoidCallback editar;
+  final VoidCallback? editar;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: OpcaoEscolha(
-          key: chave,
-          titulo: predefinicao.nome,
-          detalhe: '${nomeFormacao(predefinicao.formacao)} · ${descreverTropas(predefinicao.tropas)}',
-          selecionada: selecionada,
-          aoTocar: aoTocar,
+  Widget build(BuildContext context) => Semantics(
+    selected: emUso,
+    button: true,
+    enabled: !bloqueado,
+    child: Opacity(
+      opacity: bloqueado ? 0.5 : 1,
+      child: Material(
+        key: chave,
+        color: emUso ? Cores.selecionado : Cores.cartao,
+        shape: RoundedRectangleBorder(
+          borderRadius: .circular(10),
+          side: BorderSide(color: emUso ? Cores.carmim : Cores.borda, width: emUso ? 2 : 1),
+        ),
+        child: InkWell(
+          onTap: bloqueado ? null : aoTocar,
+          borderRadius: .circular(10),
+          child: Padding(
+            padding: const .fromLTRB(10, 10, 10, 6),
+            child: Column(
+              crossAxisAlignment: .center,
+              children: [
+                Icon(icone, size: 22, color: emUso ? Cores.carmim : Cores.textoMedio),
+                const SizedBox(height: 4),
+                Text(
+                  titulo,
+                  textAlign: .center,
+                  style: const TextStyle(fontWeight: .w700, fontSize: 13),
+                ),
+                const SizedBox(height: 2),
+                for (final l in linhas)
+                  Text(
+                    l,
+                    textAlign: .center,
+                    style: const TextStyle(fontSize: 11.5, color: Cores.textoSuave),
+                  ),
+                const Spacer(),
+                if (emUso)
+                  const Padding(
+                    padding: .only(top: 4),
+                    child: Text(
+                      'EM USO',
+                      style: TextStyle(fontSize: 11, fontWeight: .w700, color: Cores.carmim, letterSpacing: 1),
+                    ),
+                  ),
+                if (editar case final ed?)
+                  TextButton(
+                    onPressed: ed,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Editar'),
+                  )
+                else
+                  const SizedBox(height: 6),
+              ],
+            ),
+          ),
         ),
       ),
-      TextButton(onPressed: editar, child: const Text('Editar')),
-    ],
+    ),
   );
 }
 
-/// Seções da aba Exército: Defesa (escolha com um toque) e Ataque (os ataques montados).
+/// Espaço livre: um toque abre a montagem (as tropas que vão e a formação).
+class _CartaoVazio extends StatelessWidget {
+  const _CartaoVazio({required this.chave, required this.numero, required this.aoTocar});
+
+  final Key chave;
+  final int numero;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    key: chave,
+    color: Cores.fundo,
+    shape: RoundedRectangleBorder(
+      borderRadius: .circular(10),
+      side: const BorderSide(color: Cores.ouroVelho),
+    ),
+    child: InkWell(
+      onTap: aoTocar,
+      borderRadius: .circular(10),
+      child: Padding(
+        padding: const .all(10),
+        child: Column(
+          mainAxisAlignment: .center,
+          children: [
+            const Icon(Icons.add_circle_outline, size: 26, color: Cores.ouroVelho),
+            const SizedBox(height: 4),
+            Text('Espaço livre $numero', style: const TextStyle(fontWeight: .w700, fontSize: 13)),
+            const Text(
+              'Toque para escolher as tropas',
+              textAlign: .center,
+              style: TextStyle(fontSize: 11.5, color: Cores.textoSuave),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// O "+" para mais espaços (pedido do dono: fica à vista para quando houver mais formações personalizadas).
+class _CartaoMais extends StatelessWidget {
+  const _CartaoMais();
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: 0.6,
+    child: Container(
+      padding: const .symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: Cores.borda),
+        borderRadius: .circular(10),
+      ),
+      child: const Row(
+        mainAxisAlignment: .center,
+        children: [
+          Icon(Icons.add, size: 18, color: Cores.textoMedio),
+          SizedBox(width: 6),
+          Text('Mais espaços · em breve', style: TextStyle(fontSize: 12.5, color: Cores.textoMedio)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Seções da aba Exército: Defesa (escolha com um toque) e Ataque (os ataques montados), em grade.
 class PredefinicoesSecao extends StatelessWidget {
   const PredefinicoesSecao({
     super.key,
@@ -167,39 +306,40 @@ class PredefinicoesSecao extends StatelessWidget {
         const Text('Escolha quem defende o império. Um toque troca, sem custo.', style: estiloNota),
         const SizedBox(height: 8),
         DefesaOpcoes(estado: e, escolher: escolherDefesa, editar: editarDefesa),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         const TituloSecao('Ataque'),
-        const Text(
-          'Ataques montados aparecem na tela de ataque: um toque preenche as tropas e a formação.',
-          style: estiloNota,
-        ),
+        const Text('Na hora de atacar, um toque num destes preenche as tropas e a formação.', style: estiloNota),
         const SizedBox(height: 8),
-        if (civAtaque != null) ...[
-          OpcaoEscolha(
-            titulo: '${nomeFormacao(civAtaque.id)} (da civilização)',
-            detalhe: 'Todas as tropas em casa, com a ${nomeFormacao(civAtaque.id)}. Pronto na tela de ataque.',
-            selecionada: false,
-          ),
-          const SizedBox(height: 8),
-        ],
-        for (final (i, p) in e.ataquesSalvos.indexed) ...[
-          p == null
-              ? OpcaoEscolha(
-                  key: Key('criar_ataque_$i'),
-                  titulo: '+ Criar ataque',
-                  detalhe: 'Escolha as tropas que atacam e a formação.',
-                  selecionada: false,
-                  aoTocar: () => editarAtaque(i),
-                )
-              : _OpcaoMontada(
-                  chave: Key('ataque_$i'),
-                  predefinicao: p,
-                  selecionada: false,
-                  aoTocar: () => editarAtaque(i),
-                  editar: () => editarAtaque(i),
-                ),
-          const SizedBox(height: 8),
-        ],
+        _GradeFormacoes(
+          cartoes: [
+            const _CartaoFormacao(
+              chave: Key('ataque_todas'),
+              icone: Icons.groups,
+              titulo: 'Todas as tropas',
+              linhas: ['Sem formação', 'Todas em casa atacam'],
+            ),
+            _CartaoFormacao(
+              chave: const Key('ataque_civilizacao'),
+              icone: Icons.flag,
+              titulo: civAtaque == null ? 'Formação da civilização' : nomeFormacao(civAtaque.id),
+              linhas: civAtaque == null
+                  ? const ['A civilização não traz formação de ataque']
+                  : const ['Da civilização', 'Todas em casa atacam'],
+              bloqueado: civAtaque == null,
+            ),
+            for (final (i, p) in e.ataquesSalvos.indexed)
+              p == null
+                  ? _CartaoVazio(chave: Key('criar_ataque_$i'), numero: i + 1, aoTocar: () => editarAtaque(i))
+                  : _CartaoFormacao(
+                      chave: Key('ataque_$i'),
+                      icone: Icons.gps_fixed,
+                      titulo: p.nome,
+                      linhas: _linhasMontada(p),
+                      aoTocar: () => editarAtaque(i),
+                      editar: () => editarAtaque(i),
+                    ),
+          ],
+        ),
       ],
     );
   }

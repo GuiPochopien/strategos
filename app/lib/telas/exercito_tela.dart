@@ -111,6 +111,8 @@ class ExercitoPainel extends StatelessWidget {
             ],
           ],
           aoTocar: restantes > 0 ? fazerExercicio : null,
+          // pedido do dono: disponível, ganha a cor forte dos botões; depois de usado, fica apagado até o dia virar
+          destaque: restantes > 0,
         ),
         const SizedBox(height: 16),
         PredefinicoesSecao(

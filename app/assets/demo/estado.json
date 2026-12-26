@@ -220,10 +220,10 @@
     "infantaria": 71
    },
    "saque": {
-    "ouro": 277,
-    "ferro": 27,
-    "pedra": 27,
-    "comida": 208
+    "ouro": 258,
+    "ferro": 25,
+    "pedra": 25,
+    "comida": 194
    }
   }
  ],
@@ -263,14 +263,14 @@
   "provincias": 34,
   "provinciasMax": 34,
   "recursos": {
-   "ouro": 1899,
-   "comida": 7539,
-   "pedra": 3184,
-   "ferro": 1443
+   "ouro": 1680,
+   "comida": 7475,
+   "pedra": 3158,
+   "ferro": 1429
   },
   "populacao": 640,
   "moral": 82,
-  "prestigio": 20.046851111478787,
+  "prestigio": 19.213777074276944,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -279,10 +279,10 @@
   "tropas": {
    "infantaria": 10,
    "arqueiros": 0,
-   "espioes": 20,
+   "espioes": 25,
    "cavalaria": 0
   },
-  "turnos": 44,
+  "turnos": 45,
   "bonusTardio": false,
   "muralha": 1,
   "desgasteDia": 4,
@@ -298,7 +298,7 @@
   "provinciasLivres": 22,
   "capacidadePopulacao": 640,
   "producaoPorTurno": {
-   "ouro": 63,
+   "ouro": 60,
    "comida": 62,
    "pedra": 35,
    "ferro": 14
@@ -321,7 +321,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -43.5
+      "valor": -46
      }
     ],
     "comida": [
@@ -335,7 +335,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -26.5
+      "valor": -27
      },
      {
       "fonte": "populacao",
@@ -435,7 +435,7 @@
   "msAteProximoTurno": 600000,
   "desgaste": {
    "msAteVirada": 600000,
-   "prestigio": -0.6014055333443658,
+   "prestigio": -0.5764133122283077,
    "muralha": 0,
    "moral": 0
   },
@@ -614,10 +614,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 1899,
-   "comida": 7539,
-   "pedra": 3184,
-   "ferro": 1443
+   "ouro": 1680,
+   "comida": 7475,
+   "pedra": 3158,
+   "ferro": 1429
   },
   "populacao": 640
  }

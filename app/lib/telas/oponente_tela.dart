@@ -57,41 +57,43 @@ class _OponenteTelaState extends State<OponenteTela> {
       sucesso: rel.sucesso,
       titulo: rel.sucesso ? 'Espionagem feita' : 'A espionagem falhou',
       texto: rel.sucesso
-          ? 'Feito: seus espiões viram o exército de ${widget.alvo.nome} (a chance era ${percentual(rel.chance)}).'
-          : 'Falta sorte: a chance era ${percentual(rel.chance)}. Você perdeu '
-                '${rel.espioesPerdidos == 1 ? '1 espião' : '${inteiro(rel.espioesPerdidos)} espiões'}.',
+          ? 'Feito: seus espiões viram o exército de ${widget.alvo.nome}.'
+          : 'Falta sorte: você perdeu ${rel.espioesPerdidos == 1 ? '1 espião' : '${inteiro(rel.espioesPerdidos)} espiões'}.',
+      linhas: linhasEspionagem(rel),
     );
   }
 
   /// Folha com o resultado de espionar ou sabotar, no centro da atenção (não só uma linha no rodapé).
-  Future<void> _mostrarResultado({required bool sucesso, required String titulo, required String texto}) =>
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Cores.fundo,
-        shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const .fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: .min,
-              crossAxisAlignment: .stretch,
-              children: [
-                Text(titulo.toUpperCase(), style: estiloTituloTela),
-                const SizedBox(height: 12),
-                Mensagem(sucesso ? .feito : .falta, texto),
-                const SizedBox(height: 8),
-                const Text('Fica guardado nos seus relatórios e nas notícias.', style: estiloNota),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text('Voltar para ${widget.alvo.nome}'),
-                ),
-              ],
-            ),
-          ),
+  Future<void> _mostrarResultado({
+    required bool sucesso,
+    required String titulo,
+    required String texto,
+    List<(String, String)> linhas = const [],
+  }) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Cores.fundo,
+    shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const .fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .stretch,
+          children: [
+            Text(titulo.toUpperCase(), style: estiloTituloTela),
+            const SizedBox(height: 12),
+            Mensagem(sucesso ? .feito : .falta, texto),
+            if (linhas.isNotEmpty) ...[const SizedBox(height: 8), CaixaLinhas(linhas: linhas)],
+            const SizedBox(height: 8),
+            const Text('Fica guardado nos seus relatórios e nas notícias.', style: estiloNota),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text('Voltar para ${widget.alvo.nome}')),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> _sabotar() async {
     if (!GuiaControlador.permite(context, 'sabotar')) return;
@@ -113,7 +115,10 @@ class _OponenteTelaState extends State<OponenteTela> {
     await _mostrarResultado(
       sucesso: rel.sucesso,
       titulo: rel.sucesso ? 'Sabotagem feita' : 'A sabotagem falhou',
-      texto: rel.sucesso ? 'Feito: ${descreverSabotagem(rel)}' : 'Falta sorte: ${descreverSabotagem(rel)}',
+      texto: rel.sucesso
+          ? 'Feito: a produção de ${widget.alvo.nome} caiu.'
+          : 'Falta sorte: seus sabotadores foram pegos e ${widget.alvo.nome} sabe quem tentou.',
+      linhas: linhasSabotagem(rel),
     );
   }
 
@@ -226,12 +231,13 @@ class _OponenteTelaState extends State<OponenteTela> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        relatorio == null
-                            ? 'Nada recente. Sem espionagem, o ataque vai às cegas.'
-                            : descreverEspionagem(relatorio.$2),
-                        style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
-                      ),
+                      if (relatorio == null)
+                        const Text(
+                          'Nada recente. Sem espionagem, o ataque vai às cegas.',
+                          style: TextStyle(fontSize: 13, color: Cores.textoMedio),
+                        )
+                      else
+                        ListaLinhas(linhasEspionagem(relatorio.$2)),
                       if (_falha case (final em, final f)) ...[
                         const SizedBox(height: 6),
                         Text(

@@ -372,6 +372,13 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   um toque (um por dia); resultado de espionar e sabotar numa folha, a última falha no quadro do espião e a notícia
   `espionagem_falhou` (só para quem espionou); pedido_invalido técnico ("campo …") vira o texto de versões diferentes
   também nas prévias. Sabotagem (decisão do dono): 3 turnos, 15% da produção por 6 horas.
+  Quinta passada (prints do dono): o quadro das ações mostra o custo em turnos e o "Resultado" de cada recurso (o que
+  paga somado ao que os turnos gastos produzem: "−50 ouro, +70 ferro"; `quadroDaAcao`), para não parecer que se gasta
+  pedra para ganhar pedra; relatório do espião, resultado da sabotagem e exército em marcha em linhas "rótulo … valor"
+  (`linhasEspionagem`, `linhasSabotagem`, `ListaLinhas`); notícia `sabotagem_feita` (só para quem sabotou, com o
+  resultado); defesa e ataque numa grade de cartões, dois por linha (Todas as tropas, formação da civilização, os
+  espaços montados com "Editar" ou "Espaço livre N", e "Mais espaços · em breve"); exercício em destaque (carmim)
+  quando disponível e apagado depois de feito.
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

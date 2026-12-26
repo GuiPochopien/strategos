@@ -372,7 +372,8 @@ class _RelatoriosTelaState extends State<RelatoriosTela> {
               for (final e in r.espionagens) ...[
                 _ItemRelatorio(
                   titulo: '${e.relatorio.sucesso ? 'Sucesso' : 'Falha'} · ${e.alvo} · ${haQuanto(e.em, agora)}',
-                  detalhe: descreverEspionagem(e.relatorio),
+                  detalhe: '',
+                  linhas: linhasEspionagem(e.relatorio),
                   cor: e.relatorio.sucesso ? Cores.verde : Cores.carmim,
                 ),
                 const SizedBox(height: 8),
@@ -383,7 +384,8 @@ class _RelatoriosTelaState extends State<RelatoriosTela> {
               for (final s in r.sabotagens) ...[
                 _ItemRelatorio(
                   titulo: '${s.relatorio.sucesso ? 'Sucesso' : 'Falha'} · ${s.alvo} · ${haQuanto(s.em, agora)}',
-                  detalhe: descreverSabotagem(s.relatorio),
+                  detalhe: '',
+                  linhas: linhasSabotagem(s.relatorio),
                   cor: s.relatorio.sucesso ? Cores.verde : Cores.carmim,
                 ),
                 const SizedBox(height: 8),
@@ -435,10 +437,19 @@ class _Vazio extends StatelessWidget {
 
 /// Linha com faixa colorida à esquerda, como o "Histórico público" do protótipo.
 class _ItemRelatorio extends StatelessWidget {
-  const _ItemRelatorio({required this.titulo, required this.detalhe, required this.cor, this.aoTocar});
+  const _ItemRelatorio({
+    required this.titulo,
+    required this.detalhe,
+    required this.cor,
+    this.aoTocar,
+    this.linhas = const [],
+  });
 
   final String titulo;
   final String detalhe;
+
+  /// Linhas "rótulo … valor" embaixo do título (relatório do espião, sabotagem).
+  final List<(String, String)> linhas;
   final Color cor;
   final VoidCallback? aoTocar;
 
@@ -465,7 +476,9 @@ class _ItemRelatorio extends StatelessWidget {
                   crossAxisAlignment: .start,
                   children: [
                     Text(titulo, style: const TextStyle(fontWeight: .w600, fontSize: 13)),
-                    Text(detalhe, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+                    if (detalhe.isNotEmpty)
+                      Text(detalhe, style: const TextStyle(fontSize: 12, color: Cores.textoSuave)),
+                    if (linhas.isNotEmpty) ListaLinhas(linhas),
                   ],
                 ),
               ),

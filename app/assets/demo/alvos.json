@@ -48,7 +48,7 @@
     "em": "2026-12-05T21:00:00.000Z",
     "validaAte": "2026-12-06T21:00:00.000Z",
     "relatorio": {
-     "chance": 0.7763975155279504,
+     "chance": 0.812743823146944,
      "sucesso": true,
      "emMarcha": 0,
      "composicao": {
@@ -58,10 +58,10 @@
       "lanceiros": 0.16666666666666666,
       "infantaria": 0.5
      },
-     "margemErro": 0.14644582470669418,
+     "margemErro": 0.12625343158503105,
      "formacaoDefesa": "muralha_de_escudos",
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 336.0483824707603
+     "forcaDefesaEstimada": 319.7967436868591
     }
    }
   },
@@ -73,7 +73,7 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 0,
+   "prestigio": 4,
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,

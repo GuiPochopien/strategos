@@ -44,6 +44,16 @@ sealed class Noticia {
         prestigio: (j['prestigio'] as num?)?.toDouble(),
       ),
       'espionagem_sofrida' => NoticiaEspionagemSofrida(id: id, em: em, espiao: c('espiao')),
+      'sabotagem_feita' => NoticiaSabotagemFeita(
+        id: id,
+        em: em,
+        alvo: c('alvo'),
+        sucesso: j['sucesso'] as bool,
+        chance: (j['chance'] as num?)?.toDouble() ?? 0,
+        corteProducao: (j['corteProducao'] as num?)?.toDouble(),
+        sabotadaAte: j['sabotadaAte'] == null ? null : DateTime.parse(j['sabotadaAte'] as String),
+        espioesPerdidos: _i(j['espioesPerdidos']),
+      ),
       'espionagem_falhou' => NoticiaEspionagemFalhou(
         id: id,
         em: em,
@@ -115,6 +125,27 @@ class NoticiaEspionagemFalhou extends Noticia {
 
   final Citado alvo;
   final double chance;
+  final int espioesPerdidos;
+}
+
+/// Só quem sabotou vê: a própria sabotagem, com o resultado.
+class NoticiaSabotagemFeita extends Noticia {
+  const NoticiaSabotagemFeita({
+    required super.id,
+    required super.em,
+    required this.alvo,
+    required this.sucesso,
+    required this.chance,
+    required this.corteProducao,
+    required this.sabotadaAte,
+    required this.espioesPerdidos,
+  });
+
+  final Citado alvo;
+  final bool sucesso;
+  final double chance;
+  final double? corteProducao;
+  final DateTime? sabotadaAte;
   final int espioesPerdidos;
 }
 

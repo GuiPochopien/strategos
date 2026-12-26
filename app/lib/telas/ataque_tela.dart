@@ -208,12 +208,14 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  relatorio == null
-                      ? '${civilizacaoExibida(a.civilizacao)} · ${inteiro(a.provincias)} províncias. Espione antes para saber o que enfrenta.'
-                      : descreverEspionagem(relatorio.$2),
-                  style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
-                ),
+                if (relatorio == null)
+                  Text(
+                    '${civilizacaoExibida(a.civilizacao)} · ${inteiro(a.provincias)} províncias. '
+                    'Espione antes para saber o que enfrenta.',
+                    style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
+                  )
+                else
+                  ListaLinhas(linhasEspionagem(relatorio.$2)),
               ],
             ),
           ),

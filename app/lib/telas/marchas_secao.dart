@@ -85,7 +85,6 @@ class _CartaoMarcha extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = marcha;
     final de = [if (m.tipo case final t?) nomeTipoAtaque(t), ?m.alvo].join(' a ');
-    final saque = listaCusto({for (final e in m.saque.entries) e.key: e.value.floorToDouble()});
     return Container(
       padding: const .all(12),
       decoration: BoxDecoration(
@@ -113,17 +112,35 @@ class _CartaoMarcha extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          LinhaValor(
-            rotulo: 'Tropas',
-            valor: [
-              for (final t in ordemTropas)
-                if ((m.tropas[t] ?? 0) > 0) '${inteiro(m.tropas[t]!)} ${rotulo(t)}',
-            ].join(' · '),
-          ),
-          if (saque.isNotEmpty) LinhaValor(rotulo: 'Saque a caminho', valor: saque, cor: Cores.verde),
+          // uma linha por tropa e por recurso (pedido do dono: nada embolado numa linha só)
+          const _Subtitulo('Tropas'),
+          for (final t in ordemTropas)
+            if ((m.tropas[t] ?? 0) > 0) LinhaValor(rotulo: rotuloRecurso(t), valor: inteiro(m.tropas[t]!)),
+          if (m.saque.values.any((v) => v.floor() > 0)) ...[
+            const _Subtitulo('Saque a caminho'),
+            for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+              if ((m.saque[r] ?? 0).floor() > 0)
+                LinhaValor(rotulo: rotuloRecurso(r), valor: '+${inteiro(m.saque[r]!.floor())}', cor: Cores.verde),
+          ],
+          const Divider(height: 12),
           LinhaValor(rotulo: 'Chegada', valor: dataHora(m.voltaEm)),
         ],
       ),
     );
   }
+}
+
+class _Subtitulo extends StatelessWidget {
+  const _Subtitulo(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const .only(top: 6),
+    child: Text(
+      texto,
+      style: const TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.textoMedio),
+    ),
+  );
 }

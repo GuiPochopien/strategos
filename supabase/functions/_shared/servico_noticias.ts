@@ -3,7 +3,8 @@
  *
  * Público (qualquer jogador vê): batalhas (quem atacou quem, o tipo, quem venceu e as províncias
  * tomadas numa invasão), impérios que entraram no round e tréguas iniciadas. Só do próprio império:
- * o prestígio que ele ganhou ou perdeu nas batalhas, as espionagens fracassadas contra ele e as dele que falharam.
+ * o prestígio que ele ganhou ou perdeu nas batalhas, as espionagens fracassadas contra ele, as dele que falharam e
+ * as sabotagens que ele fez.
  * Recursos saqueados, perdas e forças ficam nos relatórios de quem lutou (/relatorios).
  */
 import type { Sql } from "./deps.ts";
@@ -37,6 +38,16 @@ export type Noticia =
     | { tipo: "espionagem_sofrida"; espiao: Participante }
     /** Só para quem espionou: a própria espionagem que falhou (alvo, chance e espiões perdidos). */
     | { tipo: "espionagem_falhou"; alvo: Participante; chance: number; espioesPerdidos: number }
+    /** Só para quem sabotou: a própria sabotagem, com o resultado. */
+    | {
+      tipo: "sabotagem_feita";
+      alvo: Participante;
+      sucesso: boolean;
+      chance: number;
+      corteProducao: number | null;
+      sabotadaAte: string | null;
+      espioesPerdidos: number;
+    }
     /** Só para o alvo. Quem sabotou só aparece quando falhou. */
     | { tipo: "sabotagem_sofrida"; sucesso: boolean; sabotador: Participante | null }
     | { tipo: "entrada"; imperio: Participante }
@@ -124,6 +135,23 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
   }
 
   if (filtro === null) {
+    const feitas = await sql`
+      select id::text as id, criado_em, alvo_id::text as alvo_id, sucesso, relatorio from sabotagens
+      where sabotador_id = ${proprio.id} and criado_em <= ${agora}
+      order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
+    for (const s of feitas) {
+      noticias.push({
+        id: `sabotagem-feita-${s.id}`,
+        em: s.criado_em.toISOString(),
+        tipo: "sabotagem_feita",
+        alvo: p(s.alvo_id),
+        sucesso: s.sucesso,
+        chance: Number(s.relatorio?.chance ?? 0),
+        corteProducao: s.relatorio?.corteProducao ?? null,
+        sabotadaAte: s.relatorio?.sabotadaAte ?? null,
+        espioesPerdidos: Number(s.relatorio?.espioesPerdidos ?? 0),
+      });
+    }
     const sabotagens = await sql`
       select id::text as id, criado_em, sucesso, sabotador_id::text as sabotador_id from sabotagens
       where alvo_id = ${proprio.id} and criado_em <= ${agora}

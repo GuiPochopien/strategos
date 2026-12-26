@@ -220,6 +220,19 @@ class Aviso extends StatelessWidget {
   }
 }
 
+/// Linhas "rótulo … valor" sem caixa, para ir dentro de um cartão (relatório do espião, sabotagem).
+class ListaLinhas extends StatelessWidget {
+  const ListaLinhas(this.linhas, {super.key});
+
+  final List<(String, String)> linhas;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .stretch,
+    children: [for (final (rotulo, valor) in linhas) LinhaValor(rotulo: rotulo, valor: valor)],
+  );
+}
+
 /// Caixa de linhas "rótulo … valor", como a prévia de custo.
 class CaixaLinhas extends StatelessWidget {
   const CaixaLinhas({super.key, required this.linhas});
@@ -446,6 +459,7 @@ class QuadroCusto extends StatelessWidget {
     required this.custo,
     this.ganha = const [],
     this.perde = const [],
+    this.resultado = const [],
     this.rodape = const [],
   });
 
@@ -457,6 +471,9 @@ class QuadroCusto extends StatelessWidget {
 
   /// O que o império perde além do custo (produção negativa nos turnos).
   final List<String> perde;
+
+  /// O que muda em cada recurso no fim (custo + produção dos turnos): texto e se é ganho (verde) ou perda.
+  final List<(String, bool)> resultado;
 
   /// Linhas "rótulo … valor" embaixo (o que muda depois da ação).
   final List<Widget> rodape;
@@ -497,6 +514,32 @@ class QuadroCusto extends StatelessWidget {
         _grupo('Custo', custo.isEmpty ? const ['nada'] : custo, null),
         if (ganha.isNotEmpty) _grupo('Ganha', ganha, Cores.verde),
         if (perde.isNotEmpty) _grupo('Perde', perde, Cores.falta),
+        if (resultado.isNotEmpty)
+          Padding(
+            padding: const .only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                const Text(
+                  'Resultado',
+                  style: TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.textoMedio),
+                ),
+                const SizedBox(height: 2),
+                for (final (item, ganho) in resultado)
+                  Padding(
+                    padding: const .only(left: 4, top: 2),
+                    child: Text(
+                      '•  $item',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: ganho ? Cores.verde : Cores.falta,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         if (rodape.isNotEmpty) ...[const Divider(height: 8), ...rodape, const SizedBox(height: 8)],
       ],
     ),
@@ -512,19 +555,23 @@ List<String> itensRecursos(Map<String, double> valores) => [
     if ((valores[r] ?? 0).floor() > 0) '${inteiro(valores[r]!.floor())} ${rotulo(r)}',
 ];
 
-/// Quadro de uma ação com turnos: custo (turnos e recursos) e o que a produção dos turnos dá ou tira.
+/// Quadro de uma ação com turnos: o custo em turnos e o resultado em cada recurso, já somando o que a ação
+/// paga com o que a produção dos turnos gastos dá ou tira (pedido do dono: "−51 ouro, +15 pedra", e não um custo de
+/// pedra ao lado de um ganho de pedra). Sem turnos, os recursos pagos ficam no custo.
 QuadroCusto quadroDaAcao({
   required Map<String, double> custo,
   Map<String, double> producao = const {},
   required int turnosGastos,
-  List<String> ganhaMais = const [],
   List<Widget> rodape = const [],
-}) => QuadroCusto(
-  custo: [if (turnosGastos > 0) textoTurnos(turnosGastos), ...itensRecursos(custo)],
-  ganha: [...itensRecursos(producao), ...ganhaMais],
-  perde: itensRecursos({for (final MapEntry(:key, :value) in producao.entries) key: -value}),
-  rodape: rodape,
-);
+}) {
+  if (turnosGastos == 0 && producao.isEmpty) return QuadroCusto(custo: itensRecursos(custo), rodape: rodape);
+  final resultado = <(String, bool)>[
+    for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+      if (((producao[r] ?? 0) - (custo[r] ?? 0)).floor() case final v when v != 0)
+        ('${variacao(v)} ${rotulo(r)}', v > 0),
+  ];
+  return QuadroCusto(custo: [textoTurnos(turnosGastos)], resultado: resultado, rodape: rodape);
+}
 
 /// Colunas para [n] quadros, no máximo [maximo], sem deixar a última linha quase vazia:
 /// 6 em 3 + 3 (e não 5 + 1), 5 numa linha só, 7 em 4 + 3.

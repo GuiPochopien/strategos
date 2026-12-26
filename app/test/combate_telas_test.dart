@@ -50,7 +50,7 @@ void main() {
     await navegar(tester);
     expect(find.text('DEFESA'), findsOneWidget);
     // as defesas montadas e os espaços livres
-    expect(find.text('+ Criar defesa'), findsOneWidget);
+    expect(find.text('Espaço livre 2'), findsOneWidget);
     await tester.tap(find.text('Todas as tropas'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
@@ -95,7 +95,8 @@ void main() {
     await tester.tap(find.text(espionado.nome));
     await navegar(tester);
     expect(find.text('O que seus espiões sabem'), findsOneWidget);
-    expect(find.textContaining('Força de defesa estimada: '), findsOneWidget);
+    // o relatório do espião em linhas "rótulo … valor"
+    expect(find.text('Força de defesa'), findsOneWidget);
 
     await tester.tap(find.text('Espionar'));
     await navegar(tester);
@@ -103,10 +104,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Espionar ${espionado.nome}'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'espionar', 'alvo': espionado.id});
-    expect(find.textContaining('Força de defesa estimada: 512 (margem ±10%)'), findsOneWidget);
-    // o resultado abre numa folha
+    // o resultado abre numa folha, uma informação por linha
     expect(find.text('ESPIONAGEM FEITA'), findsOneWidget);
-    expect(find.textContaining('a chance era 75%'), findsOneWidget);
+    expect(find.text('512 (±10%)'), findsWidgets);
+    expect(find.text('75%'), findsWidgets);
   });
 
   testWidgets('oponente: a espionagem que falha aparece numa folha e no quadro do espião', (tester) async {
@@ -122,7 +123,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Espionar ${espionado.nome}'));
     await navegar(tester);
     expect(find.text('A ESPIONAGEM FALHOU'), findsOneWidget);
-    expect(find.textContaining('Você perdeu 2 espiões'), findsOneWidget);
+    expect(find.textContaining('você perdeu 2 espiões'), findsOneWidget);
+    expect(find.text('Espiões perdidos'), findsOneWidget);
     await tester.tap(find.text('Voltar para ${espionado.nome}'));
     await navegar(tester);
     expect(find.textContaining('Última tentativa falhou'), findsOneWidget);
@@ -149,7 +151,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sabotar ${espionado.nome}'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'sabotar', 'alvo': espionado.id});
-    expect(find.textContaining('Produção do alvo cortada −20%'), findsOneWidget);
+    expect(find.text('Corte'), findsOneWidget);
+    expect(find.text('−20%'), findsOneWidget);
   });
 
   testWidgets('ataque: tropas e formação escolhidas vão para o servidor; abre o relatório', (tester) async {
@@ -189,9 +192,9 @@ void main() {
     final formacoes = e.combate.formacoesAtaque;
     final vale = formacoes.firstWhere((f) => f.atende(tropas));
     for (final f in formacoes.where((f) => !f.atende(tropas))) {
-      await tester.tap(find.text(nomeFormacao(f.id)), warnIfMissed: false);
+      await tester.tap(find.text(nomeFormacao(f.id)).last, warnIfMissed: false);
     }
-    await tester.tap(find.text(nomeFormacao(vale.id)));
+    await tester.tap(find.text(nomeFormacao(vale.id)).last);
     await tester.pump();
     await tester.tap(find.textContaining('Ver custo'));
     await esperar(tester);

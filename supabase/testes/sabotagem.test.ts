@@ -95,6 +95,11 @@ Deno.test("sabotagem no servidor", async (t) => {
       assert((await chamar("relatorios", ana)).sabotagens.some((s: Json) => s.sucesso));
       const n = (await chamar("noticias", bia)).noticias.find((x: Json) => x.tipo === "sabotagem_sofrida" && x.sucesso);
       assertEquals(n.sabotador, null);
+      // quem sabotou vê a própria sabotagem nas notícias, com o resultado; o alvo não vê essa
+      const daAna = (await chamar("noticias", ana)).noticias.find((x: Json) => x.tipo === "sabotagem_feita");
+      assertEquals([daAna.alvo.id, daAna.sucesso, daAna.sabotadaAte], [biaId, true, r.relatorio.sabotadaAte]);
+      assert(daAna.corteProducao > 0);
+      assertFalse((await chamar("noticias", bia)).noticias.some((x: Json) => x.tipo === "sabotagem_feita"));
       assert((await chamar("ausencia", bia)).sabotagensSofridas.length > 0);
 
       // depois da duração, a produção volta

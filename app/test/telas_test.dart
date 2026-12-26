@@ -203,10 +203,13 @@ void main() {
     await tester.enterText(find.byKey(const Key('quantidade')), '5');
     await esperar(tester);
     expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
-    // quadro direto: Custo (turnos e recursos, um por linha) e o que os turnos produzem
+    // quadro direto: Custo em turnos e o Resultado de cada recurso (o que paga somado ao que os turnos produzem)
     expect(find.text('Custo'), findsOneWidget);
     expect(find.text('•  5 turnos'), findsOneWidget);
-    expect(find.text('Ganha'), findsOneWidget);
+    expect(find.text('Resultado'), findsOneWidget);
+    final p = previaDemo('construir') as AcaoAceita;
+    final ouro = ((p.producao['ouro'] ?? 0) - (p.custo['ouro'] ?? 0)).floor();
+    expect(find.text('•  ${variacao(ouro)} ouro'), findsOneWidget);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);
@@ -268,7 +271,7 @@ void main() {
     await tester.tap(find.text('Exército').last); // aba
     await tester.pump();
     expect(find.textContaining('${e.soldados} / ${inteiro(e.militar.limiteExercito)} soldados'), findsOneWidget);
-    expect(find.text('Infantaria'), findsOneWidget);
+    expect(find.text('Infantaria'), findsWidgets);
     // a parte de cada tropa no exército, arredondada para baixo
     final parte = ((e.tropas['infantaria']! + (e.tropasFora['infantaria'] ?? 0)) * 100 / e.soldados + 1e-9).floor();
     expect(find.text('$parte%'), findsWidgets);
@@ -278,6 +281,10 @@ void main() {
     expect(find.byKey(const Key('criar_defesa_1')), findsOneWidget);
     expect(find.byKey(const Key('ataque_0')), findsOneWidget);
     expect(find.byKey(const Key('criar_ataque_1')), findsOneWidget);
+    // grade: todas as tropas e a formação da civilização, nos dois papéis, e o "+" para o futuro
+    expect(find.byKey(const Key('defesa_todas')), findsOneWidget);
+    expect(find.byKey(const Key('ataque_civilizacao')), findsOneWidget);
+    expect(find.text('Mais espaços · em breve'), findsNWidgets(2));
 
     // um botão só para treinar vários tipos de uma vez
     await tester.tap(find.text('Treinar tropas'));
@@ -319,10 +326,7 @@ void main() {
     api.respostaAcaoCombate = (_) => const CombateAceito();
     await tester.tap(find.text('Exército').last);
     await tester.pump();
-    final editar = find.descendant(
-      of: find.ancestor(of: find.byKey(const Key('defesa_0')), matching: find.byType(Row)),
-      matching: find.text('Editar'),
-    );
+    final editar = find.descendant(of: find.byKey(const Key('defesa_0')), matching: find.text('Editar'));
     await tester.scrollUntilVisible(editar, 200);
     await tester.tap(editar);
     await esperar(tester);
@@ -372,7 +376,8 @@ void main() {
     expect(find.text('Voltando: Saque a ${m.alvo}'), findsOneWidget);
     expect(find.text('chega em 15 min'), findsOneWidget);
     expect(find.text('Saque a caminho'), findsOneWidget);
-    expect(find.textContaining('${inteiro(m.saque['ouro']!.floor())} ouro'), findsOneWidget);
+    // uma linha por recurso do saque
+    expect(find.text('+${inteiro(m.saque['ouro']!.floor())}'), findsOneWidget);
     // na linha da tropa, as que estão fora
     expect(find.text('+${inteiro(e.tropasFora['infantaria']!)} em marcha'), findsOneWidget);
   });

@@ -77,6 +77,39 @@ String descreverSabotagem(RelatorioSabotagem r) {
   return 'Produção do alvo cortada$corte$ate (a chance era ${percentual(r.chance)}).';
 }
 
+/// O relatório de espionagem em linhas "rótulo … valor", uma informação por linha.
+List<(String, String)> linhasEspionagem(RelatorioEspionagem r) {
+  if (!r.sucesso) {
+    return [
+      ('Resultado', 'Falhou'),
+      ('Chance', percentual(r.chance)),
+      ('Espiões perdidos', inteiro(r.espioesPerdidos)),
+    ];
+  }
+  final itens = r.composicao.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
+  return [
+    (
+      'Força de defesa',
+      '${r.forcaDefesaEstimada == null ? '?' : inteiro(r.forcaDefesaEstimada!.round())}'
+          '${r.margemErro == null ? '' : ' (±${percentual(r.margemErro!)})'}',
+    ),
+    if (itens.isEmpty) ('Soldados', 'nenhum'),
+    for (final e in itens) (rotuloRecurso(e.key), percentual(e.value)),
+    ('Formação', nomeFormacao(r.formacaoDefesa)),
+    if ((r.emMarcha ?? 0) > 0) ('Fora, em marcha', percentual(r.emMarcha!)),
+    ('Chance', percentual(r.chance)),
+  ];
+}
+
+/// O resultado da sabotagem em linhas "rótulo … valor".
+List<(String, String)> linhasSabotagem(RelatorioSabotagem r) => [
+  ('Resultado', r.sucesso ? 'Produção cortada' : 'Falhou; o alvo sabe quem foi'),
+  if (r.sucesso && r.corteProducao != null) ('Corte', '−${percentual(r.corteProducao!)}'),
+  if (r.sucesso && r.sabotadaAte != null) ('Até', dataHora(r.sabotadaAte!)),
+  ('Chance', percentual(r.chance)),
+  if (r.espioesPerdidos > 0) ('Espiões perdidos', inteiro(r.espioesPerdidos)),
+];
+
 /// "agora", "há 25 min", "há 3 h", ou a data.
 String haQuanto(DateTime em, DateTime agora) {
   final d = agora.difference(em);
