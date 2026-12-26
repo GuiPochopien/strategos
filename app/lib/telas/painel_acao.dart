@@ -403,19 +403,8 @@ class _Custo extends StatelessWidget {
       AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
         crossAxisAlignment: .stretch,
         children: [
-          quadroDaAcao(
-            custo: custo,
-            producao: producao,
-            turnosGastos: turnosGastos,
-            rodape: [
-              if (ouroPorTurnoDepois case final o?)
-                LinhaValor(
-                  rotulo: 'Ouro por turno depois',
-                  valor: variacao(o.floorToDouble(), casas: 0),
-                  cor: o < 0 ? Cores.falta : Cores.verde,
-                ),
-            ],
-          ),
+          quadroDaAcao(custo: custo, producao: producao, turnosGastos: turnosGastos),
+          // o ouro por turno só aparece quando ficaria negativo (o império começa a perder tropas)
           if (ouroPorTurnoDepois case final o? when o < 0) ...[
             const SizedBox(height: 10),
             AvisoOuroNegativo(ouroPorTurno: o),
@@ -471,6 +460,8 @@ class MensagemRecusa extends StatelessWidget {
     'limite_exercito' => (.falta, 'Falta população: o exército chegou ao limite.'),
     'muralha_no_maximo' => (.atencao, 'Atenção: a muralha já está no nível máximo.'),
     'limite_diario' => (.atencao, 'Atenção: o exercício de hoje já foi feito. Volte amanhã.'),
+    // pedido mal formado ("campo n deve ser…"): quase sempre app e servidor em versões diferentes
+    'pedido_invalido' when mensagem.startsWith('campo ') => (.atencao, mensagemPedidoInvalido),
     _ => (.atencao, 'Atenção: ${_frase(mensagem)}'),
   };
 }

@@ -587,21 +587,23 @@ class Predefinicao {
   );
 }
 
-/// Salva um ataque na posição [posicao] (0 a N−1), ou apaga a posição com [predefinicao] null. Não gasta turnos.
+/// Salva um ataque ou uma defesa (conforme [defesa]) na posição [posicao], ou apaga a posição com
+/// [predefinicao] null. Não gasta turnos.
 class SalvarPredefinicao extends PedidoCombate {
-  const SalvarPredefinicao(this.posicao, this.predefinicao);
+  const SalvarPredefinicao({required this.defesa, required this.posicao, required this.predefinicao});
 
+  final bool defesa;
   final int posicao;
   final Predefinicao? predefinicao;
 
   @override
   Map<String, Object?> toJson() => switch (predefinicao) {
-    null => {'acao': 'predefinicao', 'posicao': posicao, 'apagar': true},
+    null => {'acao': 'predefinicao', 'papel': defesa ? 'defesa' : 'ataque', 'posicao': posicao, 'apagar': true},
     final p => {
       'acao': 'predefinicao',
+      'papel': defesa ? 'defesa' : 'ataque',
       'posicao': posicao,
       'nome': p.nome,
-      'papel': p.defesa ? 'defesa' : 'ataque',
       'tropas': {
         for (final MapEntry(:key, :value) in p.tropas.entries)
           if (value > 0) key: value,
@@ -611,18 +613,25 @@ class SalvarPredefinicao extends PedidoCombate {
   };
 }
 
-/// Escolhe a predefinição de defesa em uso (posição), ou nenhuma (null: todas as tropas defendem).
+/// Valor de [EstadoImperio.defesaAtiva] para "todas as tropas com a formação da civilização".
+const defesaDaCivilizacao = -1;
+
+/// Escolhe a defesa em uso: a salva na posição [posicao], todas as tropas com a formação da civilização
+/// ([defesaDaCivilizacao]) ou todas sem formação (null). Não gasta turnos.
 class EscolherDefesa extends PedidoCombate {
   const EscolherDefesa(this.posicao);
 
   final int? posicao;
 
   @override
-  Map<String, Object?> toJson() => {'acao': 'formacao_defesa', 'posicao': posicao};
+  Map<String, Object?> toJson() => {
+    'acao': 'formacao_defesa',
+    'posicao': posicao == defesaDaCivilizacao ? 'civilizacao' : posicao,
+  };
 }
 
-/// A posição reservada à formação própria da civilização (a primeira).
-typedef PosicaoCivilizacao = ({String formacao, bool defesa});
+/// A formação própria da civilização para cada papel (null se ela não tem ou não serve para ele).
+typedef FormacaoCivilizacao = ({String? ataque, String? defesa});
 
 /// Resposta de prévia ou ação de combate.
 sealed class ResultadoCombate {

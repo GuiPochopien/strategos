@@ -10,9 +10,10 @@ import 'guia.dart';
 import 'painel_acao.dart';
 import 'treino_folha.dart';
 
-/// Predefinições de ataque e de defesa (decisão 31): três posições; a primeira é da formação própria da
-/// civilização, se ela tiver uma. Cada uma guarda quantas tropas de cada tipo vão e a formação, que só vale
-/// se a composição tem a parte mínima de cada tropa que ela pede.
+/// Defesas e ataques montados (decisão 31). A defesa em uso é escolhida com um toque: todas as tropas sem
+/// formação, todas com a formação da civilização (se ela tiver uma de defesa) ou uma das defesas montadas pelo
+/// jogador. Cada montagem guarda quantas tropas de cada tipo vão e a formação, que só vale se a composição tem
+/// a parte mínima de cada tropa que ela pede.
 
 Future<T?> _folha<T>(BuildContext context, Widget conteudo) => showModalBottomSheet<T>(
   context: context,
@@ -26,70 +27,79 @@ Future<T?> _folha<T>(BuildContext context, Widget conteudo) => showModalBottomSh
   ),
 );
 
-/// A posição [posicao] é a da formação própria da civilização.
-bool posicaoDaCivilizacao(EstadoImperio e, int posicao) => e.posicaoCivilizacao != null && posicao == 0;
-
-/// Posição em que o guia do tutorial pede para salvar a defesa: a da civilização, se for de defesa;
-/// senão a primeira livre fora dela.
+/// Posição em que o guia do tutorial pede para montar a defesa: a primeira livre (ou a primeira, se todas
+/// estiverem ocupadas).
 int posicaoParaDefesa(EstadoImperio e) {
-  if (e.posicaoCivilizacao case (defesa: true, formacao: _)) return 0;
-  for (final (i, p) in e.predefinicoes.indexed) {
-    if (!posicaoDaCivilizacao(e, i) && p == null) return i;
-  }
-  return e.predefinicoes.length - 1;
+  final livre = e.defesasSalvas.indexWhere((p) => p == null);
+  return livre >= 0 ? livre : 0;
 }
 
-/// Seção da aba Exército: a defesa em uso e as três predefinições.
-class PredefinicoesSecao extends StatelessWidget {
-  const PredefinicoesSecao({super.key, required this.estado, required this.editar, required this.escolherDefesa});
+/// Tropas em casa (sem espiões), para conferir a formação da civilização.
+Map<String, int> _soldadosEmCasa(EstadoImperio e) => {
+  for (final MapEntry(:key, :value) in e.tropas.entries)
+    if (key != 'espioes') key: value,
+};
+
+/// A formação [id] na lista dada, se estiver lá.
+Formacao? _formacao(List<Formacao> lista, String? id) => lista.where((f) => f.id == id).firstOrNull;
+
+/// As opções de defesa: todas as tropas, a formação da civilização e as defesas montadas (ou "Criar defesa").
+/// Um toque numa opção pronta chama [escolher]; numa vazia, [editar]. "Editar" muda uma defesa montada.
+class DefesaOpcoes extends StatelessWidget {
+  const DefesaOpcoes({super.key, required this.estado, required this.escolher, required this.editar});
 
   final EstadoImperio estado;
+  final void Function(int? posicao) escolher;
   final void Function(int posicao) editar;
-  final VoidCallback escolherDefesa;
 
   @override
   Widget build(BuildContext context) {
     final e = estado;
     final guiado = GuiaControlador.of(context)?.guiaFormacao ?? false;
-    final defesa = e.defesa;
     final alvoGuia = posicaoParaDefesa(e);
+    final civ = _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa);
+    final civAtende = civ?.atende(_soldadosEmCasa(e)) ?? false;
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const TituloSecao('Defesa'),
-        BotaoAcao(
-          titulo: defesa?.nome ?? 'Todas as tropas',
-          detalhe: defesa == null
-              ? 'Sem formação. Todas as tropas em casa defendem.'
-              : '${nomeFormacao(defesa.formacao)} · ${descreverTropas(defesa.tropas)}',
-          aoTocar: e.predefinicoes.any((p) => p?.defesa ?? false) ? escolherDefesa : null,
-        ),
-        const SizedBox(height: 16),
-        const TituloSecao('Predefinições'),
-        const Text(
-          'Monte como suas tropas atacam ou defendem. A formação só vale com a parte mínima de cada tropa.',
-          style: estiloNota,
+        OpcaoEscolha(
+          titulo: 'Todas as tropas',
+          detalhe: 'Sem formação. Todas as tropas em casa defendem.',
+          selecionada: e.defesaAtiva == null,
+          aoTocar: () => escolher(null),
         ),
         const SizedBox(height: 8),
-        for (final (i, p) in e.predefinicoes.indexed) ...[
+        if (civ != null) ...[
+          OpcaoEscolha(
+            titulo: '${nomeFormacao(civ.id)} (da civilização)',
+            detalhe: civAtende
+                ? 'Todas as tropas em casa, com a ${nomeFormacao(civ.id)}.'
+                : 'Falta tropa: ${textoRequisitos(civ)}.',
+            selecionada: e.defesaAtiva == defesaDaCivilizacao,
+            bloqueada: !civAtende && e.defesaAtiva != defesaDaCivilizacao,
+            aoTocar: () => escolher(defesaDaCivilizacao),
+          ),
+          const SizedBox(height: 8),
+        ],
+        for (final (i, p) in e.defesasSalvas.indexed) ...[
           AlvoGuia(
             ativo: guiado && i == alvoGuia,
             texto: 'Toque para montar a sua defesa: quantas tropas e qual formação.',
-            child: OpcaoEscolha(
-              titulo: switch ((p, posicaoDaCivilizacao(e, i))) {
-                (final p?, _) => '${i + 1}. ${p.nome}',
-                (null, true) => '${i + 1}. ${nomeFormacao(e.posicaoCivilizacao!.formacao)} (da civilização)',
-                (null, false) => '${i + 1}. Livre',
-              },
-              detalhe: switch (p) {
-                final p? =>
-                  '${p.defesa ? 'Defesa' : 'Ataque'}${i == e.defesaAtiva ? ' em uso' : ''} · '
-                      '${nomeFormacao(p.formacao)} · ${descreverTropas(p.tropas)}',
-                null => 'Toque para criar',
-              },
-              selecionada: i == e.defesaAtiva,
-              aoTocar: () => editar(i),
-            ),
+            child: p == null
+                ? OpcaoEscolha(
+                    key: Key('criar_defesa_$i'),
+                    titulo: '+ Criar defesa',
+                    detalhe: 'Escolha as tropas que defendem e a formação.',
+                    selecionada: false,
+                    aoTocar: () => editar(i),
+                  )
+                : _OpcaoMontada(
+                    chave: Key('defesa_$i'),
+                    predefinicao: p,
+                    selecionada: e.defesaAtiva == i,
+                    aoTocar: () => escolher(i),
+                    editar: () => editar(i),
+                  ),
           ),
           const SizedBox(height: 8),
         ],
@@ -98,19 +108,146 @@ class PredefinicoesSecao extends StatelessWidget {
   }
 }
 
-/// Folha para criar, mudar ou apagar a predefinição da posição [posicao]. Devolve o resumo ("Feito: …").
+/// Uma defesa ou um ataque montado, com o botão "Editar".
+class _OpcaoMontada extends StatelessWidget {
+  const _OpcaoMontada({
+    required this.chave,
+    required this.predefinicao,
+    required this.selecionada,
+    required this.aoTocar,
+    required this.editar,
+  });
+
+  final Key chave;
+  final Predefinicao predefinicao;
+  final bool selecionada;
+  final VoidCallback? aoTocar;
+  final VoidCallback editar;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: OpcaoEscolha(
+          key: chave,
+          titulo: predefinicao.nome,
+          detalhe: '${nomeFormacao(predefinicao.formacao)} · ${descreverTropas(predefinicao.tropas)}',
+          selecionada: selecionada,
+          aoTocar: aoTocar,
+        ),
+      ),
+      TextButton(onPressed: editar, child: const Text('Editar')),
+    ],
+  );
+}
+
+/// Seções da aba Exército: Defesa (escolha com um toque) e Ataque (os ataques montados).
+class PredefinicoesSecao extends StatelessWidget {
+  const PredefinicoesSecao({
+    super.key,
+    required this.estado,
+    required this.escolherDefesa,
+    required this.editarDefesa,
+    required this.editarAtaque,
+  });
+
+  final EstadoImperio estado;
+  final void Function(int? posicao) escolherDefesa;
+  final void Function(int posicao) editarDefesa;
+  final void Function(int posicao) editarAtaque;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final civAtaque = _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        const TituloSecao('Defesa'),
+        const Text('Escolha quem defende o império. Um toque troca, sem custo.', style: estiloNota),
+        const SizedBox(height: 8),
+        DefesaOpcoes(estado: e, escolher: escolherDefesa, editar: editarDefesa),
+        const SizedBox(height: 8),
+        const TituloSecao('Ataque'),
+        const Text(
+          'Ataques montados aparecem na tela de ataque: um toque preenche as tropas e a formação.',
+          style: estiloNota,
+        ),
+        const SizedBox(height: 8),
+        if (civAtaque != null) ...[
+          OpcaoEscolha(
+            titulo: '${nomeFormacao(civAtaque.id)} (da civilização)',
+            detalhe: 'Todas as tropas em casa, com a ${nomeFormacao(civAtaque.id)}. Pronto na tela de ataque.',
+            selecionada: false,
+          ),
+          const SizedBox(height: 8),
+        ],
+        for (final (i, p) in e.ataquesSalvos.indexed) ...[
+          p == null
+              ? OpcaoEscolha(
+                  key: Key('criar_ataque_$i'),
+                  titulo: '+ Criar ataque',
+                  detalhe: 'Escolha as tropas que atacam e a formação.',
+                  selecionada: false,
+                  aoTocar: () => editarAtaque(i),
+                )
+              : _OpcaoMontada(
+                  chave: Key('ataque_$i'),
+                  predefinicao: p,
+                  selecionada: false,
+                  aoTocar: () => editarAtaque(i),
+                  editar: () => editarAtaque(i),
+                ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+/// O que a folha de defesa (aberta na aba Atacar) pediu: escolher uma defesa ou montar a da posição.
+typedef PedidoDefesa = ({bool montar, int? posicao});
+
+/// Folha com as opções de defesa (aba Atacar).
+Future<PedidoDefesa?> pedirDefesa(BuildContext context, {required EstadoImperio estado}) => _folha(
+  context,
+  Builder(
+    builder: (context) => SingleChildScrollView(
+      padding: const .fromLTRB(20, 0, 20, 20),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          const Text('DEFESA', style: estiloTituloTela),
+          const SizedBox(height: 4),
+          const Text('Vale para todos os ataques que você sofrer. Um toque troca, sem custo.', style: estiloNota),
+          const SizedBox(height: 12),
+          DefesaOpcoes(
+            estado: estado,
+            escolher: (i) => Navigator.of(context).pop((montar: false, posicao: i)),
+            editar: (i) => Navigator.of(context).pop((montar: true, posicao: i)),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Folha para montar, mudar ou apagar a defesa ([defesa]) ou o ataque da posição [posicao].
+/// Devolve o resumo ("Feito: …").
 Future<String?> editarPredefinicao(
   BuildContext context, {
   required JogoApi api,
   required EstadoImperio estado,
+  required bool defesa,
   required int posicao,
-}) => _folha(context, _EditarPredefinicao(api: api, estado: estado, posicao: posicao));
+}) => _folha(context, _EditarPredefinicao(api: api, estado: estado, defesa: defesa, posicao: posicao));
 
 class _EditarPredefinicao extends StatefulWidget {
-  const _EditarPredefinicao({required this.api, required this.estado, required this.posicao});
+  const _EditarPredefinicao({required this.api, required this.estado, required this.defesa, required this.posicao});
 
   final JogoApi api;
   final EstadoImperio estado;
+  final bool defesa;
   final int posicao;
 
   @override
@@ -119,20 +256,13 @@ class _EditarPredefinicao extends StatefulWidget {
 
 class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
   late final EstadoImperio _e = widget.estado;
-  late final Predefinicao? _atual = _e.predefinicoes.elementAtOrNull(widget.posicao);
-  late final bool _fixa = posicaoDaCivilizacao(_e, widget.posicao);
+  late final bool _defesa = widget.defesa;
+  late final Predefinicao? _atual = (_defesa ? _e.defesasSalvas : _e.ataquesSalvos).elementAtOrNull(widget.posicao);
   late final List<String> _tipos = [
     for (final t in _e.militar.tiposTropa)
       if (t != 'espioes') t,
   ];
-
-  /// De defesa? Na posição da civilização, o papel segue a formação dela; numa nova, defesa se ainda não há uma.
-  late bool _defesa = switch ((_atual, _e.posicaoCivilizacao)) {
-    _ when _fixa => _e.posicaoCivilizacao!.defesa,
-    (final p?, _) => p.defesa,
-    _ => !_e.predefinicoes.any((p) => p?.defesa ?? false),
-  };
-  late String? _formacao = _fixa ? _e.posicaoCivilizacao!.formacao : _atual?.formacao;
+  late String? _formacao = _atual?.formacao;
   late final _nome = TextEditingController(text: _atual?.nome ?? _nomePadrao());
   late final Map<String, TextEditingController> _campos = {
     // começa com o que já estava salvo ou com tudo o que o império tem em casa
@@ -142,8 +272,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
   bool _ocupado = false;
   String? _erro;
 
-  String _nomePadrao() =>
-      _fixa ? nomeFormacao(_e.posicaoCivilizacao!.formacao) : '${_defesa ? 'Defesa' : 'Ataque'} ${widget.posicao + 1}';
+  String _nomePadrao() => '${_defesa ? 'Defesa' : 'Ataque'} ${widget.posicao + 1}';
 
   @override
   void dispose() {
@@ -158,15 +287,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
     for (final MapEntry(:key, :value) in _campos.entries) key: (int.tryParse(value.text) ?? 0).clamp(0, 1 << 30),
   };
 
-  List<Formacao> get _formacoes {
-    final todas = _defesa ? _e.combate.formacoesDefesa : _e.combate.formacoesAtaque;
-    return _fixa
-        ? [
-            for (final f in todas)
-              if (f.id == _formacao) f,
-          ]
-        : todas;
-  }
+  List<Formacao> get _formacoes => _defesa ? _e.combate.formacoesDefesa : _e.combate.formacoesAtaque;
 
   void _mudou() => setState(() => _erro = null);
 
@@ -182,11 +303,13 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
       _erro = null;
     });
     try {
-      final r = await widget.api.acaoCombate(SalvarPredefinicao(widget.posicao, p));
+      final r = await widget.api.acaoCombate(
+        SalvarPredefinicao(defesa: _defesa, posicao: widget.posicao, predefinicao: p),
+      );
       if (!mounted) return;
       switch (r) {
         case CombateAceito():
-          Navigator.of(context).pop(p == null ? 'Feito: "${_atual?.nome}" apagada.' : 'Feito: "${p.nome}" salva.');
+          Navigator.of(context).pop(p == null ? 'Feito: ${_atual?.nome} apagado.' : 'Feito: ${p.nome} salvo.');
         case CombateRecusado(:final motivo, :final mensagem):
           setState(() => _erro = textoRecusa(motivo, mensagem).$2);
       }
@@ -205,38 +328,21 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
     final escolhida = _formacoes.where((f) => f.id == _formacao).firstOrNull;
     final formacaoVale = escolhida == null || escolhida.atende(tropas);
     final nome = _nome.text.trim();
-    final pronto = total > 0 && nome.isNotEmpty && formacaoVale && (!_fixa || escolhida != null);
+    final pronto = total > 0 && nome.isNotEmpty && formacaoVale;
     return SingleChildScrollView(
       padding: const .fromLTRB(20, 0, 20, 20),
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text(_defesa ? 'PREDEFINIÇÃO DE DEFESA' : 'PREDEFINIÇÃO DE ATAQUE', style: estiloTituloTela),
+          Text(_defesa ? 'MONTAR DEFESA' : 'MONTAR ATAQUE', style: estiloTituloTela),
           const SizedBox(height: 4),
           Text(
-            _fixa
-                ? 'A formação da sua civilização. Escolha quantas tropas vão nela.'
-                : 'Escolha quantas tropas vão e a formação. Não custa nada.',
+            _defesa
+                ? 'Escolha quantas tropas defendem e a formação. Não custa nada.'
+                : 'Escolha quantas tropas atacam e a formação. Não custa nada.',
             style: estiloNota,
           ),
           const SizedBox(height: 12),
-          if (!_fixa) ...[
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Ataque'), icon: Icon(Icons.flag_outlined)),
-                ButtonSegment(value: true, label: Text('Defesa'), icon: Icon(Icons.shield_outlined)),
-              ],
-              selected: {_defesa},
-              onSelectionChanged: (s) => setState(() {
-                final eraPadrao = _nome.text == _nomePadrao();
-                _defesa = s.first;
-                if (eraPadrao) _nome.text = _nomePadrao();
-                if (!_formacoes.any((f) => f.id == _formacao)) _formacao = null;
-                _erro = null;
-              }),
-            ),
-            const SizedBox(height: 12),
-          ],
           TextField(
             controller: _nome,
             maxLength: 24,
@@ -257,7 +363,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
           ],
           const SizedBox(height: 10),
           const TituloSecao('Formação'),
-          for (final (id, f) in [if (!_fixa) (null, null), for (final f in _formacoes) (f.id, f)]) ...[
+          for (final (id, f) in [(null, null), for (final f in _formacoes) (f.id, f)]) ...[
             OpcaoEscolha(
               titulo: nomeFormacao(id),
               detalhe: f == null ? 'sem efeito' : detalheFormacao(f),
@@ -287,7 +393,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
               onPressed: !pronto || _ocupado
                   ? null
                   : () => _enviar(Predefinicao(nome: nome, defesa: _defesa, tropas: tropas, formacao: _formacao)),
-              child: Text('Salvar ${nome.isEmpty ? 'predefinição' : nome}'),
+              child: Text('Salvar ${nome.isEmpty ? (_defesa ? 'defesa' : 'ataque') : nome}'),
             ),
           ),
           if (_atual case final p?) ...[
@@ -298,95 +404,6 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
               child: Text('Apagar ${p.nome}'),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Folha para escolher a defesa em uso: uma predefinição de defesa ou todas as tropas, sem formação.
-/// Não custa nada. Devolve true se mudou.
-Future<bool?> escolherDefesa(BuildContext context, {required JogoApi api, required EstadoImperio estado}) =>
-    _folha(context, _EscolherDefesa(api: api, estado: estado));
-
-class _EscolherDefesa extends StatefulWidget {
-  const _EscolherDefesa({required this.api, required this.estado});
-
-  final JogoApi api;
-  final EstadoImperio estado;
-
-  @override
-  State<_EscolherDefesa> createState() => _EscolherDefesaState();
-}
-
-class _EscolherDefesaState extends State<_EscolherDefesa> {
-  late int? _escolhida = widget.estado.defesaAtiva;
-  bool _ocupado = false;
-  String? _erro;
-
-  Future<void> _salvar() async {
-    setState(() {
-      _ocupado = true;
-      _erro = null;
-    });
-    try {
-      final r = await widget.api.acaoCombate(EscolherDefesa(_escolhida));
-      if (!mounted) return;
-      switch (r) {
-        case CombateAceito():
-          Navigator.of(context).pop(true);
-        case CombateRecusado(:final motivo, :final mensagem):
-          setState(() => _erro = textoRecusa(motivo, mensagem).$2);
-      }
-    } on ErroJogo catch (e) {
-      setState(() => _erro = e.mensagem);
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final e = widget.estado;
-    final escolhida = _escolhida == null ? null : e.predefinicoes[_escolhida!];
-    return SingleChildScrollView(
-      padding: const .fromLTRB(20, 0, 20, 20),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          const Text('DEFESA EM USO', style: estiloTituloTela),
-          const SizedBox(height: 4),
-          const Text('Vale para todos os ataques que você sofrer. Não custa nada.', style: estiloNota),
-          const SizedBox(height: 12),
-          OpcaoEscolha(
-            titulo: 'Todas as tropas',
-            detalhe: 'sem formação',
-            selecionada: _escolhida == null,
-            aoTocar: () => setState(() => _escolhida = null),
-          ),
-          const SizedBox(height: 8),
-          for (final (i, p) in e.predefinicoes.indexed)
-            if (p != null && p.defesa) ...[
-              OpcaoEscolha(
-                titulo: p.nome,
-                detalhe: '${nomeFormacao(p.formacao)} · ${descreverTropas(p.tropas)}',
-                selecionada: _escolhida == i,
-                aoTocar: () => setState(() => _escolhida = i),
-              ),
-              const SizedBox(height: 8),
-            ],
-          Mensagem(
-            .atencao,
-            escolhida == null
-                ? 'Atenção: todas as tropas em casa defendem, sem formação. Num ataque forte, todas podem morrer.'
-                : 'Atenção: só as tropas de ${escolhida.nome} defendem, com ${nomeFormacao(escolhida.formacao)}.',
-          ),
-          const SizedBox(height: 12),
-          if (_erro case final m?) ...[Mensagem(.falta, m), const SizedBox(height: 8)],
-          FilledButton(
-            onPressed: _ocupado || _escolhida == e.defesaAtiva ? null : _salvar,
-            child: Text(escolhida == null ? 'Defender com todas as tropas' : 'Defender com ${escolhida.nome}'),
-          ),
         ],
       ),
     );

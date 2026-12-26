@@ -150,12 +150,16 @@ class _SuaDefesa extends StatelessWidget {
       children: [
         const TituloSecao('Sua defesa'),
         BotaoAcao(
-          titulo: e.defesa?.nome ?? 'Todas as tropas',
-          detalhe: switch (e.defesa) {
-            final d? => '${nomeFormacao(d.formacao)} · ${descreverTropas(d.tropas)}',
-            null => 'Sem formação. Toque para montar uma defesa.',
+          titulo: switch (e.defesaAtiva) {
+            defesaDaCivilizacao => '${nomeFormacao(e.formacaoCivilizacao.defesa)} (da civilização)',
+            _ => e.defesa?.nome ?? 'Todas as tropas',
           },
-          destaque: e.defesa == null,
+          detalhe: switch ((e.defesaAtiva, e.defesa)) {
+            (defesaDaCivilizacao, _) => 'Todas as tropas em casa, com a formação. Toque para trocar.',
+            (_, final d?) => '${nomeFormacao(d.formacao)} · ${descreverTropas(d.tropas)}',
+            _ => 'Sem formação. Toque para escolher ou montar uma defesa.',
+          },
+          destaque: e.defesaAtiva == null,
           aoTocar: mudarFormacao,
         ),
         const SizedBox(height: 8),

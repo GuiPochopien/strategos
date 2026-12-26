@@ -44,6 +44,13 @@ sealed class Noticia {
         prestigio: (j['prestigio'] as num?)?.toDouble(),
       ),
       'espionagem_sofrida' => NoticiaEspionagemSofrida(id: id, em: em, espiao: c('espiao')),
+      'espionagem_falhou' => NoticiaEspionagemFalhou(
+        id: id,
+        em: em,
+        alvo: c('alvo'),
+        chance: (j['chance'] as num?)?.toDouble() ?? 0,
+        espioesPerdidos: _i(j['espioesPerdidos']),
+      ),
       'sabotagem_sofrida' => NoticiaSabotagemSofrida(
         id: id,
         em: em,
@@ -94,6 +101,21 @@ class NoticiaEspionagemSofrida extends Noticia {
   const NoticiaEspionagemSofrida({required super.id, required super.em, required this.espiao});
 
   final Citado espiao;
+}
+
+/// Só quem espionou vê: a própria espionagem que falhou.
+class NoticiaEspionagemFalhou extends Noticia {
+  const NoticiaEspionagemFalhou({
+    required super.id,
+    required super.em,
+    required this.alvo,
+    required this.chance,
+    required this.espioesPerdidos,
+  });
+
+  final Citado alvo;
+  final double chance;
+  final int espioesPerdidos;
 }
 
 /// Só o próprio império vê. Quem sabotou só aparece quando falhou.

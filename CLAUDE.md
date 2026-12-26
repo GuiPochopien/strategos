@@ -200,15 +200,18 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     lista na aba Exército. A defesa continua uma só: todas as tropas em casa defendem com a formação de defesa salva; a
     folha avisa antes de salvar ("todos os ataques que você sofrer usam só …").
 30. Estratagemas só com prestígio (decisão do dono): as folhas mostram o prestígio que custa e o estratagema que ganha.
-31. Formações e predefinições (decisão do dono): cada formação pede uma parte mínima de cada tropa (`requisitos` no
-    config, ex.: testudo 60% de infantaria, cunha 30% de cavalaria) e só vale se as tropas que lutam a atendem. O jogador
-    tem `combate.predefinicoes` (3) posições, de ataque ou de defesa ({acao: "predefinicao", posicao, nome, papel,
-    tropas, formacao} ou {…, apagar: true}); se a civilização tem formação própria, a primeira posição é dela (papel
-    fixo). A defesa em uso é uma predefinição de defesa ({acao: "formacao_defesa", posicao} ou posicao null): só as
-    tropas dela lutam e morrem (até o que há em casa); sem ela, todas defendem sem formação (muda a decisão 12 para o
-    defensor). Regras: `requisitosAtendidos`, `tropasQueDefendem`, `validarPredefinicao`, `posicaoDaCivilizacao`,
-    `SituacaoAtaque.tropasDefesa`. Banco: `imperios.predefinicoes` (era predefinicoes_ataque) e `defesa_ativa`;
-    `formacao_defesa` deixou de ser usada. App: seção Defesa e Predefinições no Exército (predefinicoes.dart).
+31. Formações e predefinições (decisão do dono, revista): cada formação pede uma parte mínima de cada tropa
+    (`requisitos` no config, ex.: testudo 60% de infantaria, cunha 30% de cavalaria) e só vale se as tropas que lutam a
+    atendem. O jogador monta `combate.predefinicoes` = {ataque: 2, defesa: 2} composições ({acao: "predefinicao",
+    papel, posicao, nome, tropas, formacao} ou {acao, papel, posicao, apagar: true}). A formação da civilização vem
+    pronta, com todas as tropas em casa, e não ocupa posição (regras `formacaoDaCivilizacao`; as `so_defesa` não
+    atacam). A defesa em uso ({acao: "formacao_defesa", posicao: null | "civilizacao" | n}): todas as tropas sem
+    formação (null), todas com a formação da civilização (`defesa_ativa` = -1) ou uma defesa montada, e então só as
+    tropas dela lutam e morrem (até o que há em casa; muda a decisão 12 para o defensor). Regras:
+    `requisitosAtendidos`, `tropasQueDefendem`, `validarPredefinicao`, `SituacaoAtaque.tropasDefesa`. Banco:
+    `imperios.predefinicoes` = {"ataque": [...], "defesa": [...]} e `defesa_ativa`. App (predefinicoes.dart): seções
+    Defesa (um toque troca; "+ Criar defesa" nos espaços livres; "Editar") e Ataque no Exército; na aba Atacar o quadro
+    "Sua defesa" abre a mesma escolha; na montagem do ataque, chips com os ataques montados e o da civilização.
 32. Imposto mais severo (decisão do dono): moral 4× por ponto (40% → −1 por turno, 5% → +0,4) e, acima de 15%, a
     população foge d × 4% por turno (40% → −1%), mesmo no máximo (`efeito_taxa.fuga_populacao_por_ponto`). App: quadro
     Impostos ao lado do Terreno, fora da folha do ouro.
@@ -364,6 +367,11 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   Terceira passada (pedido do dono): cartões de ação só com o nome, centralizados; quadro direto "Custo / Ganha / Perde"
   (`QuadroCusto`, `quadroDaAcao`) no lugar da tabela; treino com o custo de cada tropa em linhas; desgaste em linhas
   ("Em 6 horas", "Prestígio −1"); quadros Terreno e Impostos lado a lado; pedido_invalido vira um texto claro.
+  Quarta passada (prints do dono): construir sem "tem N" e sem o ouro por turno (só o aviso se ficar negativo);
+  tropas com a parte do exército (contando as em marcha); "Desgaste · em 3 h" contando para baixo; exercício militar com
+  um toque (um por dia); resultado de espionar e sabotar numa folha, a última falha no quadro do espião e a notícia
+  `espionagem_falhou` (só para quem espionou); pedido_invalido técnico ("campo …") vira o texto de versões diferentes
+  também nas prévias. Sabotagem (decisão do dono): 3 turnos, 15% da produção por 6 horas.
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

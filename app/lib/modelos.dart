@@ -20,6 +20,13 @@ double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 Map<String, double> _mapaNumeros(Object? v) => (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, _d(n)));
 
+/// Uma das listas de predefinições do /estado ({ataque: [...], defesa: [...]}); vazia se não veio
+/// (servidor de outra versão).
+List<Predefinicao?> _predefinicoes(Object? json, String papel) => switch (json is Map ? json[papel] : null) {
+  final List lista => [for (final p in lista) p == null ? null : Predefinicao.fromJson(p as Map<String, dynamic>)],
+  _ => const [],
+};
+
 Map<String, int> _mapaInteiros(Object? v) =>
     (v as Map<String, dynamic>? ?? {}).map((k, n) => MapEntry(k, (n as num).toInt()));
 
@@ -143,9 +150,10 @@ class EstadoImperio {
     this.tutorial = const Tutorial(passos: [], estratagemas: 0),
     this.estratagemas = const Estratagemas(),
     this.marchas = const [],
-    this.predefinicoes = const [],
+    this.ataquesSalvos = const [],
+    this.defesasSalvas = const [],
     this.defesaAtiva,
-    this.posicaoCivilizacao,
+    this.formacaoCivilizacao = (ataque: null, defesa: null),
     this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
@@ -217,17 +225,22 @@ class EstadoImperio {
   /// Exércitos voltando de ataques, do que chega antes ao que chega depois.
   final List<Marcha> marchas;
 
-  /// Predefinições de ataque e de defesa (tropas e formação); null nas posições vazias.
-  final List<Predefinicao?> predefinicoes;
+  /// Ataques montados pelo jogador (tropas e formação); null nas posições vazias.
+  final List<Predefinicao?> ataquesSalvos;
 
-  /// Posição da predefinição de defesa em uso; null = todas as tropas defendem, sem formação.
+  /// Defesas montadas pelo jogador (tropas e formação); null nas posições vazias.
+  final List<Predefinicao?> defesasSalvas;
+
+  /// Defesa em uso: null = todas as tropas, sem formação; [defesaDaCivilizacao] = todas com a formação da
+  /// civilização; 0, 1… = a defesa salva nessa posição.
   final int? defesaAtiva;
 
-  /// A primeira posição é da formação própria da civilização (null se ela não tem).
-  final PosicaoCivilizacao? posicaoCivilizacao;
+  /// A formação própria da civilização para atacar e para defender (null se não tem ou não serve).
+  final FormacaoCivilizacao formacaoCivilizacao;
 
-  /// A predefinição de defesa em uso, se houver.
-  Predefinicao? get defesa => defesaAtiva == null ? null : predefinicoes.elementAtOrNull(defesaAtiva!);
+  /// A defesa salva em uso, se houver.
+  Predefinicao? get defesa =>
+      defesaAtiva == null || defesaAtiva! < 0 ? null : defesasSalvas.elementAtOrNull(defesaAtiva!);
 
   /// Tropas fora de casa (em marcha), por tipo: não defendem nem podem ser enviadas.
   final Map<String, int> tropasFora;
@@ -297,14 +310,12 @@ class EstadoImperio {
       tutorial: Tutorial.fromJson(j['tutorial'] as Map<String, dynamic>?),
       estratagemas: Estratagemas.fromJson(j['estratagemas'] as Map<String, dynamic>?),
       marchas: [for (final m in j['marchas'] as List? ?? const []) Marcha.fromJson(m as Map<String, dynamic>)],
-      predefinicoes: [
-        for (final p in j['predefinicoes'] as List? ?? const [])
-          p == null ? null : Predefinicao.fromJson(p as Map<String, dynamic>),
-      ],
+      ataquesSalvos: _predefinicoes(j['predefinicoes'], 'ataque'),
+      defesasSalvas: _predefinicoes(j['predefinicoes'], 'defesa'),
       defesaAtiva: (j['defesaAtiva'] as num?)?.toInt(),
-      posicaoCivilizacao: switch (j['posicaoCivilizacao']) {
-        {'formacao': final String f, 'papel': final String p} => (formacao: f, defesa: p == 'defesa'),
-        _ => null,
+      formacaoCivilizacao: switch (j['formacaoCivilizacao']) {
+        final Map<String, dynamic> f => (ataque: f['ataque'] as String?, defesa: f['defesa'] as String?),
+        _ => (ataque: null, defesa: null),
       },
       tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
@@ -450,14 +461,13 @@ class ProducaoDetalhada {
 
 /// O que a próxima virada de dia do round vai tirar (variações, já calculadas pelo servidor).
 class ProximoDesgaste {
-  const ProximoDesgaste({
-    required this.msAteVirada,
-    required this.prestigio,
-    required this.muralha,
-    required this.moral,
-  });
+  ProximoDesgaste({required this.msAteVirada, required this.prestigio, required this.muralha, required this.moral})
+    : viraEm = DateTime.now().add(Duration(milliseconds: msAteVirada));
 
   final int msAteVirada;
+
+  /// Hora da virada (contada de quando o estado chegou), para a contagem regressiva.
+  final DateTime viraEm;
   final double prestigio;
   final int muralha;
   final double moral;

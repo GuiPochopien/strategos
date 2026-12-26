@@ -41,25 +41,21 @@ void main() {
     expect(find.text('Pedir trégua'), findsOneWidget);
   });
 
-  testWidgets('defesa em uso: trocar para todas as tropas grava no servidor e recarrega', (tester) async {
+  testWidgets('defesa em uso: um toque troca para todas as tropas, grava no servidor e recarrega', (tester) async {
     final api = await abrirAtacar(tester);
     api.respostaAcaoCombate = (_) => const CombateAceito();
     final leituras = api.leiturasEstado;
 
     await tester.tap(find.text('Escudos'));
     await navegar(tester);
-    expect(find.text('DEFESA EM USO'), findsOneWidget);
-    expect(find.textContaining('só as tropas de Escudos defendem'), findsOneWidget);
+    expect(find.text('DEFESA'), findsOneWidget);
+    // as defesas montadas e os espaços livres
+    expect(find.text('+ Criar defesa'), findsOneWidget);
     await tester.tap(find.text('Todas as tropas'));
-    await navegar(tester);
-    // aviso antes de salvar: sem formação, todas podem morrer
-    expect(api.pedidosCombate, isNot(contains(containsPair('acao', 'formacao_defesa'))));
-    expect(find.textContaining('todas as tropas em casa defendem, sem formação'), findsOneWidget);
-    await tester.tap(find.text('Defender com todas as tropas'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
     expect(api.leiturasEstado, greaterThan(leituras));
-    expect(find.text('Feito: defesa trocada.'), findsOneWidget);
+    expect(find.text('Feito: agora defende com todas as tropas.'), findsOneWidget);
   });
 
   testWidgets('trégua: prévia do servidor e confirmação', (tester) async {
@@ -108,7 +104,28 @@ void main() {
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'espionar', 'alvo': espionado.id});
     expect(find.textContaining('Força de defesa estimada: 512 (margem ±10%)'), findsOneWidget);
-    expect(find.textContaining('Espionagem bem-sucedida (1 turno, a chance era 75%)'), findsOneWidget);
+    // o resultado abre numa folha
+    expect(find.text('ESPIONAGEM FEITA'), findsOneWidget);
+    expect(find.textContaining('a chance era 75%'), findsOneWidget);
+  });
+
+  testWidgets('oponente: a espionagem que falha aparece numa folha e no quadro do espião', (tester) async {
+    final api = await abrirAtacar(tester);
+    api.respostaAcaoCombate = (_) => CombateAceito(
+      turnosGastos: 1,
+      espionagem: RelatorioEspionagem.fromJson({'sucesso': false, 'chance': 0.54, 'espioesPerdidos': 2}),
+    );
+    await tester.tap(find.text(espionado.nome));
+    await navegar(tester);
+    await tester.tap(find.text('Espionar'));
+    await navegar(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Espionar ${espionado.nome}'));
+    await navegar(tester);
+    expect(find.text('A ESPIONAGEM FALHOU'), findsOneWidget);
+    expect(find.textContaining('Você perdeu 2 espiões'), findsOneWidget);
+    await tester.tap(find.text('Voltar para ${espionado.nome}'));
+    await navegar(tester);
+    expect(find.textContaining('Última tentativa falhou'), findsOneWidget);
   });
 
   testWidgets('oponente: sabotar mostra a prévia e o resultado', (tester) async {

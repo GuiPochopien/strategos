@@ -31,7 +31,9 @@ class _OponenteTelaState extends State<OponenteTela> {
     final EspionagemValida e => (e.em, e.relatorio),
     null => null,
   };
-  String _status = '';
+
+  /// A última tentativa de espionagem que falhou nesta visita (aparece no quadro do espião).
+  (DateTime, RelatorioEspionagem)? _falha;
 
   Future<void> _espionar() async {
     if (!GuiaControlador.permite(context, 'espionar')) return;
@@ -48,13 +50,48 @@ class _OponenteTelaState extends State<OponenteTela> {
     final rel = r.espionagem;
     setState(() {
       if (rel != null && rel.sucesso) _relatorio = (DateTime.now(), rel);
-      _status = rel == null
-          ? 'Espionagem feita.'
-          : rel.sucesso
-          ? 'Espionagem bem-sucedida (${r.turnosGastos} turno, a chance era ${percentual(rel.chance)}).'
-          : descreverEspionagem(rel);
+      if (rel != null && !rel.sucesso) _falha = (DateTime.now(), rel);
     });
+    if (rel == null) return;
+    await _mostrarResultado(
+      sucesso: rel.sucesso,
+      titulo: rel.sucesso ? 'Espionagem feita' : 'A espionagem falhou',
+      texto: rel.sucesso
+          ? 'Feito: seus espiões viram o exército de ${widget.alvo.nome} (a chance era ${percentual(rel.chance)}).'
+          : 'Falta sorte: a chance era ${percentual(rel.chance)}. Você perdeu '
+                '${rel.espioesPerdidos == 1 ? '1 espião' : '${inteiro(rel.espioesPerdidos)} espiões'}.',
+    );
   }
+
+  /// Folha com o resultado de espionar ou sabotar, no centro da atenção (não só uma linha no rodapé).
+  Future<void> _mostrarResultado({required bool sucesso, required String titulo, required String texto}) =>
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Cores.fundo,
+        shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const .fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: .min,
+              crossAxisAlignment: .stretch,
+              children: [
+                Text(titulo.toUpperCase(), style: estiloTituloTela),
+                const SizedBox(height: 12),
+                Mensagem(sucesso ? .feito : .falta, texto),
+                const SizedBox(height: 8),
+                const Text('Fica guardado nos seus relatórios e nas notícias.', style: estiloNota),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text('Voltar para ${widget.alvo.nome}'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Future<void> _sabotar() async {
     if (!GuiaControlador.permite(context, 'sabotar')) return;
@@ -72,7 +109,12 @@ class _OponenteTelaState extends State<OponenteTela> {
     if (r == null || !mounted) return;
     widget.aoMudar();
     final rel = r.sabotagem;
-    setState(() => _status = rel == null ? 'Sabotagem feita.' : descreverSabotagem(rel));
+    if (rel == null) return;
+    await _mostrarResultado(
+      sucesso: rel.sucesso,
+      titulo: rel.sucesso ? 'Sabotagem feita' : 'A sabotagem falhou',
+      texto: rel.sucesso ? 'Feito: ${descreverSabotagem(rel)}' : 'Falta sorte: ${descreverSabotagem(rel)}',
+    );
   }
 
   Future<void> _atacar() async {
@@ -190,6 +232,14 @@ class _OponenteTelaState extends State<OponenteTela> {
                             : descreverEspionagem(relatorio.$2),
                         style: const TextStyle(fontSize: 13, color: Cores.textoMedio),
                       ),
+                      if (_falha case (final em, final f)) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Última tentativa falhou ${haQuanto(em, DateTime.now())} '
+                          '(a chance era ${percentual(f.chance)}; ${inteiro(f.espioesPerdidos)} espiões perdidos).',
+                          style: const TextStyle(fontSize: 13, color: Cores.falta),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -244,11 +294,11 @@ class _OponenteTelaState extends State<OponenteTela> {
                         ),
                       ],
                     ),
-                    if (_status.isNotEmpty || impedimento != null)
+                    if (impedimento != null)
                       Padding(
                         padding: const .only(top: 8),
                         child: Text(
-                          _status.isNotEmpty ? _status : 'Não dá para atacar: $impedimento.',
+                          'Não dá para atacar: $impedimento.',
                           style: const TextStyle(fontSize: 12, color: Cores.textoMedio),
                         ),
                       ),

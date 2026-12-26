@@ -250,9 +250,8 @@ void main() {
   testWidgets('aba Império mostra muralha e o desgaste da próxima virada', (tester) async {
     await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    expect(find.text('Desgaste'), findsOneWidget);
-    // direto, uma linha por efeito: "Em 6 horas", "Prestígio −13", "Moral −1"
-    expect(find.textContaining(RegExp(r'^Em (\d+ horas?|menos de 1 hora)$')), findsOneWidget);
+    // o tempo no título, contando para baixo; depois uma linha por efeito: "Prestígio −13", "Moral −1"
+    expect(find.textContaining(RegExp(r'^Desgaste · em (\d+ h|menos de 1 h)$')), findsOneWidget);
     if (e.desgaste.prestigio != 0) expect(find.text('Prestígio ${variacao(e.desgaste.prestigio)}'), findsOneWidget);
 
     await tester.tap(find.text('Reforçar muralha'));
@@ -270,8 +269,15 @@ void main() {
     await tester.pump();
     expect(find.textContaining('${e.soldados} / ${inteiro(e.militar.limiteExercito)} soldados'), findsOneWidget);
     expect(find.text('Infantaria'), findsOneWidget);
-    expect(find.text('Escudos'), findsOneWidget); // a defesa em uso
-    expect(find.text('3. Cavalaria'), findsOneWidget); // ataque salvo no modo demonstração
+    // a parte de cada tropa no exército, arredondada para baixo
+    final parte = ((e.tropas['infantaria']! + (e.tropasFora['infantaria'] ?? 0)) * 100 / e.soldados + 1e-9).floor();
+    expect(find.text('$parte%'), findsWidgets);
+    expect(find.text('Vários tipos de uma vez'), findsNothing);
+    // defesa: todas as tropas, as montadas e um espaço livre; ataque: o montado no modo demonstração
+    expect(find.byKey(const Key('defesa_0')), findsOneWidget);
+    expect(find.byKey(const Key('criar_defesa_1')), findsOneWidget);
+    expect(find.byKey(const Key('ataque_0')), findsOneWidget);
+    expect(find.byKey(const Key('criar_ataque_1')), findsOneWidget);
 
     // um botão só para treinar vários tipos de uma vez
     await tester.tap(find.text('Treinar tropas'));
@@ -300,10 +306,12 @@ void main() {
     });
     expect(find.textContaining('Feito: treino de 10 infantaria, 1 arqueiros concluído'), findsOneWidget);
 
+    // um exercício por dia: um toque faz, sem folha de quantidade
     await tester.tap(find.text('Fazer exercício'));
     await esperar(tester);
-    expect(find.text('EXERCÍCIO MILITAR'), findsOneWidget);
-    expect(api.previas.last, {'acao': 'exercicio', 'n': 1});
+    expect(find.text('EXERCÍCIO MILITAR'), findsNothing);
+    expect(api.acoes.last, {'acao': 'exercicio', 'n': 1});
+    expect(find.textContaining('Feito: exercício militar'), findsOneWidget);
   });
 
   testWidgets('predefinição de defesa: a formação só vale com a parte mínima de cada tropa', (tester) async {
@@ -311,10 +319,14 @@ void main() {
     api.respostaAcaoCombate = (_) => const CombateAceito();
     await tester.tap(find.text('Exército').last);
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('2. Escudos'), 200);
-    await tester.tap(find.text('2. Escudos'));
+    final editar = find.descendant(
+      of: find.ancestor(of: find.byKey(const Key('defesa_0')), matching: find.byType(Row)),
+      matching: find.text('Editar'),
+    );
+    await tester.scrollUntilVisible(editar, 200);
+    await tester.tap(editar);
     await esperar(tester);
-    expect(find.text('PREDEFINIÇÃO DE DEFESA'), findsOneWidget);
+    expect(find.text('MONTAR DEFESA'), findsOneWidget);
     expect(find.textContaining('só estas tropas defendem'), findsOneWidget);
 
     // muralha de escudos pede 50% de infantaria: com 1 de 11, não vale
@@ -332,13 +344,13 @@ void main() {
     expect(api.pedidosCombate.last, {
       'rota': 'acao',
       'acao': 'predefinicao',
-      'posicao': 1,
-      'nome': 'Escudos',
       'papel': 'defesa',
+      'posicao': 0,
+      'nome': 'Escudos',
       'tropas': {'infantaria': 30, 'arqueiros': 10},
       'formacao': 'muralha_de_escudos',
     });
-    expect(find.text('Feito: "Escudos" salva.'), findsOneWidget);
+    expect(find.text('Feito: Escudos salvo.'), findsOneWidget);
   });
 
   testWidgets('aba Exército: exército em marcha com o tempo que falta, as tropas e o saque', (tester) async {

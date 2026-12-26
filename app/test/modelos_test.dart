@@ -269,6 +269,7 @@ void main() {
     expect(const IniciarTregua().toJson(), {'acao': 'tregua'});
     expect(const EscolherDefesa(1).toJson(), {'acao': 'formacao_defesa', 'posicao': 1});
     expect(const EscolherDefesa(null).toJson(), {'acao': 'formacao_defesa', 'posicao': null});
+    expect(const EscolherDefesa(defesaDaCivilizacao).toJson(), {'acao': 'formacao_defesa', 'posicao': 'civilizacao'});
     expect(
       ResultadoCombate.fromJson({'ok': false, 'motivo': 'alvo_protegido', 'mensagem': 'o alvo está protegido'}),
       isA<CombateRecusado>().having((r) => r.motivo, 'motivo', 'alvo_protegido'),

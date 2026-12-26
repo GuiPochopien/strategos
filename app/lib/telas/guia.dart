@@ -81,7 +81,7 @@ class GuiaControlador extends ChangeNotifier {
   bool guiaPedido(PedidoCombate p) => switch (p) {
     Espionar() => guiaEspionar,
     EscolherDefesa() => guiaFormacao,
-    SalvarPredefinicao(:final predefinicao?) when predefinicao.defesa => guiaFormacao,
+    SalvarPredefinicao(defesa: true, predefinicao: _?) => guiaFormacao,
     _ => false,
   };
 

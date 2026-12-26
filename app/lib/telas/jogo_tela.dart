@@ -7,6 +7,7 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'atacar_tela.dart';
+import 'combate_textos.dart';
 import 'ausencia_folha.dart';
 import 'estratagemas_secao.dart';
 import 'exercito_tela.dart';
@@ -114,7 +115,7 @@ class _JogoTelaState extends State<JogoTela> {
         _ => 1,
       },
       detalhe: switch (tipo) {
-        .construir => (c) => '${_frase(oQueConstrucaoFaz(c))} · tem ${inteiro(e.construcoes[c] ?? 0)}',
+        .construir => (c) => _frase(oQueConstrucaoFaz(c)),
         .treinar => (t) => '${listaCusto(m.custoTreino[t] ?? const {})} por unidade',
         .reforcarMuralha => (_) => 'Nível ${e.muralha} de ${m.muralhaMaximo}',
         .exercicio => (_) => '${variacao(m.moralExercicio, casas: 0)} moral · restam ${m.exerciciosRestantesHoje} hoje',
@@ -136,23 +137,76 @@ class _JogoTelaState extends State<JogoTela> {
     _depoisDaAcao(resumo);
   }
 
+  /// Exercício militar: um por dia, feito com um toque (sem folha de quantidade).
+  Future<void> _fazerExercicio() async {
+    if (!GuiaControlador.permite(context, 'exercicio')) return;
+    final m = _ultimo!.militar;
+    try {
+      final r = await widget.api.acao(const Exercicio(1));
+      if (!mounted) return;
+      switch (r) {
+        case AcaoAceita():
+          _depoisDaAcao('Feito: exercício militar, ${variacao(m.moralExercicio, casas: 0)} moral.');
+        case AcaoRecusada(:final motivo, :final mensagem):
+          _avisar(textoRecusa(motivo, mensagem, recursos: _ultimo!.recursos, turnos: _ultimo!.turnos).$2);
+      }
+    } on ErroJogo catch (erro) {
+      if (mounted) _avisar(erro.mensagem);
+    }
+  }
+
   void _depoisDaAcao(String resumo) {
     setState(() => _ultimaAcao = resumo);
     _recarregar();
   }
 
-  Future<void> _escolherDefesa() async {
-    if (!GuiaControlador.permite(context, 'formacao_defesa')) return;
-    final mudou = await escolherDefesa(context, api: widget.api, estado: _ultimo!);
-    if (mudou != true || !mounted) return;
-    _depoisDaAcao('Feito: defesa trocada.');
+  void _avisar(String texto) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(texto)));
+
+  /// Troca a defesa em uso com um toque (não custa nada).
+  Future<void> _escolherDefesa(int? posicao) async {
+    final e = _ultimo!;
+    if (posicao == e.defesaAtiva || !GuiaControlador.permite(context, 'formacao_defesa')) return;
+    try {
+      final r = await widget.api.acaoCombate(EscolherDefesa(posicao));
+      if (!mounted) return;
+      switch (r) {
+        case CombateAceito():
+          final nome = switch (posicao) {
+            null => 'todas as tropas',
+            defesaDaCivilizacao => nomeFormacao(e.formacaoCivilizacao.defesa),
+            final i => e.defesasSalvas[i]?.nome ?? 'a defesa escolhida',
+          };
+          _depoisDaAcao('Feito: agora defende com $nome.');
+        case CombateRecusado(:final motivo, :final mensagem):
+          _avisar(textoRecusa(motivo, mensagem).$2);
+      }
+    } on ErroJogo catch (erro) {
+      if (mounted) _avisar(erro.mensagem);
+    }
   }
 
-  Future<void> _editarPredefinicao(int posicao) async {
+  Future<void> _editarPredefinicao({required bool defesa, required int posicao}) async {
     if (!GuiaControlador.permite(context, 'predefinicao')) return;
-    final resumo = await editarPredefinicao(context, api: widget.api, estado: _ultimo!, posicao: posicao);
+    final resumo = await editarPredefinicao(
+      context,
+      api: widget.api,
+      estado: _ultimo!,
+      defesa: defesa,
+      posicao: posicao,
+    );
     if (resumo == null || !mounted) return;
     _depoisDaAcao(resumo);
+  }
+
+  /// A defesa pedida na aba Atacar: escolhe uma pronta ou abre a montagem.
+  Future<void> _defesaPeloAtacar() async {
+    final pedido = await pedirDefesa(context, estado: _ultimo!);
+    if (pedido == null || !mounted) return;
+    if (pedido.montar) {
+      await _editarPredefinicao(defesa: true, posicao: pedido.posicao ?? 0);
+    } else {
+      await _escolherDefesa(pedido.posicao);
+    }
   }
 
   Future<void> _pedirTregua() async {
@@ -285,6 +339,7 @@ class _JogoTelaState extends State<JogoTela> {
                         ultimaAcao: _ultimaAcao,
                         abrirAcao: _abrirAcao,
                         treinar: _treinar,
+                        fazerExercicio: _fazerExercicio,
                         escolherDefesa: _escolherDefesa,
                         editarPredefinicao: _editarPredefinicao,
                         comprarEstratagema: () => _estratagema(e, const ComprarEstratagemas(1)),
@@ -295,10 +350,7 @@ class _JogoTelaState extends State<JogoTela> {
                         api: widget.api,
                         estado: e,
                         ultimaAcao: _ultimaAcao,
-                        // sem predefinição de defesa ainda, o toque abre a montagem de uma
-                        mudarDefesa: e.predefinicoes.any((p) => p?.defesa ?? false)
-                            ? _escolherDefesa
-                            : () => _editarPredefinicao(posicaoParaDefesa(e)),
+                        mudarDefesa: _defesaPeloAtacar,
                         pedirTregua: _pedirTregua,
                         aoMudar: _recarregar,
                       ),

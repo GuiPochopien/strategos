@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/jogo_api.dart';
@@ -161,10 +163,7 @@ class ImperioPainel extends StatelessWidget {
                   'cada turno. Construa mercados ou suba o imposto.',
             ),
           ],
-          if (e.desgaste.algumEfeito) ...[
-            const SizedBox(height: 16),
-            Aviso(titulo: 'Desgaste', linhas: _linhasDesgaste(e)),
-          ],
+          if (e.desgaste.algumEfeito) ...[const SizedBox(height: 16), _AvisoDesgaste(desgaste: e.desgaste)],
           if (e.sabotadaAte case final ate?) ...[
             const SizedBox(height: 16),
             Aviso(
@@ -236,23 +235,6 @@ class ImperioPainel extends StatelessWidget {
 
   void _explicar(BuildContext context, Quadro q) =>
       mostrarExplicacao(context, q, estado, api: api, aoMudarImposto: recarregar);
-
-  /// "Em 6 horas", "Prestígio −13", "Muralha −1", "Moral −1" (pedido do dono: direto, sem os minutos).
-  static List<String> _linhasDesgaste(EstadoImperio e) {
-    final d = e.desgaste;
-    final horas = Duration(milliseconds: d.msAteVirada).inHours;
-    return [
-      switch (horas) {
-        0 => 'Em menos de 1 hora',
-        1 => 'Em 1 hora',
-        _ => 'Em $horas horas',
-      },
-      // arredondado para baixo, como todo número do jogo (−0,6 de prestígio aparece como −1)
-      if (d.prestigio != 0) 'Prestígio ${variacao(d.prestigio)}',
-      if (d.muralha != 0) 'Muralha ${variacao(d.muralha)}',
-      if (d.moral != 0) 'Moral ${variacao(d.moral)}',
-    ];
-  }
 }
 
 /// Título de uma grade de quadros com uma linha de ajuda.
@@ -314,6 +296,48 @@ class _PosicaoRankingState extends State<_PosicaoRanking> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Aviso do desgaste: o tempo até a virada no título ("Desgaste · em 3 h", contando para baixo) e o que vai
+/// cair, uma linha por efeito ("Prestígio −1"; arredondado para baixo, como todo número do jogo).
+class _AvisoDesgaste extends StatefulWidget {
+  const _AvisoDesgaste({required this.desgaste});
+
+  final ProximoDesgaste desgaste;
+
+  @override
+  State<_AvisoDesgaste> createState() => _AvisoDesgasteState();
+}
+
+class _AvisoDesgasteState extends State<_AvisoDesgaste> {
+  late final Timer _relogio;
+
+  @override
+  void initState() {
+    super.initState();
+    _relogio = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _relogio.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.desgaste;
+    final falta = d.viraEm.difference(DateTime.now());
+    final quando = falta.inHours >= 1 ? 'em ${falta.inHours} h' : 'em menos de 1 h';
+    return Aviso(
+      titulo: 'Desgaste · $quando',
+      linhas: [
+        if (d.prestigio != 0) 'Prestígio ${variacao(d.prestigio)}',
+        if (d.muralha != 0) 'Muralha ${variacao(d.muralha)}',
+        if (d.moral != 0) 'Moral ${variacao(d.moral)}',
+      ],
     );
   }
 }

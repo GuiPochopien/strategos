@@ -19,6 +19,7 @@ class ExercitoPainel extends StatelessWidget {
     required this.ultimaAcao,
     required this.abrirAcao,
     required this.treinar,
+    required this.fazerExercicio,
     required this.escolherDefesa,
     required this.editarPredefinicao,
     required this.comprarEstratagema,
@@ -36,8 +37,15 @@ class ExercitoPainel extends StatelessWidget {
   final VoidCallback treinar;
   final VoidCallback comprarEstratagema;
   final void Function(String tipo) usarEstratagema;
-  final VoidCallback escolherDefesa;
-  final void Function(int posicao) editarPredefinicao;
+
+  /// Faz o exercício militar do dia (um toque, sem folha).
+  final VoidCallback fazerExercicio;
+
+  /// Troca a defesa em uso (null = todas as tropas; [defesaDaCivilizacao]; ou a posição de uma montada).
+  final void Function(int? posicao) escolherDefesa;
+
+  /// Monta ou muda a defesa ([defesa] true) ou o ataque da posição.
+  final void Function({required bool defesa, required int posicao}) editarPredefinicao;
 
   /// Pede o estado de novo ao servidor (quando um exército em marcha chega).
   final VoidCallback? recarregar;
@@ -69,7 +77,10 @@ class ExercitoPainel extends StatelessWidget {
             quantidade: e.tropas[tipo] ?? 0,
             fora: e.tropasFora[tipo] ?? 0,
             // espiões ficam fora da conta do exército
-            parte: tipo == 'espioes' || m.soldados == 0 ? null : (e.tropas[tipo] ?? 0) / m.soldados,
+            // parte do exército inteiro, contando quem está em marcha (a soma dá 100%)
+            parte: tipo == 'espioes' || m.soldados == 0
+                ? (tipo == 'espioes' ? null : 0)
+                : ((e.tropas[tipo] ?? 0) + (e.tropasFora[tipo] ?? 0)) / m.soldados,
           ),
           const SizedBox(height: 6),
         ],
@@ -79,7 +90,6 @@ class ExercitoPainel extends StatelessWidget {
           texto: 'Toque em Treinar tropas e escolha quantas de cada tipo.',
           child: BotaoAcao(
             titulo: 'Treinar tropas',
-            detalhe: 'Vários tipos de uma vez',
             itens: ['${inteiro(m.treinoPorLote)} por turno'],
             destaque: true,
             aoTocar: treinar,
@@ -91,19 +101,24 @@ class ExercitoPainel extends StatelessWidget {
         const Text('Exercício militar', style: estiloTitulo),
         const SizedBox(height: 8),
         BotaoAcao(
-          titulo: 'Fazer exercício',
-          detalhe: restantes > 0 ? 'Restam $restantes hoje' : 'Feito hoje. Volte amanhã.',
+          titulo: restantes > 0 ? 'Fazer exercício' : 'Exercício feito hoje',
+          detalhe: restantes > 0 ? null : 'O próximo ${_proximoDia(e)}.',
           itens: [
             if (restantes > 0) ...[
               '${variacao(m.moralExercicio, casas: 0)} moral',
               '${inteiro((m.custoExercicio['ouro'] ?? 0).floor())} ouro',
-              '${inteiro(m.custoExercicio['turnos'] ?? 0)} turno',
+              textoTurnos((m.custoExercicio['turnos'] ?? 0).toInt()),
             ],
           ],
-          aoTocar: restantes > 0 ? () => abrirAcao(.exercicio) : null,
+          aoTocar: restantes > 0 ? fazerExercicio : null,
         ),
         const SizedBox(height: 16),
-        PredefinicoesSecao(estado: e, editar: editarPredefinicao, escolherDefesa: escolherDefesa),
+        PredefinicoesSecao(
+          estado: e,
+          escolherDefesa: escolherDefesa,
+          editarDefesa: (i) => editarPredefinicao(defesa: true, posicao: i),
+          editarAtaque: (i) => editarPredefinicao(defesa: false, posicao: i),
+        ),
         const SizedBox(height: 10),
         EstratagemasSecao(estado: e, comprar: comprarEstratagema, usar: usarEstratagema),
       ],
@@ -151,6 +166,20 @@ class _LinhaTropa extends StatelessWidget {
                 inteiro(quantidade),
                 style: const TextStyle(fontSize: 15, fontWeight: .w700, fontFeatures: [FontFeature.tabularFigures()]),
               ),
+              // parte do exército (sem espiões), arredondada para baixo
+              if (parte != null)
+                SizedBox(
+                  width: 52,
+                  child: Text(
+                    '${(parte * 100 + 1e-9).floor()}%',
+                    textAlign: .right,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Cores.textoSuave,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
             ],
           ),
           if (parte != null) ...[
@@ -179,4 +208,11 @@ String? tipoDoTutorial(EstadoImperio e) {
       if (t != 'espioes') t,
   ];
   return soldados.where((t) => (e.tropas[t] ?? 0) == 0).firstOrNull ?? soldados.firstOrNull;
+}
+
+/// Quando o próximo dia do round começa (os dias contam a cada 24 h desde o início): "em 5 h" ou "em menos de 1 h".
+String _proximoDia(EstadoImperio e) {
+  final desdeInicio = DateTime.now().difference(e.roundInicio);
+  final falta = const Duration(hours: 24) - Duration(minutes: desdeInicio.inMinutes % (24 * 60));
+  return falta.inHours >= 1 ? 'em ${falta.inHours} h' : 'em menos de 1 h';
 }

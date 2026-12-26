@@ -89,7 +89,7 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
       '1 turno a cada ${inteiro((60 / e.turnosPorHora).round())} minutos, mesmo com o app fechado',
       'Até ${e.turnosMaximo} guardados (${inteiro((e.turnosMaximo / e.turnosPorHora).round())} horas)',
     ],
-    perde: ['Qualquer ação (governar, construir, atacar…)', 'Contador cheio: os que chegariam se perdem'],
+    perde: ['Cada ação gasta turnos', 'Com o contador cheio, os turnos novos se perdem'],
   ),
 };
 
