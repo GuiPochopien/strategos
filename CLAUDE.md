@@ -264,7 +264,7 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     primeiros de cada um dos sete rankings ganham medalha (ouro, prata, bronze), só com valor acima de zero, e o título
     do ranking (Domínio "Senhor do Mundo Antigo", Estratego "Grande Estratego", Alianças "Aliança Soberana", Arrasados
     "Flagelo dos Reinos", Defesas "Muralha Inquebrável", Saque "Rei dos Saqueadores", Conquista "Conquistador"; títulos
-    escolhidos pelo código, a confirmar). Os impérios de treino ficam de fora do resultado (escolha do código). Regras:
+    aprovados pelo dono). Os impérios de treino ficam de fora do resultado (escolha do código). Regras:
     `medalhasDoRound` (fim_do_round.ts). Servidor: /encerramento (servico_encerramento.ts, com `calcularRanking` de
     servico_ranking.ts em `agora` = fim e `soJogadores`) traz o último round terminado do jogador: rankings (top
     `mostrados_por_ranking`), `medalhas`, `minhas` e `proximo` (o round ativo seguinte, com `temImperio`); `null` sem
