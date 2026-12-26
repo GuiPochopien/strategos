@@ -6,10 +6,13 @@
  * o prestígio que ele ganhou ou perdeu nas batalhas, as espionagens fracassadas contra ele, as dele que falharam e
  * as sabotagens que ele fez.
  * Recursos saqueados, perdas e forças ficam nos relatórios de quem lutou (/relatorios).
+ * Alianças (decisão 35, públicas): fundação, entrada de um império e inimigas declaradas; cada participante traz a
+ * sigla da aliança atual e a batalha diz se foi entre inimigas.
  */
 import type { Sql } from "./deps.ts";
 import { ErroServico, pedidoInvalido, semImperio } from "./erros.ts";
 import { configPorId, imperioDoJogador } from "./repositorio.ts";
+import { siglasDe } from "./servico_aliancas.ts";
 
 /** Quantas notícias voltam, das mais recentes. */
 const TAMANHO_LISTA = 30;
@@ -19,6 +22,14 @@ interface Participante {
   nome: string;
   civilizacao: string;
   civilizacaoNome: string;
+  /** Sigla da aliança em que o império está agora, ou null. */
+  sigla: string | null;
+}
+
+interface AliancaNoticia {
+  id: string;
+  nome: string;
+  sigla: string;
 }
 
 export type Noticia =
@@ -31,6 +42,8 @@ export type Noticia =
       tipoAtaque: string;
       atacanteVenceu: boolean;
       provinciasTomadas: number;
+      /** A aliança do atacante tinha marcado a do defensor como inimiga. */
+      entreInimigos: boolean;
       /** Só nas batalhas do próprio império. */
       papel: "ataque" | "defesa" | null;
       prestigio: number | null;
@@ -52,6 +65,9 @@ export type Noticia =
     | { tipo: "sabotagem_sofrida"; sucesso: boolean; sabotador: Participante | null }
     | { tipo: "entrada"; imperio: Participante }
     | { tipo: "tregua"; imperio: Participante }
+    | { tipo: "alianca_criada"; imperio: Participante; alianca: AliancaNoticia }
+    | { tipo: "alianca_entrada"; imperio: Participante; alianca: AliancaNoticia }
+    | { tipo: "alianca_inimiga"; alianca: AliancaNoticia; inimiga: AliancaNoticia }
   );
 
 /** `corpo.imperio` (opcional): só o histórico público desse império. */
@@ -64,12 +80,14 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
   const participantes = new Map<string, Participante>();
   const imperios = await sql`
     select id::text as id, nome, civilizacao, treino, entrada_em from imperios where round_id = ${proprio.roundId}`;
+  const siglas = await siglasDe(sql, imperios.map((i) => i.id));
   for (const i of imperios) {
     participantes.set(i.id, {
       id: i.id,
       nome: i.nome,
       civilizacao: i.civilizacao,
       civilizacaoNome: config.civilizacoes[i.civilizacao]?.nome ?? i.civilizacao,
+      sigla: siglas.get(i.id)?.sigla ?? null,
     });
   }
   if (filtro !== null && !participantes.has(filtro)) {
@@ -100,6 +118,7 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
       tipoAtaque: b.tipo,
       atacanteVenceu: b.atacante_venceu,
       provinciasTomadas: Number(b.relatorio?.ganhos?.provincias ?? 0),
+      entreInimigos: b.relatorio?.contraInimigo === true,
       papel,
       prestigio,
     });
@@ -181,9 +200,42 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
     noticias.push({ id: `tregua-${t.id}`, em: t.criado_em.toISOString(), tipo: "tregua", imperio: p(t.imperio_id) });
   }
 
+  // alianças: só as ações aceitas que mudam o quadro público
+  const eventos = await sql`
+    select e.id::text as id, e.criado_em, e.tipo, e.imperio_id::text as imperio_id, e.alvo_id::text as alvo_id,
+           e.resultado, a.id::text as alianca_id, a.nome as alianca_nome, a.sigla as alianca_sigla
+    from alianca_eventos e left join aliancas a on a.id = e.alianca_id
+    where e.round_id = ${proprio.roundId} and e.aceita and e.criado_em <= ${agora}
+      and (e.tipo = 'criar' or (e.tipo = 'responder' and (e.resultado->>'aceito')::boolean)
+           or (e.tipo = 'inimigo' and (e.resultado->>'inimigo')::boolean))
+      and (${filtro}::bigint is null or e.imperio_id = ${filtro}::bigint or e.alvo_id = ${filtro}::bigint)
+    order by e.criado_em desc, e.id desc limit ${TAMANHO_LISTA}`;
+  for (const e of eventos) {
+    const em = e.criado_em.toISOString();
+    const id = `alianca-${e.id}`;
+    const r = e.resultado ?? {};
+    if (e.tipo === "criar") {
+      noticias.push({ id, em, tipo: "alianca_criada", imperio: p(e.imperio_id), alianca: aliancaDe(r.alianca) });
+    } else if (e.tipo === "responder") {
+      if (filtro !== null && e.alvo_id !== filtro) continue;
+      noticias.push({ id, em, tipo: "alianca_entrada", imperio: p(e.alvo_id), alianca: aliancaDe(r.alianca) });
+    } else if (filtro === null) {
+      noticias.push({
+        id,
+        em,
+        tipo: "alianca_inimiga",
+        alianca: { id: e.alianca_id, nome: e.alianca_nome, sigla: e.alianca_sigla },
+        inimiga: aliancaDe(r.alianca),
+      });
+    }
+  }
+
   noticias.sort((a, b) => b.em.localeCompare(a.em) || b.id.localeCompare(a.id));
   return { imperio: filtro, noticias: noticias.slice(0, TAMANHO_LISTA) };
 }
+
+// deno-lint-ignore no-explicit-any
+const aliancaDe = (a: any): AliancaNoticia => ({ id: String(a?.id ?? ""), nome: a?.nome ?? "", sigla: a?.sigla ?? "" });
 
 function idDoCorpo(corpo: unknown): string | null {
   const v = (corpo as { imperio?: unknown } | null)?.imperio;

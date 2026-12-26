@@ -13,6 +13,7 @@
  *   /jogo/ranking  → Domínio e Estratego do round, com a posição do próprio império
  *   /jogo/noticias → notícias do round ({imperio}: só o histórico público desse império)
  *   /jogo/ausencia → o que aconteceu desde a última ação do jogador
+ *   /jogo/alianca  → a aliança do jogador (membros, convites, pedidos, inimigos, mural) ou as do round
  */
 import type { Sql } from "./deps.ts";
 import { ErroServico } from "./erros.ts";
@@ -22,6 +23,7 @@ import { acaoCombate, listarAlvos, listarRelatorios } from "./servico_combate.ts
 import { relatorioAusencia } from "./servico_ausencia.ts";
 import { listarNoticias } from "./servico_noticias.ts";
 import { listarRanking } from "./servico_ranking.ts";
+import { acaoAlianca, ehPedidoAlianca, painelAlianca } from "./servico_aliancas.ts";
 import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
 import { acaoTutorial, ehPedidoTutorial, entregarPassosCumpridos, recusaDoTutorial } from "./servico_tutorial.ts";
 
@@ -33,7 +35,19 @@ export interface Dependencias {
 }
 
 const TAMANHO_MAXIMO_CORPO = 4096;
-const ROTAS = ["round", "estado", "previa", "acao", "entrar", "alvos", "relatorios", "ranking", "noticias", "ausencia"];
+const ROTAS = [
+  "round",
+  "estado",
+  "previa",
+  "acao",
+  "entrar",
+  "alvos",
+  "relatorios",
+  "ranking",
+  "noticias",
+  "ausencia",
+  "alianca",
+];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -82,6 +96,10 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
         case "previa":
         case "acao": {
           const confirmar = rota === "acao";
+          // alianças: não gastam turnos nem mexem no império, valem também durante o tutorial
+          if (ehPedidoAlianca(corpo)) {
+            return json(200, await acaoAlianca(deps.sql, jogadorId, corpo, agora(), confirmar));
+          }
           // tutorial obrigatório: enquanto não acaba (ou não é pulado), só a ação do passo atual
           const recusa = await recusaDoTutorial(deps.sql, jogadorId, corpo);
           if (recusa) return json(200, recusa);
@@ -106,6 +124,8 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           return json(200, await listarRelatorios(deps.sql, jogadorId, agora()));
         case "ranking":
           return json(200, await listarRanking(deps.sql, jogadorId, agora()));
+        case "alianca":
+          return json(200, await painelAlianca(deps.sql, jogadorId, agora()));
         case "ausencia":
           return json(200, await relatorioAusencia(deps.sql, jogadorId, agora()));
         case "noticias":

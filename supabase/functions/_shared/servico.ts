@@ -62,6 +62,7 @@ import {
 } from "./repositorio.ts";
 import { estadoEstratagemas } from "./servico_estratagemas.ts";
 import { estadoTutorial } from "./servico_tutorial.ts";
+import { aliancaDe } from "./servico_aliancas.ts";
 
 const MS_POR_HORA = 3_600_000;
 
@@ -208,6 +209,8 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       defesa: tropasDaCivilizacao(config, imp.estado.civilizacao, "defesa", estado.tropas),
     },
     formacoesGerais: config.combate.formacoesGerais,
+    // decisão 35: a aliança do império (id, nome, sigla e cargo), ou null
+    alianca: await aliancaDe(sql, imp.id),
     estado,
     derivados: {
       provinciasLivres: provinciasLivres(estado),

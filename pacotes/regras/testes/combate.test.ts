@@ -522,3 +522,20 @@ Deno.test("decisão 34: só a formação da civilização, que vale sozinha, e a
   assertEquals(tropasDaCivilizacao(cj, "bizancio", "defesa", { lanceiros: 5, espioes: 3 }), { lanceiros: 5 });
   assertEquals(tropasDaCivilizacao(cj, "roma", "defesa", { arqueiros: 10 }), { arqueiros: 10 });
 });
+
+Deno.test("decisão 35: vitória contra aliança inimiga dá prestígio extra", () => {
+  const a = imperio("roma"), d = imperio("egito");
+  const cs = caso(a, d);
+  const p = preparar(cs);
+  const normal = resolverBatalha(c, p, CTX, d, cs.situacao, cs.pedido, SORTEIO_NEUTRO);
+  const inimigo = resolverBatalha(c, p, CTX, d, { ...cs.situacao, contraInimigo: true }, cs.pedido, SORTEIO_NEUTRO);
+  if (normal.relatorio.atacanteVenceu) {
+    quase(
+      inimigo.relatorio.prestigio.atacante,
+      normal.relatorio.prestigio.atacante * (1 + c.aliancas.prestigioExtraContraInimigo),
+      "prestígio contra inimigo",
+    );
+  } else {
+    assertEquals(inimigo.relatorio.prestigio, normal.relatorio.prestigio); // a derrota não muda
+  }
+});

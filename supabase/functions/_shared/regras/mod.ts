@@ -14,3 +14,4 @@ export * from "./src/tregua.ts";
 export * from "./src/ranking.ts";
 export * from "./src/tutorial.ts";
 export * from "./src/clima.ts";
+export * from "./src/aliancas.ts";

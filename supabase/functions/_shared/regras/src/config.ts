@@ -134,6 +134,37 @@ export interface ConfigCivilizacao {
   producaoInicial: { fator: number; horas: number } | null;
 }
 
+export type CargoAlianca = "lider" | "conselheiro" | "membro";
+export const CARGOS_ALIANCA: readonly CargoAlianca[] = ["lider", "conselheiro", "membro"];
+export const PERMISSOES_ALIANCA = [
+  "convidar",
+  "responder_pedido",
+  "expulsar",
+  "mudar_cargo",
+  "inimigos",
+  "descricao",
+  "passar_lideranca",
+  "dissolver",
+  "mural",
+] as const;
+export type PermissaoAlianca = typeof PERMISSOES_ALIANCA[number];
+
+export interface ConfigAliancas {
+  membrosMax: number;
+  /** Se false, aliados não se atacam, não se espionam nem se sabotam. */
+  ataqueEntreMembros: boolean;
+  conselheirosMax: number;
+  inimigosMax: number;
+  prestigioExtraContraInimigo: number;
+  esperaHorasAoSair: number;
+  conviteValidadeHoras: number;
+  nomeLetras: { min: number; max: number };
+  siglaLetras: { min: number; max: number };
+  textoMax: number;
+  muralMostradas: number;
+  permissoes: Record<PermissaoAlianca, CargoAlianca[]>;
+}
+
 export interface Config {
   versao: string;
   turnos: { porHora: number; maximoAcumulado: number; iniciais: number };
@@ -229,6 +260,8 @@ export interface Config {
     /** Espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra treino). */
     encerraProtecaoETregua: boolean;
   };
+  /** Alianças (decisão 35): limites, prestígio extra contra inimigos e o que cada cargo pode fazer. */
+  aliancas: ConfigAliancas;
   /** Estratagemas: comprados com prestígio, usados sem gastar turnos, um de cada tipo ativo por vez. */
   estratagemas: {
     custoPrestigio: number;
@@ -390,6 +423,39 @@ function recursosParciais(raiz: unknown, caminho: string): Partial<Recursos> {
   const r: Partial<Recursos> = {};
   for (const rec of RECURSOS) if (rec in o) r[rec] = num(raiz, `${caminho}.${rec}`);
   return r;
+}
+
+function lerAliancas(json: unknown): ConfigAliancas {
+  const permissoes = {} as Record<PermissaoAlianca, CargoAlianca[]>;
+  for (const p of PERMISSOES_ALIANCA) {
+    const caminho = `aliancas.permissoes.${p}`;
+    const v = obj(json, "aliancas.permissoes")[p];
+    exigir(
+      Array.isArray(v) && v.every((c) => (CARGOS_ALIANCA as readonly unknown[]).includes(c)),
+      caminho,
+      `deve ser uma lista de cargos (${CARGOS_ALIANCA.join(", ")})`,
+    );
+    permissoes[p] = v as CargoAlianca[];
+  }
+  const faixa = (c: string) => {
+    const f = { min: num(json, `${c}.min`), max: num(json, `${c}.max`) };
+    exigir(f.min >= 1 && f.min <= f.max, c, "min deve ser ao menos 1 e no máximo max");
+    return f;
+  };
+  return {
+    membrosMax: num(json, "aliancas.max_membros"),
+    ataqueEntreMembros: bool(json, "aliancas.ataque_entre_membros"),
+    conselheirosMax: num(json, "aliancas.conselheiros_max"),
+    inimigosMax: num(json, "aliancas.inimigos_max"),
+    prestigioExtraContraInimigo: num(json, "aliancas.prestigio_extra_contra_inimigo"),
+    esperaHorasAoSair: num(json, "aliancas.espera_apos_sair_horas"),
+    conviteValidadeHoras: num(json, "aliancas.convite_validade_horas"),
+    nomeLetras: faixa("aliancas.nome_letras"),
+    siglaLetras: faixa("aliancas.sigla_letras"),
+    textoMax: num(json, "aliancas.texto_max"),
+    muralMostradas: num(json, "aliancas.mural_mostradas"),
+    permissoes,
+  };
 }
 
 function exigir(condicao: boolean, caminho: string, problema: string): void {
@@ -666,6 +732,7 @@ export function carregarConfig(json: unknown): Config {
       },
       encerraProtecaoETregua: bool(json, "espionagem.encerra_protecao_e_tregua"),
     },
+    aliancas: lerAliancas(json),
     estratagemas: {
       custoPrestigio: num(json, "estratagemas.custo_prestigio"),
       marchaForcadaTurnos: num(json, "estratagemas.marcha_forcada.turnos_ataque"),

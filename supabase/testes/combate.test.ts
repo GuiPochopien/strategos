@@ -98,10 +98,12 @@ Deno.test("combate no servidor", async (t) => {
           "noAlcance",
           "nome",
           "prestigio",
+          "aliado",
           "protegido",
           "provincias",
+          "sigla",
           "treino",
-        ],
+        ].sort(),
       );
       assertEquals([porId[t12].treino, porId[t12].dono, porId[t12].protegido], [true, null, false]);
       assertEquals([porId[biaId].dono, porId[biaId].protegido], ["Bia", true]);

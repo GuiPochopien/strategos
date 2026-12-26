@@ -80,6 +80,8 @@ export interface SituacaoAtaque {
   marchaForcada?: boolean;
   /** Muralha temporária do defensor (estratagema "fortificar"); soma à muralha só na batalha. */
   muralhaTemporariaDefensor?: number;
+  /** A aliança do atacante marcou a do defensor como inimiga (decisão 35): a vitória dá prestígio extra. */
+  contraInimigo?: boolean;
 }
 
 export type MotivoRecusaAtaque =
@@ -145,6 +147,8 @@ export interface RelatorioBatalha {
   /** Muralha do defensor: níveis derrubados pelo cerco antes da batalha e perdidos na derrota. */
   muralha: { antes: number; derrubadaCerco: number; perdidaDerrota: number; depois: number };
   prestigio: { atacante: number; defensor: number };
+  /** A aliança do atacante marcou a do defensor como inimiga (decisão 35). */
+  contraInimigo: boolean;
   elo: { atacante: number; defensor: number };
 }
 
@@ -608,8 +612,10 @@ export function resolverBatalha(
   defensor.muralha -= perdidaDerrota;
 
   const prestigio = { atacante: 0, defensor: 0 };
-  if (venceu) prestigio.atacante = config.prestigio.vitoriaPorR * Math.min(razao, config.prestigio.vitoriaRMaximo);
-  else prestigio.defensor = config.prestigio.defesaBemSucedida;
+  if (venceu) {
+    prestigio.atacante = config.prestigio.vitoriaPorR * Math.min(razao, config.prestigio.vitoriaRMaximo) *
+      (situacao.contraInimigo ? 1 + config.aliancas.prestigioExtraContraInimigo : 1);
+  } else prestigio.defensor = config.prestigio.defesaBemSucedida;
   atacante.prestigio += prestigio.atacante;
   defensor.prestigio += prestigio.defensor;
 
@@ -635,6 +641,7 @@ export function resolverBatalha(
       moral: { atacante: atacante.moral - moralAntes.atacante, defensor: defensor.moral - moralAntes.defensor },
       muralha: { antes: muralhaAntes, derrubadaCerco, perdidaDerrota, depois: defensor.muralha },
       prestigio,
+      contraInimigo: situacao.contraInimigo ?? false,
       elo: {
         atacante: elo.atacante.elo - situacao.elo.atacante.elo,
         defensor: elo.defensor.elo - situacao.elo.defensor.elo,

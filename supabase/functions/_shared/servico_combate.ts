@@ -42,6 +42,7 @@ import {
   travarImperios,
 } from "./repositorio.ts";
 import { prepararImperio } from "./servico.ts";
+import { ehInimigo, imperiosDaAlianca, saoAliados, siglasDe } from "./servico_aliancas.ts";
 
 const MS_POR_HORA = 3_600_000;
 
@@ -85,12 +86,18 @@ async function espionouComSucesso(sql: Sql, config: Config, espiao: string, alvo
   return Boolean(r);
 }
 
-/** Composição do alvo no último relatório bem-sucedido de `espiao` ainda válido, ou null. */
+/**
+ * Composição do alvo no último relatório bem-sucedido ainda válido de `espiao` ou de alguém da aliança dele (decisão
+ * 35: os relatórios são divididos), ou null.
+ */
 async function composicaoConhecida(sql: Sql, config: Config, espiao: string, alvo: string, agora: Date) {
   const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
+  const equipe = await imperiosDaAlianca(sql, espiao);
   const [r] = await sql`
     select relatorio->'composicao' as composicao from espionagens
-    where espiao_id = ${espiao} and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
+    where espiao_id in ${
+    sql(equipe)
+  } and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
     order by criado_em desc, id desc limit 1`;
   return (r?.composicao ?? null) as Record<string, number> | null;
 }
@@ -130,10 +137,17 @@ async function situacaoDoAtaque(
     },
     // estratagemas: a marcha forçada do atacante e a muralha temporária do defensor
     marchaForcada: atk.ativos.marchaForcada,
+    contraInimigo: await ehInimigo(sql, atk.id, def.id),
     muralhaTemporariaDefensor: def.ativos.fortificadoAte !== null && agora.getTime() < def.ativos.fortificadoAte
       ? config.estratagemas.fortificar.muralhaTemporaria
       : 0,
   };
+}
+
+/** Decisão 35: aliados não se atacam, não se espionam nem se sabotam (`aliancas.ataque_entre_membros`). */
+async function recusaEntreAliados(sql: Sql, config: Config, a: string, b: string) {
+  if (config.aliancas.ataqueEntreMembros || !(await saoAliados(sql, a, b))) return null;
+  return recusa("aliado", "esse império é da sua aliança");
 }
 
 /** Resposta das ações de combate: ok com os dados da ação, ou a recusa. */
@@ -250,6 +264,11 @@ async function atacar(
     if (confirmar) await registrar(tx, proprio, jogadorId, "atacar", corpo, r, 0, {}, null, agora);
     return r;
   }
+  const aliado = await recusaEntreAliados(tx, config, proprio.id, alvoValido.id);
+  if (aliado) {
+    if (confirmar) await registrar(tx, proprio, jogadorId, "atacar", corpo, aliado, 0, {}, null, agora);
+    return aliado;
+  }
   // Trava os dois em ordem de id e relê, para ver o estado deixado por quem veio antes.
   if (confirmar) await travarImperios(tx, [proprio.id, alvoValido.id]);
   const atk = (await imperioPorId(tx, proprio.id, false))!;
@@ -347,6 +366,11 @@ async function espionarAlvo(
     if (confirmar) await registrar(tx, proprio, jogadorId, "espionar", corpo, r, 0, {}, null, agora);
     return r;
   }
+  const aliado = await recusaEntreAliados(tx, config, proprio.id, alvoValido.id);
+  if (aliado) {
+    if (confirmar) await registrar(tx, proprio, jogadorId, "espionar", corpo, aliado, 0, {}, null, agora);
+    return aliado;
+  }
   // trava os dois em ordem de id: o sucesso pode consumir os espiões duplos do alvo
   if (confirmar) await travarImperios(tx, [proprio.id, alvoValido.id]);
   const espiao = (await imperioPorId(tx, proprio.id, false))!;
@@ -407,6 +431,11 @@ async function sabotarAlvo(
     const r = recusa("alvo_invalido", "esse império não está no seu round");
     if (confirmar) await registrar(tx, proprio, jogadorId, "sabotar", corpo, r, 0, {}, null, agora);
     return r;
+  }
+  const aliado = await recusaEntreAliados(tx, config, proprio.id, alvoValido.id);
+  if (aliado) {
+    if (confirmar) await registrar(tx, proprio, jogadorId, "sabotar", corpo, aliado, 0, {}, null, agora);
+    return aliado;
   }
   if (confirmar) await travarImperios(tx, [proprio.id, alvoValido.id]);
   const sab = (await imperioPorId(tx, proprio.id, false))!;
@@ -617,15 +646,25 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
     order by abs(i.provincias - ${imp.estado.provincias}), i.id
     limit 50`;
   const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
-  const relatorios = new Map<string, { em: Date; relatorio: unknown }>();
+  // decisão 35: as espionagens da aliança valem para todos os membros (a mais recente de cada alvo)
+  const equipe = await imperiosDaAlianca(sql, imp.id);
+  const relatorios = new Map<string, { em: Date; relatorio: unknown; por: string | null }>();
   for (
     const e of await sql`
-    select distinct on (alvo_id) alvo_id::text as alvo, criado_em, relatorio from espionagens
-    where espiao_id = ${imp.id} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
-    order by alvo_id, criado_em desc`
+    select distinct on (e.alvo_id) e.alvo_id::text as alvo, e.criado_em, e.relatorio, e.espiao_id::text as espiao,
+           i.nome as espiao_nome
+    from espionagens e join imperios i on i.id = e.espiao_id
+    where e.espiao_id in ${sql(equipe)} and e.sucesso and e.criado_em > ${desde} and e.criado_em <= ${agora}
+    order by e.alvo_id, e.criado_em desc`
   ) {
-    relatorios.set(e.alvo, { em: e.criado_em, relatorio: e.relatorio });
+    relatorios.set(e.alvo, {
+      em: e.criado_em,
+      relatorio: e.relatorio,
+      por: e.espiao === imp.id ? null : e.espiao_nome,
+    });
   }
+  const siglas = await siglasDe(sql, [imp.id, ...linhas.map((l) => l.id)]);
+  const minhaAlianca = siglas.get(imp.id)?.id ?? null;
   return {
     alcance: { min: Math.ceil(min), max: Math.floor(max) },
     alvos: linhas.map((l) => {
@@ -642,9 +681,13 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
         noAlcance: l.provincias >= min && l.provincias <= max,
         protegido: agora < l.protegido_ate,
         emTregua: l.tregua_ate !== null && agora < l.tregua_ate,
+        sigla: siglas.get(l.id)?.sigla ?? null,
+        aliado: minhaAlianca !== null && siglas.get(l.id)?.id === minhaAlianca,
         espionagem: esp
           ? {
             em: esp.em.toISOString(),
+            // quem da aliança espionou (null se foi o próprio jogador)
+            por: esp.por,
             validaAte: new Date(esp.em.getTime() + config.espionagem.validadeHoras * MS_POR_HORA).toISOString(),
             relatorio: esp.relatorio,
           }
