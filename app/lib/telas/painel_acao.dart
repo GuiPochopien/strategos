@@ -233,7 +233,7 @@ class _PainelAcaoState extends State<PainelAcao> {
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            Text(widget.tipo.titulo.toUpperCase(), style: estiloTituloTela),
+            TituloTela(widget.tipo.titulo.toUpperCase()),
             const SizedBox(height: 14),
             if (widget.tipo.temOpcoes) ...[
               GradeOpcoes(

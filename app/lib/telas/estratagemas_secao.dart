@@ -197,7 +197,7 @@ class _ConfirmarState extends State<_Confirmar> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(titulo.toUpperCase(), style: estiloTituloTela),
+          TituloTela(titulo.toUpperCase()),
           const SizedBox(height: 8),
           Text(texto, style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35)),
           const SizedBox(height: 12),

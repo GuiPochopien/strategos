@@ -62,7 +62,7 @@ class ExercitoPainel extends StatelessWidget {
       scrollCacheExtent: telaInteira,
       padding: const .fromLTRB(20, 16, 20, 24),
       children: [
-        const Text('EXÉRCITO', style: estiloTituloTela),
+        const TituloTela('EXÉRCITO'),
         Text(
           '${inteiro(m.soldados)} / ${inteiro(m.limiteExercito)} soldados · ${inteiro(espioes)} espiões',
           style: const TextStyle(fontSize: 13, color: Cores.textoSuave),

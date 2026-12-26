@@ -57,7 +57,7 @@ class _RankingPainelState extends State<RankingPainel> {
           child: ListView(
             padding: const .fromLTRB(20, 16, 20, 24),
             children: [
-              const Text('RANKING', style: estiloTituloTela),
+              const TituloTela('RANKING'),
               Text(
                 r == null
                     ? (snap.hasError ? 'Não foi possível carregar o ranking.' : 'Carregando…')

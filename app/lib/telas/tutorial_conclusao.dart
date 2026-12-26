@@ -168,7 +168,7 @@ Future<void> mostrarTutorialConcluido(
                   style: estiloRotulo.copyWith(letterSpacing: 1.5, color: Cores.verde),
                 ),
                 const SizedBox(height: 6),
-                Text('AGORA O IMPÉRIO É SEU', textAlign: .center, style: estiloTituloTela),
+                TituloTela('AGORA O IMPÉRIO É SEU', centro: true),
                 const SizedBox(height: 10),
                 FalaGeneral(
                   pulado

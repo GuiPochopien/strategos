@@ -70,6 +70,21 @@ const estiloSecao = TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize:
 /// Título da tela (Cinzel maiúsculo), um por tela.
 const estiloTituloTela = TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 22, color: Cores.texto);
 
+/// Título de tela ou de folha numa linha só (pedido do dono): se não couber, a letra diminui em vez de quebrar.
+class TituloTela extends StatelessWidget {
+  const TituloTela(this.texto, {super.key, this.centro = false});
+
+  final String texto;
+  final bool centro;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: centro ? Alignment.center : Alignment.centerLeft,
+    child: Text(texto, maxLines: 1, softWrap: false, style: estiloTituloTela),
+  );
+}
+
 /// Nota de apoio, em cinza, embaixo do que explica.
 const estiloNota = TextStyle(fontSize: 13, color: Cores.textoSuave, height: 1.35);
 

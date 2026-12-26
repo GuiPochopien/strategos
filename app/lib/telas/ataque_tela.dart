@@ -628,7 +628,7 @@ class _EscolherPredefinicaoState extends State<_EscolherPredefinicao> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          const Text('SALVAR ATAQUE', style: estiloTituloTela),
+          const TituloTela('SALVAR ATAQUE'),
           const SizedBox(height: 4),
           const Text('Tropas e formação, para usar de novo com um toque.', style: estiloNota),
           const SizedBox(height: 12),

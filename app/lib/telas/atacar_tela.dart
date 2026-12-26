@@ -85,7 +85,7 @@ class _AtacarPainelState extends State<AtacarPainel> {
                     child: Column(
                       crossAxisAlignment: .start,
                       children: [
-                        const Text('ATACAR', style: estiloTituloTela),
+                        const TituloTela('ATACAR'),
                         Text(
                           lista == null
                               ? 'Carregando alvos…'

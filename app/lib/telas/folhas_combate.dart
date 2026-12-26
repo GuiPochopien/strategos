@@ -103,7 +103,7 @@ class _ConfirmarCombateState extends State<_ConfirmarCombate> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(widget.titulo.toUpperCase(), style: estiloTituloTela),
+          TituloTela(widget.titulo.toUpperCase()),
           const SizedBox(height: 8),
           Text(widget.explicacao, style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35)),
           const SizedBox(height: 12),

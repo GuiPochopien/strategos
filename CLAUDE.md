@@ -379,6 +379,9 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   resultado); defesa e ataque numa grade de cartões, dois por linha (Todas as tropas, formação da civilização, os
   espaços montados com "Editar" ou "Espaço livre N", e "Mais espaços · em breve"); exercício em destaque (carmim)
   quando disponível e apagado depois de feito.
+  Sexta passada (prints do dono): nada embaixo dos botões do celular (SafeArea embaixo no `builder` do MaterialApp, para
+  todas as telas e folhas); nome do império inteiro no topo (a letra diminui se não couber); títulos de tela e de folha
+  numa linha só (`TituloTela`, em tema.dart); a nota das construções explica que todas custam o mesmo e encarecem.
   Falta o login com Google.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

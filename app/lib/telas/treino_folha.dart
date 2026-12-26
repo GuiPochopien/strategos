@@ -141,7 +141,7 @@ class _FolhaTreinoState extends State<FolhaTreino> {
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            const Text('TREINAR TROPAS', style: estiloTituloTela),
+            const TituloTela('TREINAR TROPAS'),
             const SizedBox(height: 4),
             LinhaValor(rotulo: 'Exército', valor: '${inteiro(m.soldados)} / ${inteiro(m.limiteExercito)} soldados'),
             LinhaValor(

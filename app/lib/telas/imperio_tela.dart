@@ -221,9 +221,10 @@ class ImperioPainel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Próxima construção: ${inteiro((e.custoConstruir['ouro'] ?? 0).floor())} ouro, '
-            '${inteiro((e.custoConstruir['pedra'] ?? 0).floor())} pedra, '
-            '${inteiro(e.custoConstruir['turnos'] ?? 0)} ${(e.custoConstruir['turnos'] ?? 0) == 1 ? 'turno' : 'turnos'}.',
+            // todas as construções custam o mesmo, e cada uma que o império já tem encarece a próxima (decisão 22)
+            'Todas custam o mesmo: agora ${inteiro((e.custoConstruir['ouro'] ?? 0).floor())} ouro, '
+            '${inteiro((e.custoConstruir['pedra'] ?? 0).floor())} pedra e '
+            '${textoTurnos((e.custoConstruir['turnos'] ?? 0).toInt())}. Cada construção nova deixa a próxima mais cara.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
           const SizedBox(height: 16),

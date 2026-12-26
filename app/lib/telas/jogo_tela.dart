@@ -398,11 +398,16 @@ class _Cabecalho extends StatelessWidget {
             child: Column(
               crossAxisAlignment: .start,
               children: [
-                Text(
-                  e.nome,
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),
+                // o nome inteiro numa linha: se não couber, a letra diminui (pedido do dono)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    e.nome,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),
+                  ),
                 ),
                 Text(
                   '${civilizacaoExibida(e.civilizacao)} · Dia ${dia.clamp(1, dias)} de $dias · ${inteiro(e.provincias)} províncias',

@@ -182,7 +182,7 @@ Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBo
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          const Text('TERRENO', style: estiloTituloTela),
+          const TituloTela('TERRENO'),
           const SizedBox(height: 8),
           const Text(
             'Muda todo dia e vale para todos. O de amanhã é surpresa.',

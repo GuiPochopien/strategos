@@ -357,7 +357,7 @@ Future<PedidoDefesa?> pedirDefesa(BuildContext context, {required EstadoImperio 
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          const Text('DEFESA', style: estiloTituloTela),
+          const TituloTela('DEFESA'),
           const SizedBox(height: 4),
           const Text('Vale para todos os ataques que você sofrer. Um toque troca, sem custo.', style: estiloNota),
           const SizedBox(height: 12),
@@ -474,7 +474,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text(_defesa ? 'MONTAR DEFESA' : 'MONTAR ATAQUE', style: estiloTituloTela),
+          TituloTela(_defesa ? 'MONTAR DEFESA' : 'MONTAR ATAQUE'),
           const SizedBox(height: 4),
           Text(
             _defesa

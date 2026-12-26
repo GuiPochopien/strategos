@@ -116,7 +116,7 @@ Future<void> mostrarExplicacao(
           children: [
             Row(
               children: [
-                Expanded(child: Text(x.titulo.toUpperCase(), style: estiloTituloTela)),
+                Expanded(child: TituloTela(x.titulo.toUpperCase())),
                 Text(x.valor, style: estiloNumero.copyWith(fontSize: 22)),
               ],
             ),
@@ -265,7 +265,7 @@ class _FolhaImpostoState extends State<FolhaImposto> {
           crossAxisAlignment: .stretch,
           mainAxisSize: .min,
           children: [
-            const Text('IMPOSTOS', style: estiloTituloTela),
+            const TituloTela('IMPOSTOS'),
             const SizedBox(height: 4),
             Text(
               'Mais imposto, mais ouro. Acima de ${percentual(i.padrao)}, a moral cai e o povo foge. '

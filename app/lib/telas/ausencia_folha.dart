@@ -100,7 +100,7 @@ Future<void> mostrarAusencia(BuildContext context, Ausencia a, {required VoidCal
             crossAxisAlignment: .stretch,
             mainAxisSize: .min,
             children: [
-              const Text('ENQUANTO VOCÊ ESTEVE FORA', style: estiloTituloTela),
+              const TituloTela('ENQUANTO VOCÊ ESTEVE FORA'),
               Text(
                 'Desde a sua última ação, ${haQuanto(a.desde, DateTime.now())}.',
                 style: const TextStyle(fontSize: 12, color: Cores.textoSuave),

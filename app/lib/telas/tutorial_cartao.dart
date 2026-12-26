@@ -217,7 +217,7 @@ class _ConfirmarTutorialState extends State<_ConfirmarTutorial> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(pular ? 'PULAR O TUTORIAL' : 'RECOMPENSA DO PASSO', style: estiloTituloTela),
+          TituloTela(pular ? 'PULAR O TUTORIAL' : 'RECOMPENSA DO PASSO'),
           const SizedBox(height: 8),
           Text(
             pular

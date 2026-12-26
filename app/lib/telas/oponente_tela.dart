@@ -81,7 +81,7 @@ class _OponenteTelaState extends State<OponenteTela> {
           mainAxisSize: .min,
           crossAxisAlignment: .stretch,
           children: [
-            Text(titulo.toUpperCase(), style: estiloTituloTela),
+            TituloTela(titulo.toUpperCase()),
             const SizedBox(height: 12),
             Mensagem(sucesso ? .feito : .falta, texto),
             if (linhas.isNotEmpty) ...[const SizedBox(height: 8), CaixaLinhas(linhas: linhas)],

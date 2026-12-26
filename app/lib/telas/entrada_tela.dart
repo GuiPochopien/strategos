@@ -75,7 +75,7 @@ class _EntradaTelaState extends State<EntradaTela> {
         child: ListView(
           padding: const .all(20),
           children: [
-            const Text('FUNDAR IMPÉRIO', style: estiloTituloTela),
+            const TituloTela('FUNDAR IMPÉRIO'),
             const SizedBox(height: 16),
             if (_primeiraVez) ...[
               TextFormField(

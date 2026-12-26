@@ -36,7 +36,14 @@ class StrategosApp extends StatelessWidget {
                 crossAxisAlignment: .stretch,
                 children: [
                   if (demo) const _FaixaDemo(),
-                  Expanded(child: child!),
+                  // nada embaixo dos botões do celular (pedido do dono): a área deles fica de fora em todas as telas,
+                  // folhas e páginas; o fundo continua o do pergaminho
+                  Expanded(
+                    child: ColoredBox(
+                      color: Cores.fundo,
+                      child: SafeArea(top: false, child: child!),
+                    ),
+                  ),
                 ],
               ),
             ),
