@@ -276,6 +276,15 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     acabou" no topo e "Último resultado" no menu; sem império no round novo, o resultado do anterior vem antes da
     entrada, com "Entrar no <round>".
 
+38. Ajustes do teste no celular (decisões do dono): espionar e sabotar só alvos no alcance do ataque
+    (`espionagem.so_no_alcance`, regras `foraDoAlcanceDosEspioes`, recusa `fora_do_alcance`; /alvos traz
+    `espionagemSoNoAlcance` e o app apaga os botões, `Alvo.espionavel`); sigla da aliança com 3 letras; as notícias começam
+    na fundação do próprio império; as espionagens que falharam e as sabotagens feitas aparecem também na página do alvo,
+    só para quem tentou; "inimigos" no lugar de "inimigas" no app; o quadro das ações com turnos mostra o custo (turnos e
+    recursos), o que os turnos rendem e o saldo (`quadroDaAcao`); a aba Atacar traz "Seus ataques" (`AtaquesOpcoes`, a
+    mesma grade do Exército); etiquetas curtas e de largura fixa nos alvos (`Alvo.etiqueta`); convites da aliança numa
+    seção só, Recebidos e Enviados.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 

@@ -3,6 +3,7 @@
   "min": 17,
   "max": 68
  },
+ "espionagemSoNoAlcance": true,
  "alvos": [
   {
    "id": "3",
@@ -68,7 +69,7 @@
      "margemErro": 0.12625343158503105,
      "formacaoDefesa": null,
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 294.12553149331836
+     "forcaDefesaEstimada": 260.71350040967206
     }
    }
   },

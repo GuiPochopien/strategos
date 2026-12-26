@@ -59,11 +59,11 @@ void main() {
     });
   });
 
-  testWidgets('aba Aliança: membros, pedidos, mural, inimigas e o painel do líder', (tester) async {
+  testWidgets('aba Aliança: membros, pedidos, mural, inimigos e o painel do líder', (tester) async {
     await abrirAlianca(tester);
     expect(find.text('LEG'), findsOneWidget);
     expect(find.text('LEGIÃO DO LESTE'), findsOneWidget);
-    for (final s in ['Membros', 'Pedidos de entrada', 'Mural', 'Inimigas', 'Painel do líder']) {
+    for (final s in ['Membros', 'Convites', 'Recebidos', 'Enviados', 'Mural', 'Inimigos', 'Painel do líder']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(find.text('LÍDER'), findsOneWidget);
@@ -112,10 +112,10 @@ void main() {
   testWidgets('recusa do servidor aparece como Falta', (tester) async {
     final api = await abrirAlianca(tester);
     api.respostaAlianca = (_) =>
-        const ResultadoAlianca(ok: false, motivo: 'limite', mensagem: 'a aliança pode ter até 3 inimigas');
-    await tester.tap(find.text('Tirar das inimigas'));
+        const ResultadoAlianca(ok: false, motivo: 'limite', mensagem: 'a aliança pode ter até 3 inimigos');
+    await tester.tap(find.text('Tirar dos inimigos'));
     await esperar(tester);
-    expect(find.text('Falta: a aliança pode ter até 3 inimigas.'), findsOneWidget);
+    expect(find.text('Falta: a aliança pode ter até 3 inimigos.'), findsOneWidget);
   });
 
   testWidgets('sem aliança: convite recebido, fundar e pedir para entrar', (tester) async {
@@ -147,6 +147,6 @@ void main() {
   test('notícias de alianças e de guerra', () {
     final textos = noticiasDoJson(respostaDemo('noticias')).map((n) => textoNoticia(n).$1).toList();
     expect(textos, contains(startsWith('Império do Leste fundou a aliança [LEG]')));
-    expect(textos.where((t) => t.contains('declarou [HRD] Horda do Norte inimiga')), hasLength(1));
+    expect(textos.where((t) => t.contains('declarou guerra a [HRD] Horda do Norte')), hasLength(1));
   });
 }

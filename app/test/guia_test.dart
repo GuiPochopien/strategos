@@ -118,6 +118,34 @@ void main() {
     expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsWidgets);
   });
 
+  testWidgets('pular nas boas-vindas: uma confirmação e uma tela "Tutorial pulado"', (tester) async {
+    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Pular')));
+    await tester.pumpAndSettle();
+    expect(find.text('PULAR O TUTORIAL'), findsOneWidget);
+    // como o servidor: depois de pular, todos os passos recebidos e o tutorial obrigatório continua marcado
+    api.ajustarEstado = (e) {
+      guiado({})(e);
+      tutorialCom(null)(e);
+    };
+    await tester.tap(find.widgetWithText(FilledButton, 'Pular o tutorial'));
+    await tester.pumpAndSettle();
+    expect(api.pedidosTutorial.where((p) => p['rota'] == 'acao'), hasLength(1));
+    expect(find.text('TUTORIAL PULADO'), findsOneWidget);
+    await tester.tap(find.text('Começar a jogar'));
+    await tester.pumpAndSettle();
+    expect(find.text('TUTORIAL PULADO'), findsNothing);
+    expect(find.text('PULAR O TUTORIAL'), findsNothing);
+    expect(find.textContaining('Salve, governante'), findsNothing);
+    // uma nova leitura do estado (turno, ação) não traz nada de novo
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atualizar'));
+    await tester.pumpAndSettle();
+    expect(find.text('TUTORIAL PULADO'), findsNothing);
+  });
+
   testWidgets('pular pela pílula: confirmação e a tela "Tutorial pulado"', (tester) async {
     final api = await abrirLogado(tester, ajustarEstado: guiado({}));
     await passarBoasVindas(tester);

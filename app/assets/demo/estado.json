@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "floresta"
+  "terreno": "planicie"
  },
  "round": {
   "id": "1",
@@ -220,10 +220,10 @@
     "infantaria": 72
    },
    "saque": {
-    "ouro": 440,
-    "ferro": 44,
-    "pedra": 44,
-    "comida": 330
+    "ouro": 411,
+    "ferro": 41,
+    "pedra": 41,
+    "comida": 308
    }
   }
  ],
@@ -274,18 +274,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "floresta",
+  "terreno": "planicie",
   "provincias": 34,
   "provinciasMax": 34,
   "recursos": {
-   "ouro": 1376,
-   "comida": 8457,
-   "pedra": 3721,
-   "ferro": 1656
+   "ouro": 1363,
+   "comida": 8447,
+   "pedra": 3719,
+   "ferro": 1654
   },
   "populacao": 640,
   "moral": 82,
-  "prestigio": 27.677841377539238,
+  "prestigio": 25.923676033945828,
   "construcoes": {
    "mercado": 6,
    "fazenda": 3,
@@ -450,7 +450,7 @@
   "msAteProximoTurno": 1200000,
   "desgaste": {
    "msAteVirada": 86400000,
-   "prestigio": -0.8303352413261784,
+   "prestigio": -0.7777102810183756,
    "muralha": -1,
    "moral": 0
   },
@@ -569,10 +569,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 1376,
-   "comida": 8457,
-   "pedra": 3721,
-   "ferro": 1656
+   "ouro": 1363,
+   "comida": 8447,
+   "pedra": 3719,
+   "ferro": 1654
   },
   "populacao": 640
  }

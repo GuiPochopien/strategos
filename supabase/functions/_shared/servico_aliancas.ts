@@ -575,8 +575,8 @@ async function executar(ctx: Ctx, p: Pedido): Promise<Resultado> {
           where x.alianca_id = ${minha!.id} and a.dissolvida_em is null`;
         const [ja] = await tx`
           select 1 from alianca_inimigos where alianca_id = ${minha!.id} and inimiga_id = ${a.id}`;
-        if (ja) return so(recusa("pedido_invalido", `${a.nome} já é inimiga`));
-        if (r.n >= c.inimigosMax) return so(recusa("limite", `a aliança pode ter até ${c.inimigosMax} inimigas`));
+        if (ja) return so(recusa("pedido_invalido", `${a.nome} já é inimigo`));
+        if (r.n >= c.inimigosMax) return so(recusa("limite", `a aliança pode ter até ${c.inimigosMax} inimigos`));
         if (confirmar) {
           await tx`
             insert into alianca_inimigos (alianca_id, inimiga_id, criado_em) values (${minha!.id}, ${a.id}, ${agora})`;

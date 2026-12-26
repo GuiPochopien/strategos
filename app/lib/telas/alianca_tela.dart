@@ -247,33 +247,36 @@ class _AliancaPainelState extends State<AliancaPainel> {
       ],
       const SizedBox(height: 18),
 
-      // pedidos e convites
-      if (a.pedidos.isNotEmpty && a.pode(.responderPedido)) ...[
-        const TituloSecao('Pedidos de entrada'),
+      // convites da aliança numa seção só (pedido do dono): os recebidos (pedidos de entrada) e os enviados
+      if (a.pode(.responderPedido) || a.pode(.convidar) || a.pedidos.isNotEmpty || a.convites.isNotEmpty) ...[
+        const TituloSecao('Convites'),
+        const _Subtitulo('Recebidos'),
+        if (a.pedidos.isEmpty) const Text('Nenhum pedido para entrar.', style: estiloNota),
         for (final c in a.pedidos)
           _Cartao(
             titulo: c.nome,
-            detalhe: '${c.provincias} províncias · ${haQuanto(c.em, agora)}',
+            detalhe: 'Pediu para entrar · ${c.provincias} províncias · ${haQuanto(c.em, agora)}',
             acoes: [
-              FilledButton(
-                key: Key('aceitar_pedido_${c.id}'),
-                onPressed: _ocupado
-                    ? null
-                    : () => _executar(ResponderConvite(c.id, aceitar: true), '${c.nome} entrou na aliança.'),
-                child: Text('Aceitar ${c.nome}'),
-              ),
-              TextButton(
-                onPressed: _ocupado
-                    ? null
-                    : () => _executar(ResponderConvite(c.id, aceitar: false), 'pedido de ${c.nome} recusado.'),
-                child: const Text('Recusar'),
-              ),
+              if (a.pode(.responderPedido)) ...[
+                FilledButton(
+                  key: Key('aceitar_pedido_${c.id}'),
+                  onPressed: _ocupado
+                      ? null
+                      : () => _executar(ResponderConvite(c.id, aceitar: true), '${c.nome} entrou na aliança.'),
+                  child: Text('Aceitar ${c.nome}'),
+                ),
+                TextButton(
+                  onPressed: _ocupado
+                      ? null
+                      : () => _executar(ResponderConvite(c.id, aceitar: false), 'pedido de ${c.nome} recusado.'),
+                  child: const Text('Recusar'),
+                ),
+              ],
             ],
           ),
-        const SizedBox(height: 18),
-      ],
-      if (a.convites.isNotEmpty) ...[
-        const TituloSecao('Convites enviados'),
+        const SizedBox(height: 10),
+        const _Subtitulo('Enviados'),
+        if (a.convites.isEmpty) const Text('Nenhum convite esperando resposta.', style: estiloNota),
         for (final c in a.convites)
           _Cartao(
             titulo: c.nome,
@@ -297,15 +300,15 @@ class _AliancaPainelState extends State<AliancaPainel> {
       for (final r in a.mural) _Recado(recado: r, agora: agora),
       const SizedBox(height: 18),
 
-      // inimigas
-      const TituloSecao('Inimigas'),
+      // inimigos
+      const TituloSecao('Inimigos'),
       Text(
-        'Vitória contra uma aliança inimiga dá ${percentual(l.prestigioExtraContraInimigo)} a mais de prestígio. '
-        'Até ${l.inimigosMax} inimigas.',
+        'Vitória contra um inimigo dá ${percentual(l.prestigioExtraContraInimigo)} a mais de prestígio. '
+        'Até ${l.inimigosMax} inimigos.',
         style: estiloNota,
       ),
       const SizedBox(height: 6),
-      if (a.inimigos.isEmpty) const Text('Nenhuma inimiga marcada.', style: estiloNota),
+      if (a.inimigos.isEmpty) const Text('Nenhum inimigo marcado.', style: estiloNota),
       for (final i in a.inimigos)
         _Cartao(
           titulo: '[${i.sigla}] ${i.nome}',
@@ -314,8 +317,8 @@ class _AliancaPainelState extends State<AliancaPainel> {
               TextButton(
                 onPressed: _ocupado
                     ? null
-                    : () => _executar(MarcarInimiga(i.id, inimiga: false), '${i.nome} não é mais inimiga.'),
-                child: const Text('Tirar das inimigas'),
+                    : () => _executar(MarcarInimiga(i.id, inimiga: false), '${i.nome} não é mais inimigo.'),
+                child: const Text('Tirar dos inimigos'),
               ),
           ],
         ),
@@ -324,7 +327,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
         Mensagem(
           .atencao,
           'Atenção: ${a.inimigoDe.map((x) => '[${x.sigla}] ${x.nome}').join(', ')} '
-          '${a.inimigoDe.length == 1 ? 'marcou' : 'marcaram'} vocês como inimiga.',
+          '${a.inimigoDe.length == 1 ? 'marcou' : 'marcaram'} vocês como inimigo.',
         ),
       ],
       const SizedBox(height: 18),
@@ -338,7 +341,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
             if (a.pode(.inimigos))
               BotaoAcao(
                 key: const Key('marcar_inimiga'),
-                titulo: 'Marcar inimiga',
+                titulo: 'Marcar inimigo',
                 aoTocar: _ocupado || a.inimigos.length >= l.inimigosMax ? null : () => _marcarInimiga(context, p, a),
               ),
             if (a.pode(.descricao))
@@ -357,7 +360,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
                         if (await _confirmar(
                           context,
                           'Dissolver a ${a.nome}?',
-                          'Todos saem, os convites e as inimigas somem e cada um espera '
+                          'Todos saem, os convites e os inimigos somem e cada um espera '
                               '${l.esperaHorasAoSair.round()} h para entrar em outra aliança.',
                           'Dissolver ${a.sigla}',
                         )) {
@@ -503,7 +506,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
           shrinkWrap: true,
           padding: const .fromLTRB(20, 16, 20, 20),
           children: [
-            const TituloTela('MARCAR INIMIGA'),
+            const TituloTela('MARCAR INIMIGO'),
             const SizedBox(height: 6),
             Text(
               'Todos da aliança ganham ${percentual(p.limites.prestigioExtraContraInimigo)} a mais de prestígio ao '
@@ -527,7 +530,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
       ),
     );
     if (escolhida != null) {
-      await _executar(MarcarInimiga(escolhida.id, inimiga: true), '${escolhida.nome} agora é inimiga.');
+      await _executar(MarcarInimiga(escolhida.id, inimiga: true), '${escolhida.nome} agora é inimigo.');
     }
   }
 
@@ -856,7 +859,7 @@ class _FolhaFundarState extends State<_FolhaFundar> {
               const TituloTela('FUNDAR ALIANÇA'),
               const SizedBox(height: 6),
               Text(
-                'Você vira o líder: convida, aceita pedidos, marca inimigas e escolhe conselheiros. '
+                'Você vira o líder: convida, aceita pedidos, marca inimigos e escolhe conselheiros. '
                 'Não custa nada.',
                 style: estiloNota,
               ),
@@ -952,6 +955,22 @@ class _FolhaConvidarState extends State<_FolhaConvidar> {
           ],
         );
       },
+    ),
+  );
+}
+
+/// Subtítulo dentro de uma seção ("Recebidos", "Enviados").
+class _Subtitulo extends StatelessWidget {
+  const _Subtitulo(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const .only(bottom: 6),
+    child: Text(
+      texto,
+      style: const TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.textoMedio),
     ),
   );
 }

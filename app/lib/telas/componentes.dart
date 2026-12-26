@@ -461,7 +461,13 @@ class QuadroCusto extends StatelessWidget {
     this.perde = const [],
     this.resultado = const [],
     this.rodape = const [],
+    this.tituloGanha = 'Ganha',
+    this.tituloPerde = 'Perde',
   });
+
+  /// Títulos dos grupos de ganho e perda (nas ações com turnos, "Os 3 turnos rendem").
+  final String tituloGanha;
+  final String tituloPerde;
 
   /// O que a ação paga, um item por linha.
   final List<String> custo;
@@ -512,8 +518,8 @@ class QuadroCusto extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         _grupo('Custo', custo.isEmpty ? const ['nada'] : custo, null),
-        if (ganha.isNotEmpty) _grupo('Ganha', ganha, Cores.verde),
-        if (perde.isNotEmpty) _grupo('Perde', perde, Cores.falta),
+        if (ganha.isNotEmpty) _grupo(tituloGanha, ganha, Cores.verde),
+        if (perde.isNotEmpty) _grupo(tituloPerde, perde, Cores.falta),
         if (resultado.isNotEmpty)
           Padding(
             padding: const .only(bottom: 8),
@@ -521,7 +527,7 @@ class QuadroCusto extends StatelessWidget {
               crossAxisAlignment: .start,
               children: [
                 const Text(
-                  'Resultado',
+                  'Saldo',
                   style: TextStyle(fontSize: 13, fontWeight: .w700, color: Cores.textoMedio),
                 ),
                 const SizedBox(height: 2),
@@ -555,9 +561,9 @@ List<String> itensRecursos(Map<String, double> valores) => [
     if ((valores[r] ?? 0).floor() > 0) '${inteiro(valores[r]!.floor())} ${rotulo(r)}',
 ];
 
-/// Quadro de uma ação com turnos: o custo em turnos e o resultado em cada recurso, já somando o que a ação
-/// paga com o que a produção dos turnos gastos dá ou tira (pedido do dono: "−51 ouro, +15 pedra", e não um custo de
-/// pedra ao lado de um ganho de pedra). Sem turnos, os recursos pagos ficam no custo.
+/// Quadro de uma ação com turnos (pedido do dono, revisto): o que a ação custa (turnos e recursos), o que os turnos
+/// gastos rendem enquanto isso e o saldo de cada recurso no fim. Antes só aparecia o saldo, e parecia que construir
+/// não custava nada. Sem turnos, só o custo.
 QuadroCusto quadroDaAcao({
   required Map<String, double> custo,
   Map<String, double> producao = const {},
@@ -565,12 +571,28 @@ QuadroCusto quadroDaAcao({
   List<Widget> rodape = const [],
 }) {
   if (turnosGastos == 0 && producao.isEmpty) return QuadroCusto(custo: itensRecursos(custo), rodape: rodape);
+  const recursos = ['ouro', 'comida', 'pedra', 'ferro'];
+  final rende = {for (final r in recursos) r: (producao[r] ?? 0).floor()};
   final resultado = <(String, bool)>[
-    for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
+    for (final r in recursos)
       if (((producao[r] ?? 0) - (custo[r] ?? 0)).floor() case final v when v != 0)
         ('${variacao(v)} ${rotulo(r)}', v > 0),
   ];
-  return QuadroCusto(custo: [textoTurnos(turnosGastos)], resultado: resultado, rodape: rodape);
+  return QuadroCusto(
+    custo: [textoTurnos(turnosGastos), ...itensRecursos(custo)],
+    tituloGanha: 'Os ${textoTurnos(turnosGastos)} rendem',
+    ganha: [
+      for (final r in recursos)
+        if (rende[r]! > 0) '${variacao(rende[r]!)} ${rotulo(r)}',
+    ],
+    tituloPerde: 'Os ${textoTurnos(turnosGastos)} consomem',
+    perde: [
+      for (final r in recursos)
+        if (rende[r]! < 0) '${variacao(rende[r]!)} ${rotulo(r)}',
+    ],
+    resultado: resultado,
+    rodape: rodape,
+  );
 }
 
 /// Colunas para [n] quadros, no máximo [maximo], sem deixar a última linha quase vazia:

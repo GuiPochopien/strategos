@@ -73,6 +73,9 @@ void main() {
     expect(espionado.espionagem!.relatorio.composicao, isNotEmpty);
     expect(lista.alvos.where((a) => a.treino), isNotEmpty);
     expect(lista.alvos.where((a) => !a.noAlcance).map((a) => a.impedimento), everyElement('fora do seu alcance'));
+    // espionar e sabotar só no alcance: os de fora ficam sem os botões
+    expect(lista.alvos.where((a) => !a.noAlcance).every((a) => !a.espionavel), isTrue);
+    expect(lista.alvos.where((a) => a.noAlcance && !a.aliado).every((a) => a.espionavel), isTrue);
 
     final r = Relatorios.fromJson(respostaDemo('relatorios'));
     expect(r.batalhas.map((b) => b.ataque), containsAll([true, false]));

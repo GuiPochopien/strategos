@@ -6,6 +6,7 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
+import 'predefinicoes.dart';
 import 'oponente_tela.dart';
 import 'relatorio_tela.dart';
 import 'guia.dart';
@@ -20,6 +21,7 @@ class AtacarPainel extends StatefulWidget {
     required this.ultimaAcao,
     required this.mudarDefesa,
     required this.pedirTregua,
+    required this.editarAtaque,
     required this.aoMudar,
   });
 
@@ -30,6 +32,9 @@ class AtacarPainel extends StatefulWidget {
   final String? ultimaAcao;
   final VoidCallback mudarDefesa;
   final VoidCallback pedirTregua;
+
+  /// Abre a montagem do ataque da posição (os mesmos da aba Exército).
+  final void Function(int posicao) editarAtaque;
 
   /// Uma ação de combate mudou o império: o estado precisa ser lido de novo.
   final VoidCallback aoMudar;
@@ -69,7 +74,9 @@ class _AtacarPainelState extends State<AtacarPainel> {
         final guia = GuiaControlador.of(context);
         final guiaAlvo = guia != null && (guia.guiaEspionar || guia.guiaAtacar);
         final primeiroTreino = guiaAlvo
-            ? lista?.alvos.where((a) => a.treino && (guia.guiaEspionar || a.impedimento == null)).firstOrNull
+            ? lista?.alvos
+                  .where((a) => a.treino && (guia.guiaEspionar ? a.espionavel : a.impedimento == null))
+                  .firstOrNull
             : null;
         return RefreshIndicator(
           onRefresh: () async {
@@ -102,6 +109,11 @@ class _AtacarPainelState extends State<AtacarPainel> {
               _SuaDefesa(estado: widget.estado, mudarFormacao: widget.mudarDefesa, pedirTregua: widget.pedirTregua),
               const SizedBox(height: 8),
               UltimaAcao(widget.ultimaAcao),
+              const SizedBox(height: 16),
+              const TituloSecao('Seus ataques'),
+              const Text('Ao atacar um alvo, um toque num destes preenche as tropas.', style: estiloNota),
+              const SizedBox(height: 8),
+              AtaquesOpcoes(estado: widget.estado, editar: widget.editarAtaque),
               const SizedBox(height: 16),
               const TituloSecao('Alvos'),
               if (snap.hasError)
@@ -210,11 +222,11 @@ class _CartaoAlvo extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = alvo;
     final impedimento = a.impedimento;
-    final (situacao, cor) = switch ((impedimento, a.espionagem)) {
-      (final String i, _) => (i, Cores.textoSuave),
-      (null, final EspionagemValida _) => ('espionado', Cores.verde),
-      (null, null) => ('no alcance', Cores.textoMedio),
-    };
+    final cor = impedimento != null
+        ? Cores.textoSuave
+        : a.espionagem != null
+        ? Cores.verde
+        : Cores.textoMedio;
     return Opacity(
       opacity: impedimento == null ? 1 : 0.7,
       child: Material(
@@ -253,9 +265,20 @@ class _CartaoAlvo extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  situacao,
-                  style: TextStyle(fontSize: 12, fontWeight: .w600, color: cor),
+                // etiqueta de largura fixa: o nome do alvo não fica apertado (pedido do dono)
+                Container(
+                  width: 78,
+                  padding: const .symmetric(vertical: 3),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: cor.withValues(alpha: 0.5)),
+                    borderRadius: .circular(20),
+                  ),
+                  child: Text(
+                    a.etiqueta,
+                    textAlign: .center,
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 11, fontWeight: .w600, color: cor),
+                  ),
                 ),
               ],
             ),

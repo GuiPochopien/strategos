@@ -118,10 +118,17 @@ class Alvo {
     required this.espionagem,
     this.sigla,
     this.aliado = false,
+    this.espioesAlcancam = true,
   });
 
   final String id;
   final String nome;
+
+  /// Os espiões chegam até ele (com `espionagem.so_no_alcance`, só os alvos no alcance).
+  final bool espioesAlcancam;
+
+  /// Dá para espionar ou sabotar (o servidor confere de novo).
+  bool get espionavel => !aliado && espioesAlcancam;
 
   /// Nome do jogador; null nos impérios de treino.
   final String? dono;
@@ -155,7 +162,20 @@ class Alvo {
       ? null
       : 'fora do seu alcance';
 
-  factory Alvo.fromJson(Map<String, dynamic> j) => Alvo(
+  /// Etiqueta curta do cartão na lista de alvos (pedido do dono: o texto longo apertava o cartão).
+  String get etiqueta => aliado
+      ? 'Aliado'
+      : protegido
+      ? 'Protegido'
+      : emTregua
+      ? 'Trégua'
+      : !noAlcance
+      ? 'Fora'
+      : espionagem != null
+      ? 'Espionado'
+      : 'No alcance';
+
+  factory Alvo.fromJson(Map<String, dynamic> j, {bool soNoAlcance = false}) => Alvo(
     id: j['id'] as String,
     nome: j['nome'] as String,
     dono: j['dono'] as String?,
@@ -169,6 +189,7 @@ class Alvo {
     emTregua: j['emTregua'] as bool,
     sigla: j['sigla'] as String?,
     aliado: j['aliado'] as bool? ?? false,
+    espioesAlcancam: !soNoAlcance || (j['noAlcance'] as bool? ?? false),
     espionagem: switch (j['espionagem']) {
       final Map<String, dynamic> e => EspionagemValida.fromJson(e),
       _ => null,
@@ -206,7 +227,10 @@ class ListaAlvos {
     return ListaAlvos(
       alcanceMin: _i(alcance['min']),
       alcanceMax: _i(alcance['max']),
-      alvos: [for (final a in j['alvos'] as List) Alvo.fromJson(a as Map<String, dynamic>)],
+      alvos: [
+        for (final a in j['alvos'] as List)
+          Alvo.fromJson(a as Map<String, dynamic>, soNoAlcance: j['espionagemSoNoAlcance'] as bool? ?? false),
+      ],
     );
   }
 }

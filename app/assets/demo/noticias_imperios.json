@@ -51,7 +51,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 11.722254962100926
+     "prestigio": 11.177693509576558
     }
    ]
   },
@@ -81,7 +81,24 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 18.366467064301343
+     "prestigio": 17.14052632965657
+    },
+    {
+     "id": "sabotagem-feita-1",
+     "em": "2026-12-05T21:20:00.000Z",
+     "tipo": "sabotagem_feita",
+     "alvo": {
+      "id": "2",
+      "nome": "Treino 20",
+      "civilizacao": "egito",
+      "civilizacaoNome": "Egito",
+      "sigla": null
+     },
+     "sucesso": true,
+     "chance": 0.7763975155279503,
+     "corteProducao": 0.15,
+     "sabotadaAte": "2026-12-06T03:20:00.000Z",
+     "espioesPerdidos": 0
     }
    ]
   },

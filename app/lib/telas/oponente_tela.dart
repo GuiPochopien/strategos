@@ -211,7 +211,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                   filhos: [
                     Indicador(rotulo: 'Províncias', valor: inteiro(a.provincias)),
                     Indicador(rotulo: 'Prestígio', valor: inteiro(a.prestigio)),
-                    Indicador(rotulo: 'Situação', valor: impedimento ?? 'no alcance', texto: true),
+                    Indicador(rotulo: 'Situação', valor: a.etiqueta, texto: true),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -288,7 +288,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                             ativo: guiaTreino && guia.guiaEspionar,
                             texto: 'Toque em Espionar: seus espiões tentam ver o exército dele.',
                             child: OutlinedButton(
-                              onPressed: a.aliado ? null : _espionar,
+                              onPressed: a.espionavel ? _espionar : null,
                               child: const Text('Espionar'),
                             ),
                           ),
@@ -297,7 +297,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                         Expanded(
                           // sabotar é um dano, como atacar: não vale contra quem está protegido ou em trégua
                           child: OutlinedButton(
-                            onPressed: a.protegido || a.emTregua || a.aliado ? null : _sabotar,
+                            onPressed: a.protegido || a.emTregua || !a.espionavel ? null : _sabotar,
                             child: const Text('Sabotar'),
                           ),
                         ),
@@ -322,7 +322,9 @@ class _OponenteTelaState extends State<OponenteTela> {
                       Padding(
                         padding: const .only(top: 8),
                         child: Text(
-                          'Não dá para atacar: $impedimento.',
+                          a.espionavel
+                              ? 'Não dá para atacar: $impedimento.'
+                              : 'Não dá para atacar, espionar nem sabotar: $impedimento.',
                           style: const TextStyle(fontSize: 12, color: Cores.textoMedio),
                         ),
                       ),

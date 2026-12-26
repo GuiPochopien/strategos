@@ -320,7 +320,6 @@ class PredefinicoesSecao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = estado;
-    final civAtaque = _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -332,41 +331,53 @@ class PredefinicoesSecao extends StatelessWidget {
         const TituloSecao('Ataque'),
         const Text('Na hora de atacar, um toque num destes preenche as tropas.', style: estiloNota),
         const SizedBox(height: 8),
-        _GradeFormacoes(
-          cartoes: [
-            _CartaoFormacao(
-              chave: const Key('ataque_todas'),
-              icone: Icons.groups,
-              titulo: 'Todas as tropas',
-              linhas: [
-                'Todas em casa atacam',
-                if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false),
-              ],
-            ),
-            _CartaoFormacao(
-              chave: const Key('ataque_civilizacao'),
-              icone: Icons.flag,
-              titulo: civAtaque == null ? 'Formação da civilização' : nomeFormacao(civAtaque.id),
-              linhas: civAtaque == null
-                  ? const ['A civilização não traz formação de ataque']
-                  : e.formacoesGerais
-                  ? const ['Da civilização', 'Todas em casa atacam']
-                  : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.ataque)],
-              bloqueado: civAtaque == null,
-            ),
-            for (final (i, p) in e.ataquesSalvos.indexed)
-              p == null
-                  ? _CartaoVazio(chave: Key('criar_ataque_$i'), numero: i + 1, aoTocar: () => editarAtaque(i))
-                  : _CartaoFormacao(
-                      chave: Key('ataque_$i'),
-                      icone: Icons.gps_fixed,
-                      titulo: p.nome,
-                      linhas: _linhasMontada(e, p, defesa: false),
-                      aoTocar: () => editarAtaque(i),
-                      editar: () => editarAtaque(i),
-                    ),
-          ],
+        AtaquesOpcoes(estado: e, editar: editarAtaque),
+      ],
+    );
+  }
+}
+
+/// Os ataques em grade: todas as tropas, a montagem da civilização e os espaços montados (aba Exército e aba Atacar).
+class AtaquesOpcoes extends StatelessWidget {
+  const AtaquesOpcoes({super.key, required this.estado, required this.editar});
+
+  final EstadoImperio estado;
+  final void Function(int posicao) editar;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final civAtaque = _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
+    return _GradeFormacoes(
+      cartoes: [
+        _CartaoFormacao(
+          chave: const Key('ataque_todas'),
+          icone: Icons.groups,
+          titulo: 'Todas as tropas',
+          linhas: ['Todas em casa atacam', if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false)],
         ),
+        _CartaoFormacao(
+          chave: const Key('ataque_civilizacao'),
+          icone: Icons.flag,
+          titulo: civAtaque == null ? 'Formação da civilização' : nomeFormacao(civAtaque.id),
+          linhas: civAtaque == null
+              ? const ['A civilização não traz formação de ataque']
+              : e.formacoesGerais
+              ? const ['Da civilização', 'Todas em casa atacam']
+              : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.ataque)],
+          bloqueado: civAtaque == null,
+        ),
+        for (final (i, p) in e.ataquesSalvos.indexed)
+          p == null
+              ? _CartaoVazio(chave: Key('criar_ataque_$i'), numero: i + 1, aoTocar: () => editar(i))
+              : _CartaoFormacao(
+                  chave: Key('ataque_$i'),
+                  icone: Icons.gps_fixed,
+                  titulo: p.nome,
+                  linhas: _linhasMontada(e, p, defesa: false),
+                  aoTocar: () => editar(i),
+                  editar: () => editar(i),
+                ),
       ],
     );
   }

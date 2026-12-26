@@ -220,13 +220,15 @@ void main() {
     await tester.enterText(find.byKey(const Key('quantidade')), '5');
     await esperar(tester);
     expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
-    // quadro direto: Custo em turnos e o Resultado de cada recurso (o que paga somado ao que os turnos produzem)
+    // quadro: o custo (turnos e recursos), o que os turnos rendem e o saldo de cada recurso
+    final p = previaDemo('construir') as AcaoAceita;
     expect(find.text('Custo'), findsOneWidget);
     expect(find.text('•  5 turnos'), findsOneWidget);
-    expect(find.text('Resultado'), findsOneWidget);
-    final p = previaDemo('construir') as AcaoAceita;
+    expect(find.text('•  ${inteiro(p.custo['ouro']!.floor())} ouro'), findsOneWidget);
+    expect(find.text('Os 5 turnos rendem'), findsOneWidget);
+    expect(find.text('Saldo'), findsOneWidget);
     final ouro = ((p.producao['ouro'] ?? 0) - (p.custo['ouro'] ?? 0)).floor();
-    expect(find.text('•  ${variacao(ouro)} ouro'), findsOneWidget);
+    expect(find.text('•  ${variacao(ouro)} ouro'), findsWidgets);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);

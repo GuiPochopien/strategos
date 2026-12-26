@@ -56,7 +56,7 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
     .neutro,
   ),
   NoticiaInimiga(:final alianca, :final inimiga) => (
-    '[${alianca.sigla}] ${alianca.nome} declarou [${inimiga.sigla}] ${inimiga.nome} inimiga.',
+    '[${alianca.sigla}] ${alianca.nome} declarou guerra a [${inimiga.sigla}] ${inimiga.nome}.',
     .neutro,
   ),
 };

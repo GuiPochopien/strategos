@@ -25,7 +25,7 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
-      "valor": 512
+      "valor": 511
      },
      {
       "posicao": 2,
@@ -74,7 +74,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
-     "valor": 512
+     "valor": 511
     }
    },
    "estratego": {
@@ -149,7 +149,7 @@
       "nome": "Legião do Leste",
       "sigla": "LEG",
       "membros": 2,
-      "valor": 757,
+      "valor": 756,
       "eloMedio": 1223,
       "propria": true
      },
@@ -170,7 +170,7 @@
      "nome": "Legião do Leste",
      "sigla": "LEG",
      "membros": 2,
-     "valor": 757,
+     "valor": 756,
      "eloMedio": 1223,
      "propria": true
     }
@@ -437,7 +437,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 512,
+    "valor": 511,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -497,7 +497,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 757,
+    "valor": 756,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",
@@ -529,7 +529,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 512,
+    "valor": 511,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -549,7 +549,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 757,
+    "valor": 756,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",

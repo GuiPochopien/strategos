@@ -396,6 +396,7 @@ class _JogoTelaState extends State<JogoTela> {
                         ultimaAcao: _ultimaAcao,
                         mudarDefesa: _defesaPeloAtacar,
                         pedirTregua: _pedirTregua,
+                        editarAtaque: (i) => _editarPredefinicao(defesa: false, posicao: i),
                         aoMudar: _recarregar,
                       ),
                       .alianca => AliancaPainel(api: widget.api, estado: e, aoMudar: _recarregar),

@@ -34,8 +34,10 @@ void main() {
     for (final a in alvos.alvos) {
       expect(find.text(a.nomeComSigla), findsOneWidget);
     }
-    expect(find.text('espionado'), findsOneWidget);
-    expect(find.text('fora do seu alcance'), findsWidgets);
+    expect(find.text('Espionado'), findsOneWidget); // etiquetas curtas, de largura fixa
+    expect(find.text('Fora'), findsWidgets);
+    expect(find.text('Seus ataques'), findsOneWidget); // os ataques montados também na aba Atacar
+    expect(find.byKey(const Key('ataque_todas')), findsOneWidget);
     expect(find.text('Escudos'), findsOneWidget); // a predefinição de defesa em uso
     expect(find.textContaining('40 infantaria · 10 arqueiros'), findsOneWidget); // as tropas da defesa montada
     expect(find.text('Pedir trégua'), findsOneWidget);
@@ -50,8 +52,9 @@ void main() {
     await navegar(tester);
     expect(find.text('DEFESA'), findsOneWidget);
     // as defesas montadas e os espaços livres
-    expect(find.text('Espaço livre 2'), findsOneWidget);
-    await tester.tap(find.text('Todas as tropas'));
+    final folha = find.byType(BottomSheet);
+    expect(find.descendant(of: folha, matching: find.text('Espaço livre 2')), findsOneWidget);
+    await tester.tap(find.descendant(of: folha, matching: find.text('Todas as tropas')));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
     expect(api.leiturasEstado, greaterThan(leituras));
