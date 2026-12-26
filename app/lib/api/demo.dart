@@ -76,6 +76,15 @@ class DemoJogoApi implements JogoApi {
   Future<Relatorios> relatorios() async => Relatorios.fromJson(await _ler('relatorios'));
 
   @override
+  Future<PainelAlianca> alianca() async => PainelAlianca.fromJson(await _ler('alianca'));
+
+  @override
+  Future<ResultadoAlianca> previaAlianca(PedidoAlianca pedido) async => const ResultadoAlianca(ok: true);
+
+  @override
+  Future<ResultadoAlianca> acaoAlianca(PedidoAlianca pedido) async => throw const ErroJogo('demo', _avisoAcao);
+
+  @override
   Future<Ranking> ranking() async => Ranking.fromJson(await _ler('ranking'));
 
   @override

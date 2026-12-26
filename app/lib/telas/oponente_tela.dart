@@ -32,6 +32,9 @@ class _OponenteTelaState extends State<OponenteTela> {
     null => null,
   };
 
+  /// O relatório mostrado ainda é o que veio na lista (pode ser de alguém da aliança).
+  bool get _relatorioDaLista => identical(_relatorio?.$2, widget.alvo.espionagem?.relatorio);
+
   /// A última tentativa de espionagem que falhou nesta visita (aparece no quadro do espião).
   (DateTime, RelatorioEspionagem)? _falha;
 
@@ -175,7 +178,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                     Brasao(civilizacao: a.civilizacaoId, largura: 56),
                     const SizedBox(height: 8),
                     Text(
-                      a.nome,
+                      a.nomeComSigla,
                       textAlign: .center,
                       style: const TextStyle(
                         fontFamily: 'Cinzel',
@@ -187,7 +190,11 @@ class _OponenteTelaState extends State<OponenteTela> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      [civilizacaoExibida(a.civilizacao), if (a.treino) 'império de treino' else ?a.dono].join(' · '),
+                      [
+                        civilizacaoExibida(a.civilizacao),
+                        if (a.treino) 'império de treino' else ?a.dono,
+                        if (a.aliado) 'da sua aliança',
+                      ].join(' · '),
                       style: const TextStyle(fontSize: 12, color: Cores.textoClaro),
                     ),
                   ],
@@ -231,6 +238,14 @@ class _OponenteTelaState extends State<OponenteTela> {
                         ],
                       ),
                       const SizedBox(height: 6),
+                      if (a.espionagem?.por case final por? when relatorio != null && _relatorioDaLista)
+                        Padding(
+                          padding: const .only(bottom: 4),
+                          child: Text(
+                            'Relatório de $por, da sua aliança.',
+                            style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+                          ),
+                        ),
                       if (relatorio == null)
                         const Text(
                           'Nada recente. Sem espionagem, o ataque vai às cegas.',
@@ -272,14 +287,17 @@ class _OponenteTelaState extends State<OponenteTela> {
                           child: AlvoGuia(
                             ativo: guiaTreino && guia.guiaEspionar,
                             texto: 'Toque em Espionar: seus espiões tentam ver o exército dele.',
-                            child: OutlinedButton(onPressed: _espionar, child: const Text('Espionar')),
+                            child: OutlinedButton(
+                              onPressed: a.aliado ? null : _espionar,
+                              child: const Text('Espionar'),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           // sabotar é um dano, como atacar: não vale contra quem está protegido ou em trégua
                           child: OutlinedButton(
-                            onPressed: a.protegido || a.emTregua ? null : _sabotar,
+                            onPressed: a.protegido || a.emTregua || a.aliado ? null : _sabotar,
                             child: const Text('Sabotar'),
                           ),
                         ),

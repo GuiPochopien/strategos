@@ -136,6 +136,29 @@ class ApiFalsa implements JogoApi {
     return previaEstratagemaDemo(pedido.toJson());
   }
 
+  final pedidosAlianca = <Map<String, Object?>>[];
+
+  /// Painel da aliança devolvido por /alianca (o do modo demonstração, se não for trocado).
+  Map<String, dynamic> Function() painelAlianca = () => respostaDemo('alianca');
+
+  /// Resposta das ações de aliança (aceita, se não for trocada).
+  ResultadoAlianca Function(PedidoAlianca) respostaAlianca = (_) => const ResultadoAlianca(ok: true);
+
+  @override
+  Future<PainelAlianca> alianca() async => PainelAlianca.fromJson(painelAlianca());
+
+  @override
+  Future<ResultadoAlianca> previaAlianca(PedidoAlianca pedido) async {
+    pedidosAlianca.add({'rota': 'previa', ...pedido.toJson()});
+    return respostaAlianca(pedido);
+  }
+
+  @override
+  Future<ResultadoAlianca> acaoAlianca(PedidoAlianca pedido) async {
+    pedidosAlianca.add({'rota': 'acao', ...pedido.toJson()});
+    return respostaAlianca(pedido);
+  }
+
   @override
   Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(respostaDemo('alvos'));
 

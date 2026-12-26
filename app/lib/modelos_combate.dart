@@ -116,6 +116,8 @@ class Alvo {
     required this.protegido,
     required this.emTregua,
     required this.espionagem,
+    this.sigla,
+    this.aliado = false,
   });
 
   final String id;
@@ -133,8 +135,19 @@ class Alvo {
   final bool emTregua;
   final EspionagemValida? espionagem;
 
+  /// Sigla da aliança do alvo (decisão 35), ou null.
+  final String? sigla;
+
+  /// É da aliança do jogador: não dá para atacar, espionar nem sabotar.
+  final bool aliado;
+
+  /// "[LEG] Liga do Norte", ou só o nome.
+  String get nomeComSigla => sigla == null ? nome : '[$sigla] $nome';
+
   /// Motivo para não dar para atacar agora (o servidor confere de novo ao atacar).
-  String? get impedimento => protegido
+  String? get impedimento => aliado
+      ? 'da sua aliança'
+      : protegido
       ? 'sob proteção de iniciante'
       : emTregua
       ? 'em trégua'
@@ -154,6 +167,8 @@ class Alvo {
     noAlcance: j['noAlcance'] as bool,
     protegido: j['protegido'] as bool,
     emTregua: j['emTregua'] as bool,
+    sigla: j['sigla'] as String?,
+    aliado: j['aliado'] as bool? ?? false,
     espionagem: switch (j['espionagem']) {
       final Map<String, dynamic> e => EspionagemValida.fromJson(e),
       _ => null,
@@ -162,13 +177,17 @@ class Alvo {
 }
 
 class EspionagemValida {
-  const EspionagemValida({required this.em, required this.validaAte, required this.relatorio});
+  const EspionagemValida({required this.em, required this.validaAte, required this.relatorio, this.por});
 
   final DateTime em;
   final DateTime validaAte;
   final RelatorioEspionagem relatorio;
 
+  /// Quem da aliança espionou (decisão 35: os relatórios são divididos); null se foi o próprio jogador.
+  final String? por;
+
   factory EspionagemValida.fromJson(Map<String, dynamic> j) => EspionagemValida(
+    por: j['por'] as String?,
     em: DateTime.parse(j['em'] as String),
     validaAte: DateTime.parse(j['validaAte'] as String),
     relatorio: RelatorioEspionagem.fromJson(j['relatorio'] as Map<String, dynamic>),

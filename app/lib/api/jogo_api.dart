@@ -61,5 +61,14 @@ abstract interface class JogoApi {
   /// Notícias do round, das mais recentes; com [imperio], só o histórico público dele.
   Future<List<Noticia>> noticias({String? imperio});
 
+  /// A aliança do jogador (membros, convites, pedidos, inimigas, mural) ou, sem aliança, os convites dele.
+  Future<PainelAlianca> alianca();
+
+  /// Confere uma ação de aliança sem gravar.
+  Future<ResultadoAlianca> previaAlianca(PedidoAlianca pedido);
+
+  /// Executa a ação de aliança (o servidor confere cargo, limites e espera).
+  Future<ResultadoAlianca> acaoAlianca(PedidoAlianca pedido);
+
   Future<void> entrar({String? nomeExibicao, required String nomeImperio, required String civilizacao});
 }

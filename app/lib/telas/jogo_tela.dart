@@ -17,6 +17,7 @@ import 'imperio_tela.dart';
 import 'painel_acao.dart';
 import 'predefinicoes.dart';
 import 'treino_folha.dart';
+import 'alianca_tela.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
@@ -354,6 +355,7 @@ class _JogoTelaState extends State<JogoTela> {
                         pedirTregua: _pedirTregua,
                         aoMudar: _recarregar,
                       ),
+                      .alianca => AliancaPainel(api: widget.api, estado: e, aoMudar: _recarregar),
                       .ranking => RankingPainel(api: widget.api, estado: e),
                     },
                   ),
@@ -402,7 +404,8 @@ class _Cabecalho extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    e.nome,
+                    // decisão 35: a sigla da aliança vem antes do nome, como nas listas
+                    e.alianca == null ? e.nome : '[${e.alianca!.sigla}] ${e.nome}',
                     maxLines: 1,
                     softWrap: false,
                     style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),

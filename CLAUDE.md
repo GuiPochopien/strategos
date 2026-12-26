@@ -37,10 +37,10 @@ pacotes/regras/         TypeScript puro (Deno), sem banco: config, turnos, econo
                         tutorial
 supabase/               config.jsonc (CLI 3.x), migrations/, testes/ (banco e servidor num Postgres local)
   functions/jogo/       Edge Function única: /round, /estado, /previa, /acao, /entrar, /alvos, /relatorios, /ranking,
-                        /noticias, /ausencia
+                        /noticias, /ausencia, /alianca
   functions/_shared/    deps.ts (único ponto de imports externos), regras/ (cópia gerada de pacotes/regras), http, servico, servico_combate,
                         servico_ranking, servico_noticias, servico_tutorial,
-                        servico_ausencia, servico_estratagemas, repositorio, pedidos
+                        servico_ausencia, servico_estratagemas, servico_aliancas, repositorio, pedidos
 app/                    Flutter (web + Android): lib/api (interfaces, Supabase, demo), lib/modelos*.dart,
                         lib/telas (uma tela por arquivo; combate_textos e folhas_combate), test/
 ```
@@ -231,6 +231,25 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     comparam com o simulador ligam as gerais (`configJson()`; `configJogoComFormacoesGerais()`).
     O topo do app diz "Round acaba em N dias" / "Último dia do round" no lugar de "Dia X de Y".
 
+35. Alianças (decisão do dono; o bloco `aliancas` do config já existia e ganhou o resto): até `max_membros` (8), cargos
+    líder, conselheiro (até 3) e membro, com o que cada um pode em `aliancas.permissoes` (o conselheiro convida, responde
+    pedidos e expulsa só membros; o líder faz tudo). Entrada por convite ou pedido (valem 72 h); quem sai ou é expulso
+    espera `espera_apos_sair_horas` (24) para entrar em outra; o líder só sai depois de passar a liderança (vira
+    conselheiro); o último a sair dissolve. Aliados não se atacam, não se espionam nem se sabotam
+    (`ataque_entre_membros: false`, recusa `aliado`); as espionagens de um valem para todos (em /alvos, com `por`, e na
+    força estimada do ataque); o bônus de combate por ter espionado continua só com os próprios espiões (escolha do
+    código, a confirmar). Inimigas: o líder marca até 3; vencer um império de aliança inimiga dá
+    `prestigio_extra_contra_inimigo` (25%) a mais (regras `SituacaoAtaque.contraInimigo`; o relatório traz
+    `contraInimigo`) e a notícia sai como "Guerra!". Mural de recados (280 letras). Envio de recursos fica para depois.
+    Servidor: servico_aliancas.ts, {acao: "alianca", op: criar | convidar | pedir | responder | cancelar | sair | expulsar
+    | cargo | lideranca | descricao | inimigo | mural | dissolver} por /previa e /acao (sem turnos, vale no tutorial),
+    tudo em `alianca_eventos` (só inclusão); /alianca traz o painel (com `permissoes` do cargo) ou, sem aliança, os
+    convites, pedidos, a espera e as alianças do round; /estado traz `alianca`; sigla nos alvos e nas notícias
+    (`alianca_criada`, `alianca_entrada`, `alianca_inimiga`, batalha com `entreInimigos`). App: aba Aliança
+    (alianca_tela.dart) com membros (um toque abre as ações do cargo), pedidos, convites, mural, inimigas, "Painel do
+    líder" e Sair; sem aliança, convites recebidos, Fundar e a lista com "Pedir para entrar"; a sigla vai antes do nome
+    no topo, nos alvos e na página do oponente.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -394,6 +413,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   todas as telas e folhas); nome do império inteiro no topo (a letra diminui se não couber); títulos de tela e de folha
   numa linha só (`TituloTela`, em tema.dart); a nota das construções explica que todas custam o mesmo e encarecem.
   Falta o login com Google.
+- Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder. Próximos (aprovados pelo dono):
+  novos rankings (Aliança, Arrasados, Defesas, Saque, Conquista; sem espionagem) e o fim do round (tela de
+  encerramento com medalhas). Ideias aprovadas para depois: painel de admin, dispensar tropas, mensagens entre
+  jogadores, login com Google, notificações, manual; tradução automática do mural.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável
   vem de SUPABASE_ANON_KEY, SUPABASE_PUBLISHABLE_KEYS ou CHAVE_PUBLICAVEL. Ainda não publicado pelo dono.

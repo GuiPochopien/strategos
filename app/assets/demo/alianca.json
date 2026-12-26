@@ -1,0 +1,116 @@
+{
+ "alianca": {
+  "id": "1",
+  "nome": "Legião do Leste",
+  "sigla": "LEG",
+  "descricao": "Defesa mútua e saques combinados. Avise no mural antes de atacar.",
+  "criadaEm": "2026-12-06T02:50:00.000Z",
+  "cargo": "lider",
+  "permissoes": [
+   "convidar",
+   "responder_pedido",
+   "expulsar",
+   "mudar_cargo",
+   "inimigos",
+   "descricao",
+   "passar_lideranca",
+   "dissolver",
+   "mural"
+  ],
+  "membros": [
+   {
+    "id": "7",
+    "nome": "Império do Leste",
+    "civilizacao": "cartago",
+    "provincias": 34,
+    "prestigio": 25,
+    "cargo": "lider",
+    "entrouEm": "2026-12-06T02:50:00.000Z",
+    "eu": true
+   },
+   {
+    "id": "9",
+    "nome": "Reino do Sul",
+    "civilizacao": "esparta",
+    "provincias": 20,
+    "prestigio": 0,
+    "cargo": "conselheiro",
+    "entrouEm": "2026-12-06T02:50:00.000Z",
+    "eu": false
+   }
+  ],
+  "convites": [],
+  "pedidos": [
+   {
+    "id": "2",
+    "em": "2026-12-06T02:50:00.000Z",
+    "imperio": {
+     "id": "10",
+     "nome": "Vila Nova",
+     "civilizacao": "egito",
+     "provincias": 20
+    }
+   }
+  ],
+  "inimigos": [
+   {
+    "id": "2",
+    "nome": "Horda do Norte",
+    "sigla": "HRD"
+   }
+  ],
+  "inimigoDe": [],
+  "mural": [
+   {
+    "id": "2",
+    "texto": "Combinado. Eu espiono antes e divido o relatório.",
+    "em": "2026-12-06T03:00:00.000Z",
+    "autor": {
+     "id": "7",
+     "nome": "Império do Leste"
+    }
+   },
+   {
+    "id": "1",
+    "texto": "A Liga do Norte pediu trégua. Quando acabar, saqueamos juntos?",
+    "em": "2026-12-06T02:55:00.000Z",
+    "autor": {
+     "id": "9",
+     "nome": "Reino do Sul"
+    }
+   }
+  ]
+ },
+ "aliancas": [
+  {
+   "id": "1",
+   "nome": "Legião do Leste",
+   "sigla": "LEG",
+   "membros": 2,
+   "lider": "Império do Leste"
+  },
+  {
+   "id": "2",
+   "nome": "Horda do Norte",
+   "sigla": "HRD",
+   "membros": 1,
+   "lider": "Liga do Norte"
+  }
+ ],
+ "limites": {
+  "membrosMax": 8,
+  "conselheirosMax": 3,
+  "inimigosMax": 3,
+  "prestigioExtraContraInimigo": 0.25,
+  "esperaHorasAoSair": 24,
+  "nomeLetras": {
+   "min": 3,
+   "max": 24
+  },
+  "siglaLetras": {
+   "min": 2,
+   "max": 4
+  },
+  "textoMax": 280
+ }
+}

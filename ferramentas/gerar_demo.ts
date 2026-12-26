@@ -207,9 +207,38 @@ try {
   }
   await exigir(rival.id, { acao: "tregua" });
 
+  // alianças (decisão 35): o demo lidera a Legião do Leste, com um conselheiro, um pedido de entrada,
+  // a aliança do rival como inimiga e recados no mural
+  const al = (usuario: string, corpo: Record<string, unknown>) =>
+    exigir(usuario, { acao: "alianca", ...corpo });
+  const novoJogador = async (email: string, nome: string, imperio: string, civ: string) => {
+    const [j] = await sql`insert into auth.users (email) values (${email}) returning id`;
+    const r = await chamar("entrar", j.id, { nomeExibicao: nome, nomeImperio: imperio, civilizacao: civ });
+    return { usuario: j.id as string, imperio: r.imperioId as string };
+  };
+  const aliado = await novoJogador("aliado@teste", "Aliado", "Reino do Sul", "esparta");
+  const novato = await novoJogador("novato@teste", "Novato", "Vila Nova", "egito");
+  const legiao = await al(u.id, {
+    op: "criar",
+    nome: "Legião do Leste",
+    sigla: "LEG",
+    descricao: "Defesa mútua e saques combinados. Avise no mural antes de atacar.",
+  });
+  const convite = await al(u.id, { op: "convidar", imperio: aliado.imperio });
+  await al(aliado.usuario, { op: "responder", convite: convite.convite, aceitar: true });
+  await al(u.id, { op: "cargo", imperio: aliado.imperio, cargo: "conselheiro" });
+  await al(novato.usuario, { op: "pedir", alianca: legiao.alianca.id });
+  const horda = await al(rival.id, { op: "criar", nome: "Horda do Norte", sigla: "HRD" });
+  await al(u.id, { op: "inimigo", alianca: horda.alianca.id, inimigo: true });
+  agora = new Date(agora.getTime() + 5 * 60_000);
+  await al(aliado.usuario, { op: "mural", texto: "A Liga do Norte pediu trégua. Quando acabar, saqueamos juntos?" });
+  agora = new Date(agora.getTime() + 5 * 60_000);
+  await al(u.id, { op: "mural", texto: "Combinado. Eu espiono antes e divido o relatório." });
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
   salvar("ausencia", await chamar("ausencia", u.id));
-  // de volta ao jogo: um saque a um império de treino deixa um exército em marcha para a aba Exército mostrar
+  // de volta ao jogo: governa um pouco (ouro de sobra para a prévia da trégua, que depende do sorteio das batalhas)
+  await exigir(u.id, { acao: "governar", n: 15 });
+  // um saque a um império de treino deixa um exército em marcha para a aba Exército mostrar
   const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<
     string,
     number
@@ -230,6 +259,7 @@ try {
     delete from imperio_tutorial where imperio_id = ${imperioDemo.id}
     and passo not in ('construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5')`;
   await sql`alter table imperio_tutorial enable trigger imperio_tutorial_so_inclusao`;
+  salvar("alianca", await chamar("alianca", u.id));
   salvar("round", await chamar("round", u.id));
   salvar("estado", await chamar("estado", u.id));
   salvar("alvos", await chamar("alvos", u.id));

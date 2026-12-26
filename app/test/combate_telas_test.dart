@@ -32,7 +32,7 @@ void main() {
       findsOneWidget,
     );
     for (final a in alvos.alvos) {
-      expect(find.text(a.nome), findsOneWidget);
+      expect(find.text(a.nomeComSigla), findsOneWidget);
     }
     expect(find.text('espionado'), findsOneWidget);
     expect(find.text('fora do seu alcance'), findsWidgets);
@@ -243,8 +243,8 @@ void main() {
     final historico = noticiasDoJson(
       (respostaDemo('noticias_imperios')['porImperio'] as Map<String, dynamic>)[rival.id] as Map<String, dynamic>,
     );
-    await tester.scrollUntilVisible(find.text(rival.nome), 200);
-    await tester.tap(find.text(rival.nome));
+    await tester.scrollUntilVisible(find.text(rival.nomeComSigla), 200);
+    await tester.tap(find.text(rival.nomeComSigla));
     await navegar(tester);
     await tester.scrollUntilVisible(find.text('Histórico público'), 200);
     for (final n in historico.whereType<NoticiaTregua>()) {

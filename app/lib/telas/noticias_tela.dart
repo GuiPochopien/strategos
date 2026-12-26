@@ -47,10 +47,22 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
     .neutro,
   ),
   NoticiaTregua(:final imperio) => ('${imperio.nome} pediu trégua.', .neutro),
+  NoticiaAlianca(:final imperio, :final alianca, entrou: false) => (
+    '${imperio.nome} fundou a aliança [${alianca.sigla}] ${alianca.nome}.',
+    .neutro,
+  ),
+  NoticiaAlianca(:final imperio, :final alianca) => (
+    '${imperio.nome} entrou na aliança [${alianca.sigla}] ${alianca.nome}.',
+    .neutro,
+  ),
+  NoticiaInimiga(:final alianca, :final inimiga) => (
+    '[${alianca.sigla}] ${alianca.nome} declarou [${inimiga.sigla}] ${inimiga.nome} inimiga.',
+    .neutro,
+  ),
 };
 
 (String, Tom) _textoBatalha(NoticiaBatalha b) {
-  final a = b.atacante.nome, d = b.defensor.nome;
+  final a = b.atacante.nomeComSigla, d = b.defensor.nomeComSigla;
   final invasao = b.tipoAtaque == 'invasao';
   final tomou = b.provinciasTomadas > 0 ? ' e tomou ${_provincias(b.provinciasTomadas)}' : '';
   final texto = switch ((b.papel, b.atacanteVenceu)) {
@@ -73,7 +85,8 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
     false => Tom.ruim,
     null => Tom.neutro,
   };
-  return ('$texto$prestigio', tom);
+  // decisão 35: batalhas entre alianças inimigas ganham destaque
+  return ('${b.entreInimigos ? 'Guerra! ' : ''}$texto$prestigio', tom);
 }
 
 /// Uma notícia como no protótipo: barra colorida à esquerda, texto e "há quanto".

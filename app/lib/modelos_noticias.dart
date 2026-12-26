@@ -1,18 +1,33 @@
 /// Notícias do round (rota `/noticias`): o que é público e o que só o próprio império vê.
 library;
 
+import 'modelos_aliancas.dart';
+
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
 /// Império citado numa notícia.
 class Citado {
-  const Citado({required this.id, required this.nome, required this.civilizacao, required this.civilizacaoNome});
+  const Citado({
+    required this.id,
+    required this.nome,
+    required this.civilizacao,
+    required this.civilizacaoNome,
+    this.sigla,
+  });
 
   final String id;
   final String nome;
   final String civilizacao;
   final String civilizacaoNome;
 
+  /// Sigla da aliança em que o império está agora, ou null.
+  final String? sigla;
+
+  /// "[LEG] Reino do Leste", ou só o nome.
+  String get nomeComSigla => sigla == null ? nome : '[$sigla] $nome';
+
   factory Citado.fromJson(Map<String, dynamic> j) => Citado(
+    sigla: j['sigla'] as String?,
     id: '${j['id']}',
     nome: j['nome'] as String,
     civilizacao: j['civilizacao'] as String,
@@ -31,6 +46,7 @@ sealed class Noticia {
     final id = j['id'] as String;
     final em = DateTime.parse(j['em'] as String);
     Citado c(String chave) => Citado.fromJson(j[chave] as Map<String, dynamic>);
+    AliancaCurta a(String chave) => AliancaCurta.fromJson(j[chave] as Map<String, dynamic>);
     return switch (j['tipo']) {
       'batalha' => NoticiaBatalha(
         id: id,
@@ -40,6 +56,7 @@ sealed class Noticia {
         tipoAtaque: j['tipoAtaque'] as String,
         atacanteVenceu: j['atacanteVenceu'] as bool,
         provinciasTomadas: _i(j['provinciasTomadas']),
+        entreInimigos: j['entreInimigos'] as bool? ?? false,
         papel: j['papel'] as String?,
         prestigio: (j['prestigio'] as num?)?.toDouble(),
       ),
@@ -69,6 +86,9 @@ sealed class Noticia {
       ),
       'entrada' => NoticiaEntrada(id: id, em: em, imperio: c('imperio')),
       'tregua' => NoticiaTregua(id: id, em: em, imperio: c('imperio')),
+      'alianca_criada' => NoticiaAlianca(id: id, em: em, imperio: c('imperio'), alianca: a('alianca'), entrou: false),
+      'alianca_entrada' => NoticiaAlianca(id: id, em: em, imperio: c('imperio'), alianca: a('alianca'), entrou: true),
+      'alianca_inimiga' => NoticiaInimiga(id: id, em: em, alianca: a('alianca'), inimiga: a('inimiga')),
       _ => null,
     };
   }
@@ -85,6 +105,7 @@ class NoticiaBatalha extends Noticia {
     required this.provinciasTomadas,
     required this.papel,
     required this.prestigio,
+    this.entreInimigos = false,
   });
 
   final Citado atacante;
@@ -92,6 +113,9 @@ class NoticiaBatalha extends Noticia {
   final String tipoAtaque;
   final bool atacanteVenceu;
   final int provinciasTomadas;
+
+  /// A aliança do atacante marcou a do defensor como inimiga (decisão 35).
+  final bool entreInimigos;
 
   /// 'ataque' ou 'defesa' nas batalhas do próprio império; `null` nas dos outros.
   final String? papel;
@@ -167,6 +191,29 @@ class NoticiaTregua extends Noticia {
   const NoticiaTregua({required super.id, required super.em, required this.imperio});
 
   final Citado imperio;
+}
+
+/// Um império fundou uma aliança ([entrou] false) ou entrou numa (true).
+class NoticiaAlianca extends Noticia {
+  const NoticiaAlianca({
+    required super.id,
+    required super.em,
+    required this.imperio,
+    required this.alianca,
+    required this.entrou,
+  });
+
+  final Citado imperio;
+  final AliancaCurta alianca;
+  final bool entrou;
+}
+
+/// Uma aliança marcou outra como inimiga.
+class NoticiaInimiga extends Noticia {
+  const NoticiaInimiga({required super.id, required super.em, required this.alianca, required this.inimiga});
+
+  final AliancaCurta alianca;
+  final AliancaCurta inimiga;
 }
 
 List<Noticia> noticiasDoJson(Map<String, dynamic> j) => [

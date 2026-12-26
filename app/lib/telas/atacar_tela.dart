@@ -237,7 +237,7 @@ class _CartaoAlvo extends StatelessWidget {
                     crossAxisAlignment: .start,
                     children: [
                       Text(
-                        a.nome,
+                        a.nomeComSigla,
                         style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700),
                       ),
                       Text(

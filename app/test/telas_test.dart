@@ -59,7 +59,7 @@ void main() {
     expect(api.entradas, [
       {'nomeExibicao': 'Ana', 'nomeImperio': 'Império do Leste', 'civilizacao': 'cartago'},
     ]);
-    expect(find.text('Império do Leste'), findsOneWidget); // título da tela do império
+    expect(find.text('[LEG] Império do Leste'), findsOneWidget); // título da tela do império, com a sigla da aliança
   });
 
   testWidgets('tela do império mostra os números do servidor', (tester) async {

@@ -1,7 +1,7 @@
 {
  "alcance": {
   "min": 17,
-  "max": 66
+  "max": 68
  },
  "alvos": [
   {
@@ -16,6 +16,8 @@
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   },
   {
@@ -30,6 +32,8 @@
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   },
   {
@@ -44,8 +48,11 @@
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": {
     "em": "2026-12-05T21:00:00.000Z",
+    "por": null,
     "validaAte": "2026-12-06T21:00:00.000Z",
     "relatorio": {
      "chance": 0.812743823146944,
@@ -61,7 +68,7 @@
      "margemErro": 0.12625343158503105,
      "formacaoDefesa": null,
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 269.33020705640513
+     "forcaDefesaEstimada": 234.6319508627745
     }
    }
   },
@@ -73,10 +80,44 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 6,
+   "prestigio": 0,
    "noAlcance": true,
    "protegido": false,
    "emTregua": false,
+   "sigla": "HRD",
+   "aliado": false,
+   "espionagem": null
+  },
+  {
+   "id": "9",
+   "nome": "Reino do Sul",
+   "dono": "Aliado",
+   "treino": false,
+   "civilizacao": "esparta",
+   "civilizacaoNome": "Esparta",
+   "provincias": 20,
+   "prestigio": 0,
+   "noAlcance": true,
+   "protegido": true,
+   "emTregua": false,
+   "sigla": "LEG",
+   "aliado": true,
+   "espionagem": null
+  },
+  {
+   "id": "10",
+   "nome": "Vila Nova",
+   "dono": "Novato",
+   "treino": false,
+   "civilizacao": "egito",
+   "civilizacaoNome": "Egito",
+   "provincias": 20,
+   "prestigio": 0,
+   "noAlcance": true,
+   "protegido": true,
+   "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   },
   {
@@ -91,6 +132,8 @@
    "noAlcance": false,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   },
   {
@@ -105,6 +148,8 @@
    "noAlcance": false,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   },
   {
@@ -119,6 +164,8 @@
    "noAlcance": false,
    "protegido": false,
    "emTregua": false,
+   "sigla": null,
+   "aliado": false,
    "espionagem": null
   }
  ]

@@ -18,6 +18,7 @@ void main() {
 
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     expect(e.nome, 'Império do Leste');
+    expect([e.alianca?.sigla, e.alianca?.cargo], ['LEG', Cargo.lider]);
     expect(e.recursos.keys, containsAll(recursos));
     expect(e.tiposConstrucao, contains('mercado'));
     expect(e.tiposConstrucao.first, 'casa'); // ordem de exibição, não a do jsonb
@@ -83,7 +84,8 @@ void main() {
     expect(
       previaCombateDemo('atacar'),
       isA<CombateAceito>()
-          .having((a) => a.turnosGastos, 'turnos', 3)
+          // 3 turnos; o clima do dia do demo é sorteado e a montanha soma 1
+          .having((a) => a.turnosGastos, 'turnos', inInclusiveRange(3, 4))
           .having((a) => a.forcaAtaqueEstimada, 'força estimada', greaterThan(0)),
     );
     expect(previaCombateDemo('espionar'), isA<CombateAceito>());

@@ -121,6 +121,7 @@ enum Aba {
   imperio('Império'),
   exercito('Exército'),
   atacar('Atacar'),
+  alianca('Aliança'),
   ranking('Ranking');
 
   const Aba(this.rotulo);

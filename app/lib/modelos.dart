@@ -6,6 +6,7 @@ library;
 
 import 'modelos_combate.dart';
 
+export 'modelos_aliancas.dart';
 export 'modelos_ausencia.dart';
 export 'modelos_combate.dart';
 export 'modelos_estratagemas.dart';
@@ -13,6 +14,7 @@ export 'modelos_noticias.dart';
 export 'modelos_ranking.dart';
 export 'modelos_tutorial.dart';
 
+import 'modelos_aliancas.dart';
 import 'modelos_estratagemas.dart';
 import 'modelos_tutorial.dart';
 
@@ -156,6 +158,7 @@ class EstadoImperio {
     this.formacaoCivilizacao = (ataque: null, defesa: null),
     this.tropasCivilizacao = (ataque: const {}, defesa: const {}),
     this.formacoesGerais = false,
+    this.alianca,
     this.tropasFora = const {},
     this.turnosPorHora = 3,
     this.imposto,
@@ -246,6 +249,9 @@ class EstadoImperio {
   /// Se false (decisão 34), não há escolha de formação: a da civilização vale sozinha quando as tropas atendem.
   final bool formacoesGerais;
 
+  /// A aliança do império (decisão 35), ou null.
+  final AliancaResumo? alianca;
+
   /// A defesa salva em uso, se houver.
   Predefinicao? get defesa =>
       defesaAtiva == null || defesaAtiva! < 0 ? null : defesasSalvas.elementAtOrNull(defesaAtiva!);
@@ -330,6 +336,7 @@ class EstadoImperio {
         _ => (ataque: const <String, int>{}, defesa: const <String, int>{}),
       },
       formacoesGerais: j['formacoesGerais'] as bool? ?? false,
+      alianca: AliancaResumo.fromJson(j['alianca']),
       tropasFora: _mapaInteiros(estado['tropasFora']),
       turnosPorHora: (derivados['turnosPorHora'] as num?)?.toInt() ?? 3,
       imposto: switch (derivados['imposto']) {
