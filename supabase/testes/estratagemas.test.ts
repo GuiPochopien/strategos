@@ -2,14 +2,14 @@
  * Testes dos estratagemas no servidor (comprar com prestígio, usar e os efeitos no ataque,
  * na espionagem, na sabotagem e na manutenção), contra um Postgres local.
  */
-import { assert, assertEquals, assertFalse, assertRejects } from "@std/assert";
-import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { assert, assertEquals, assertFalse } from "@std/assert";
+import { criarBancoDeTeste, jsonModoAntigo, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 
 // tutorial obrigatório desligado: aqui se testa o resto do jogo (o tutorial tem o próprio teste)
 const CONFIG_JSON = {
-  ...JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url))),
+  ...jsonModoAntigo(),
   tutorial_obrigatorio: false,
 };
 const H = 3_600_000;

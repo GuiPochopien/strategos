@@ -3,12 +3,12 @@
  * entregues uma vez só e o pular, contra um Postgres local.
  */
 import { assert, assertEquals, assertFalse, assertRejects } from "@std/assert";
-import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarBancoDeTeste, jsonModoAntigo, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { criarImperiosDeTreino } from "../../ferramentas/criar_treino.ts";
 
-const CONFIG_JSON = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
+const CONFIG_JSON = jsonModoAntigo();
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));
 

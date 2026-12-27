@@ -3,14 +3,14 @@
  * O login do Supabase é trocado por um autenticador falso: o token é o próprio id do usuário.
  */
 import { assert, assertAlmostEquals, assertEquals, assertExists } from "@std/assert";
-import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarBancoDeTeste, jsonModoAntigo, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { carregarConfig, climaDoDia, executarLote, gastarTurnos, riquezaBruta } from "../functions/_shared/deps.ts";
 
 // tutorial obrigatório desligado: aqui se testa o resto do jogo (o tutorial tem o próprio teste)
 const CONFIG_JSON = {
-  ...JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url))),
+  ...jsonModoAntigo(),
   tutorial_obrigatorio: false,
 };
 const CONFIG = carregarConfig(CONFIG_JSON);

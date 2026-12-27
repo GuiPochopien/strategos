@@ -34,6 +34,14 @@ export interface EstadoImperio {
   exercicios: { dia: number; quantidade: number } | null;
   /** Taxa de imposto escolhida pelo jogador; ausente, vale a taxa padrão do config. */
   taxa?: number;
+  /**
+   * Economia pelo relógio: partes de unidade ainda não perdidas por turno de falta (tropas que desertam e obras que
+   * fecham aos poucos), por chave ("obras", "tropa:infantaria"...). Assim 72 turnos de uma vez ou em várias leituras
+   * dão o mesmo resultado.
+   */
+  fracoes?: Record<string, number>;
+  /** Economia pelo relógio: até onde (ms desde a época Unix) a produção já foi calculada. Ausente no modo antigo. */
+  economiaEm?: number;
 }
 
 /** Dados do round que a regra precisa, além do próprio império. */
@@ -64,5 +72,6 @@ export function clonar(e: EstadoImperio): EstadoImperio {
     construcoes: { ...e.construcoes },
     tropas: { ...e.tropas },
     exercicios: e.exercicios && { ...e.exercicios },
+    fracoes: e.fracoes && { ...e.fracoes },
   };
 }

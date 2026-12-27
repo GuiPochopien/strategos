@@ -105,10 +105,12 @@ export function acaoPermitidaNoTutorial(
       return acao === "formacao_defesa" || acao === "predefinicao";
     case "espionar_treino":
       return acao === "espionar";
+    // dispensar: com o limite do exército pela população (economia pelo relógio), as 50 infantarias da recompensa
+    // enchem o exército, e só dispensando algumas cabe o segundo tipo de tropa da composição
     case "composicao":
-      return acao === "atacar" || acao === "espionar" || acao === "treinar" || acao === "predefinicao";
+      return ["atacar", "espionar", "treinar", "predefinicao", "dispensar"].includes(acao);
     case "atacar_treino":
-      return acao === "atacar" || acao === "espionar" || acao === "predefinicao";
+      return ["atacar", "espionar", "predefinicao", "dispensar"].includes(acao);
   }
 }
 

@@ -19,9 +19,10 @@ import {
   RECURSOS,
   type Recursos,
   terrenoEfetivo,
+  textoFaltaContador,
   TIPO_ESPIAO,
 } from "./config.ts";
-import { gastarTurnos, zeroRecursos } from "./economia.ts";
+import { gastarContador, zeroRecursos } from "./economia.ts";
 import { efeitoClima } from "./clima.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
@@ -82,6 +83,8 @@ export interface SituacaoAtaque {
   muralhaTemporariaDefensor?: number;
   /** A aliança do atacante marcou a do defensor como inimiga (decisão 35): a vitória dá prestígio extra. */
   contraInimigo?: boolean;
+  /** Horas até a próxima virada de dia do round (para dizer quando o alvo atacado demais volta a ficar disponível). */
+  horasAteAmanha?: number;
 }
 
 export type MotivoRecusaAtaque =
@@ -150,6 +153,14 @@ export interface RelatorioBatalha {
   /** A aliança do atacante marcou a do defensor como inimiga (decisão 35). */
   contraInimigo: boolean;
   elo: { atacante: number; defensor: number };
+  /**
+   * Prêmio da defesa vencida (decisão 41): tropas do atacante que viraram soldados do defensor, por tipo, e o ouro do
+   * atacante que passou ao defensor. Vazio e zero quando o atacante vence ou no modo antigo.
+   */
+  prisioneiros?: Record<string, number>;
+  ouroPremioDefesa?: number;
+  /** Decisão 42: o atacante atacou com um relatório enganado pelo "parecer fraco" do defensor (o servidor marca). */
+  enganoFuncionou?: boolean;
 }
 
 export interface BatalhaResolvida {
@@ -157,6 +168,11 @@ export interface BatalhaResolvida {
   defensor: EstadoImperio;
   elo: { atacante: Elo; defensor: Elo };
   relatorio: RelatorioBatalha;
+}
+
+/** "3 h", "40 min": tempo curto para as mensagens. */
+function textoHoras(horas: number): string {
+  return horas >= 1 ? `${Math.ceil(horas)} h` : `${Math.max(1, Math.ceil(horas * 60))} min`;
 }
 
 function recusar(motivo: MotivoRecusaAtaque, mensagem: string): RecusaAtaque {
@@ -170,7 +186,16 @@ export function tiposSoldado(config: Config): string[] {
 
 /** Turnos que um ataque gasta (os Mongóis têm um valor próprio). */
 export function turnosAtaque(config: Config, civilizacao: string): number {
-  return config.civilizacoes[civilizacao]?.valores["turnos_ataque"] ?? config.acoesTurnos.atacar;
+  const daCiv = config.civilizacoes[civilizacao]?.valores["turnos_ataque"];
+  const en = config.energia;
+  // energia (decisão 40): o ataque gasta `acoes.atacar`; cada turno que a civilização soma ou tira vale `porTurnoAntigo`
+  if (en) return en.acoes["atacar"] + en.porTurnoAntigo * ((daCiv ?? en.turnosAtaqueAntigo) - en.turnosAtaqueAntigo);
+  return daCiv ?? config.acoesTurnos.atacar;
+}
+
+/** Energia (ou turnos, no modo antigo) que o clima e a marcha forçada somam ao ataque. */
+function extraAtaque(config: Config, turnos: number): number {
+  return config.energia ? turnos * config.energia.porTurnoAntigo : turnos;
 }
 
 /** Formações que a civilização pode usar no papel dado. */
@@ -392,7 +417,11 @@ export function prepararAtaque(
     );
   }
   if (c.limiteAtaquesSofridosPorDia > 0 && situacao.ataquesSofridosHoje >= c.limiteAtaquesSofridosPorDia) {
-    return recusar("alvo_atacado_demais", `o alvo já sofreu ${situacao.ataquesSofridosHoje} ataques hoje`);
+    const volta = situacao.horasAteAmanha === undefined
+      ? ""
+      : `; volta a ficar disponível em ${textoHoras(situacao.horasAteAmanha)}`;
+    const n = situacao.ataquesSofridosHoje;
+    return recusar("alvo_atacado_demais", `o alvo já sofreu ${n} ${n === 1 ? "ataque" : "ataques"} hoje${volta}`);
   }
   if (
     pedido.tipo === "invasao" && situacao.horasDesdeInvasaoAoAlvo !== null &&
@@ -403,11 +432,15 @@ export function prepararAtaque(
 
   const turnos = Math.max(
     1,
-    turnosAtaque(config, atacante.civilizacao) + efeitoClima(config, ctx.clima).turnosAtaque +
-      (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
+    turnosAtaque(config, atacante.civilizacao) +
+      extraAtaque(
+        config,
+        efeitoClima(config, ctx.clima).turnosAtaque +
+          (situacao.marchaForcada ? config.estratagemas.marchaForcadaTurnos : 0),
+      ),
   );
   if (atacante.turnos < turnos) {
-    return recusar("turnos_insuficientes", `faltam turnos: o ataque gasta ${turnos}, restam ${atacante.turnos}`);
+    return recusar("turnos_insuficientes", textoFaltaContador(config, "o ataque", turnos, atacante.turnos));
   }
   // Como no simulador: a marcha gasta os turnos (que rendem produção) e depois paga os custos.
   const custo = zeroRecursos();
@@ -416,7 +449,7 @@ export function prepararAtaque(
     (pedido.formacao ? config.formacoes[pedido.formacao].custoOuroPorSoldado : 0) * nEnviados,
   );
   custo.comida = arredondar(config, c.comidaMarchaPorSoldado * nEnviados);
-  const e = gastarTurnos(config, atacante, ctx, turnos);
+  const e = gastarContador(config, atacante, ctx, turnos);
   if (e.recursos.ouro < custo.ouro) {
     return recusar("ouro_insuficiente", `falta ouro: a formação custa ${Math.ceil(custo.ouro)}`);
   }
@@ -619,6 +652,31 @@ export function resolverBatalha(
   atacante.prestigio += prestigio.atacante;
   defensor.prestigio += prestigio.defensor;
 
+  // Defesa vencida (decisão 41): parte das tropas enviadas vira soldado do defensor e parte do ouro passa a ele.
+  const prisioneiros: Record<string, number> = {};
+  let ouroPremioDefesa = 0;
+  const premio = config.combateNovo?.premioDefesa;
+  if (!venceu && premio) {
+    for (const [t, q] of Object.entries(preparado.enviadas)) {
+      const vivos = Math.max(0, q - (perdasAtacante[t] ?? 0));
+      const n = Math.min(Math.floor(q * premio.tropasEnviadas), Math.floor(vivos * premio.maxSobreviventes));
+      if (n <= 0) continue;
+      prisioneiros[t] = n;
+      atacante.tropas[t] -= n;
+      defensor.tropas[t] = (defensor.tropas[t] ?? 0) + n;
+    }
+    ouroPremioDefesa = arredondar(config, Math.max(0, atacante.recursos.ouro) * premio.ouro);
+    atacante.recursos.ouro -= ouroPremioDefesa;
+    defensor.recursos.ouro += ouroPremioDefesa;
+  }
+  // economia pelo relógio: o soldado conta na população; morto ou preso, a população diminui junto
+  if (config.economiaRelogio) {
+    const soma = (r: Record<string, number>) => Object.values(r).reduce((s, n) => s + n, 0);
+    const presos = soma(prisioneiros);
+    atacante.populacao = Math.max(0, atacante.populacao - soma(perdasAtacante) - presos);
+    defensor.populacao = Math.max(0, defensor.populacao - soma(perdasDefensor) + presos);
+  }
+
   const elo = novoElo(config, situacao.elo.atacante, situacao.elo.defensor, venceu);
   atacante.diaAcaoMilitar = ctx.diaDoRound;
   defensor.diaAcaoMilitar = ctx.diaDoRound;
@@ -646,6 +704,7 @@ export function resolverBatalha(
         atacante: elo.atacante.elo - situacao.elo.atacante.elo,
         defensor: elo.defensor.elo - situacao.elo.defensor.elo,
       },
+      ...(premio ? { prisioneiros, ouroPremioDefesa } : {}),
     },
   };
 }
@@ -728,7 +787,8 @@ export function separarMarcha(
   atacante.tropas = { ...atacante.tropas };
   const tropas: Record<string, number> = {};
   for (const [tipo, n] of Object.entries(batalha.relatorio.enviadas)) {
-    const vivos = Math.max(0, n - (batalha.relatorio.perdas.atacante[tipo] ?? 0));
+    const presos = batalha.relatorio.prisioneiros?.[tipo] ?? 0;
+    const vivos = Math.max(0, n - (batalha.relatorio.perdas.atacante[tipo] ?? 0) - presos);
     if (vivos <= 0) continue;
     tropas[tipo] = vivos;
     atacante.tropas[tipo] = (atacante.tropas[tipo] ?? 0) - vivos;

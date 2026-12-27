@@ -5,6 +5,7 @@
  * (mude com a variável DATABASE_URL).
  */
 import postgres from "postgres";
+import { BLOCOS_SO_EM_ROUND_NOVO } from "../functions/_shared/deps.ts";
 
 const URL_ADMIN = Deno.env.get("DATABASE_URL") ?? "postgres://postgres:postgres@localhost:5432/postgres";
 const NOME_BANCO = "strategos_teste";
@@ -48,4 +49,20 @@ export async function comoApp<T>(
     resultado = await fn(tx as unknown as Sql);
   });
   return resultado!;
+}
+
+/**
+ * O game_config.json sem os blocos das decisões 39 a 42 (economia pelo relógio, energia, combate novo e engano), como
+ * num round criado antes delas. Os testes das outras partes usam o modo antigo; `economia_relogio.test.ts` testa o
+ * novo. O tutorial volta a ter o passo de governar e os 2 turnos do explorar, como era.
+ */
+// deno-lint-ignore no-explicit-any
+export function jsonModoAntigo(): any {
+  const json = JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url)));
+  for (const b of BLOCOS_SO_EM_ROUND_NOVO) delete json[b];
+  const tutorial = json.tutorial as Record<string, unknown>[];
+  const explorar = tutorial.findIndex((p) => p.passo === "explorar");
+  tutorial[explorar] = { ...tutorial[explorar], recompensa: { turnos: 2 } };
+  tutorial.splice(explorar + 1, 0, { etapa: 1, passo: "governar_em_lote_5", recompensa: {} });
+  return json;
 }

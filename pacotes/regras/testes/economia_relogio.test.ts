@@ -1,0 +1,153 @@
+/** Economia pelo relógio (decisão 39): os casos de referência do documento do dono e as regras de falta. */
+import { assertEquals } from "@std/assert";
+import { configRelogio, quase } from "./ajuda.ts";
+import { criarImperio } from "../src/inicio.ts";
+import type { Contexto, EstadoImperio } from "../src/estado.ts";
+import {
+  avancarEconomia,
+  contaDoTurno,
+  custoExplorarNovo,
+  msPorTurnoEconomia,
+  tetoArmazem,
+  turnoRelogio,
+} from "../src/economia_relogio.ts";
+import { executarLote, limiteExercito } from "../src/acoes.ts";
+import { RECURSOS } from "../src/config.ts";
+
+const config = configRelogio();
+const ctx: Contexto = { horasDesdeEntrada: 1000, medianaProvincias: 20, diaDoRound: 0, clima: null };
+
+/** Império sem bônus de economia nem de custo de obras (Bizâncio), com imposto padrão, sem muralha e sem espiões. */
+function imperio(p: number, pop: number, construcoes: Record<string, number>, infantaria = 0): EstadoImperio {
+  const r = criarImperio(config, { civilizacao: "bizancio", terreno: "planicie", horasDesdeInicioRound: 0 });
+  if (!r.ok) throw new Error(r.mensagem);
+  return {
+    ...r.estado,
+    provincias: p,
+    provinciasMax: p,
+    populacao: pop,
+    construcoes,
+    tropas: infantaria > 0 ? { infantaria } : {},
+    recursos: { ouro: 1000, comida: 1000, pedra: 1000, ferro: 1000 },
+  };
+}
+
+/** Saldo antes de arredondar: a soma das linhas da conta. */
+function saldoBruto(e: EstadoImperio) {
+  const { linhas } = contaDoTurno(config, e, ctx);
+  return Object.fromEntries(RECURSOS.map((r) => [r, linhas[r].reduce((s, l) => s + l.valor, 0)]));
+}
+
+Deno.test("economia pelo relógio: os cinco casos de referência", () => {
+  const casos: [EstadoImperio, number[]][] = [
+    [imperio(20, 500, { mercado: 2, fazenda: 2, mina: 2 }), [39.61, 49.25, 23.68, 9.87]],
+    [imperio(30, 600, { mercado: 30 }), [246.09, -90.0, 0, 0]],
+    [imperio(37, 670, { mercado: 30, fazenda: 7 }), [228.83, 7.57, 0, 0]],
+    [imperio(50, 800, { mercado: 30, fazenda: 15, mina: 5 }, 200), [80.21, 23.53, 19.35, 19.35]],
+    [imperio(300, 4900, { mercado: 150, fazenda: 95, mina: 15, casa: 20 }, 400), [394.03, 223.0, 54.17, 62.5]],
+  ];
+  for (const [i, [e, esperado]] of casos.entries()) {
+    const s = saldoBruto(e);
+    RECURSOS.forEach((r, j) =>
+      quase(s[r], esperado[j], `caso ${i + 1}, ${r}`, 0.005 / Math.max(1, Math.abs(esperado[j])))
+    );
+  }
+});
+
+Deno.test("explorar: ouro 30 + 2 × P^1,45 e 2 de comida por província, com P atual", () => {
+  for (const [p, ouro] of [[20, 184], [50, 611], [100, 1618], [300, 7843], [600, 21377]]) {
+    const c = custoExplorarNovo(config, { ...imperio(p, 500, {}), provinciasMax: p * 2 });
+    assertEquals(c.ouro, ouro, `P ${p}`);
+    assertEquals(c.comida, 2 * p);
+  }
+});
+
+Deno.test("72 turnos de uma vez ou em várias leituras dão o mesmo resultado", () => {
+  const e = imperio(20, 500, { mercado: 2, fazenda: 2, mina: 2 }, 30);
+  const passo = msPorTurnoEconomia(config);
+  const de = 0;
+  const ate = 72 * passo + 123; // a sobra de minutos fica para a próxima conta
+  const inteiro = avancarEconomia(config, e, de, ate, () => ctx);
+  let parcial = { estado: e, em: de };
+  for (const t of [passo * 0.5, passo * 7.2, passo * 30, passo * 30.1, ate]) {
+    parcial = avancarEconomia(config, parcial.estado, parcial.em, t, () => ctx);
+  }
+  assertEquals(inteiro.em, 72 * passo);
+  assertEquals(parcial.em, inteiro.em);
+  assertEquals(parcial.estado, inteiro.estado);
+});
+
+Deno.test("armazém: acima do teto para de acumular sem perder nada", () => {
+  const e = imperio(30, 600, { mercado: 30 });
+  const teto = tetoArmazem(config, e, contaDoTurno(config, e, ctx).bruta);
+  assertEquals(teto.pedra, 3000); // sem produção de pedra, vale o mínimo
+  quase(teto.ouro, 108 * 246.09, "ouro: 108 turnos da produção bruta (mercados e imposto)", 1e-4);
+  const cheio = turnoRelogio(config, { ...e, recursos: { ...e.recursos, ouro: teto.ouro - 10, pedra: 5000 } }, ctx);
+  quase(cheio.recursos.ouro, teto.ouro, "ouro no teto");
+  assertEquals(cheio.recursos.pedra, 5000);
+});
+
+Deno.test("sem comida: população, tropas e moral caem e as obras que mais comem fecham aos poucos", () => {
+  let e: EstadoImperio = {
+    ...imperio(30, 600, { mercado: 25, mina: 5 }, 400),
+    recursos: { ouro: 9000, comida: 0, pedra: 0, ferro: 0 },
+  };
+  const pop = e.populacao;
+  e = turnoRelogio(config, e, ctx);
+  assertEquals(e.recursos.comida, 0);
+  quase(e.populacao, pop * (1 - 0.003), "população −0,3%");
+  assertEquals(e.tropas.infantaria, 398); // 0,5% de 400
+  for (let i = 0; i < 20; i++) e = turnoRelogio(config, e, ctx);
+  // 0,4% de 30 obras por turno: 21 turnos fecham 2 (2,52), primeiro os mercados
+  assertEquals(e.construcoes, { mercado: 23, mina: 5 });
+  assertEquals(e.recursos.ouro > 0, true);
+});
+
+Deno.test("sem ouro: as tropas desertam 0,5% por turno e o ouro fica em zero", () => {
+  const e = turnoRelogio(config, {
+    ...imperio(20, 500, { fazenda: 10 }, 1000),
+    recursos: { ouro: 0, comida: 9000, pedra: 0, ferro: 0 },
+  }, ctx);
+  assertEquals(e.recursos.ouro, 0);
+  assertEquals(e.tropas.infantaria, 995);
+});
+
+Deno.test("limite do exército: 10% da população mais 20 vagas por quartel", () => {
+  assertEquals(limiteExercito(config, imperio(20, 500, { quartel: 3 })), 50 + 60);
+});
+
+Deno.test("construir só gasta recursos (custo por tipo, +1% por obra) e demolir devolve metade", () => {
+  const e = imperio(20, 500, { mina: 1 });
+  const r = executarLote(config, e, ctx, { acao: "construir", tipo: "mercado", n: 2 });
+  if (!r.ok) throw new Error(r.mensagem);
+  assertEquals(r.turnosGastos, 0);
+  assertEquals(r.custo, {
+    ouro: 0,
+    comida: 0,
+    pedra: Math.floor(60 * 1.01) + Math.floor(60 * 1.02),
+    ferro: Math.floor(40 * 1.01) + Math.floor(40 * 1.02),
+  });
+  const d = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "mercado", n: 1 });
+  if (!d.ok) throw new Error(d.mensagem);
+  assertEquals(d.estado.construcoes.mercado, 1);
+  assertEquals(d.estado.recursos.pedra - r.estado.recursos.pedra, Math.floor(Math.floor(60 * 1.02) * 0.5));
+  const demais = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "casa", n: 1 });
+  assertEquals(demais.ok ? null : demais.motivo, "sem_construcao");
+});
+
+Deno.test("dispensar: na hora, sem custo e sem devolução; governar não existe mais", () => {
+  const e = imperio(20, 500, {}, 40);
+  const r = executarLote(config, e, ctx, { acao: "dispensar", tipo: "infantaria", n: 15 });
+  if (!r.ok) throw new Error(r.mensagem);
+  assertEquals(r.estado.tropas.infantaria, 25);
+  assertEquals(r.estado.recursos, e.recursos);
+  const g = executarLote(config, e, ctx, { acao: "governar", n: 1 });
+  assertEquals(g.ok ? null : g.motivo, "pedido_invalido");
+});
+
+Deno.test("população: cresce 0,4% + 1 por turno e cai 1% por turno acima da capacidade", () => {
+  const e = { ...imperio(20, 400, { fazenda: 5 }), recursos: { ouro: 1000, comida: 5000, pedra: 0, ferro: 0 } };
+  quase(turnoRelogio(config, e, ctx).populacao, 400 * 1.004 + 1, "crescimento");
+  const cheio = { ...e, populacao: 1000 }; // capacidade 300 + 10 × 20 = 500
+  quase(turnoRelogio(config, cheio, ctx).populacao, 990, "excesso");
+});

@@ -3,6 +3,7 @@
  * e o `EstadoImperio` do pacote de regras. Nenhuma regra de jogo aqui.
  */
 import {
+  BLOCOS_SO_EM_ROUND_NOVO,
   carregarConfig,
   type Config,
   CONFIG_ATUAL,
@@ -55,6 +56,8 @@ export interface Imperio {
   relogio: RelogioTurnos;
   /** Marchas de volta ainda não entregues (as que já chegaram são somadas pelo relógio em `aplicarMarchas`). */
   marchas: Marcha[];
+  /** Fim do "parecer fraco" atual ou do último (decisão 42), ou null. */
+  fracoAte: Date | null;
 }
 
 /** Tropas e saque voltando de um ataque. */
@@ -143,14 +146,19 @@ const cacheConfig = new Map<string, Config>();
  * do round continuam os dele; só as chaves ausentes vêm do atual. Listas e valores simples ficam como estão; um valor
  * gravado que hoje é um bloco (formato que mudou) vira o bloco atual.
  */
-export function completarConfig(gravado: unknown, atual: unknown): unknown {
+export function completarConfig(gravado: unknown, atual: unknown, raiz = true): unknown {
   const ehObjeto = (v: unknown): v is Record<string, unknown> =>
     typeof v === "object" && v !== null && !Array.isArray(v);
   if (!ehObjeto(atual)) return gravado;
   // o formato mudou (um número virou um bloco): o código novo não lê o antigo, então vale o bloco atual
   if (!ehObjeto(gravado)) return atual;
   const r: Record<string, unknown> = { ...gravado };
-  for (const [k, v] of Object.entries(atual)) r[k] = k in gravado ? completarConfig(gravado[k], v) : v;
+  for (const [k, v] of Object.entries(atual)) {
+    // a economia pelo relógio, a energia, o combate novo e o engano só valem em round criado com eles (decisões 39
+    // a 42): acrescentá-los mudaria a economia de um round em andamento
+    if (raiz && !(k in gravado) && (BLOCOS_SO_EM_ROUND_NOVO as readonly string[]).includes(k)) continue;
+    r[k] = k in gravado ? completarConfig(gravado[k], v, false) : v;
+  }
   return r;
 }
 
@@ -262,6 +270,7 @@ async function carregarImperio(
     nBatalhas: l.n_batalhas,
     relogio: { turnos: l.turnos, calculadosEm: l.turnos_calculados_em.getTime() },
     marchas,
+    fracoAte: l.fraco_ate ?? null,
     estado: {
       civilizacao: l.civilizacao,
       terreno: l.terreno,
@@ -280,6 +289,9 @@ async function carregarImperio(
       diaAcaoMilitar: l.dia_acao_militar,
       exercicios: l.exercicios_dia === null ? null : { dia: l.exercicios_dia, quantidade: l.exercicios_quantidade },
       ...(l.taxa === null ? {} : { taxa: l.taxa }),
+      // economia pelo relógio: começa a contar na entrada no round
+      ...(l.economia_em === null ? {} : { economiaEm: l.economia_em.getTime() }),
+      fracoes: l.economia_fracoes ?? {},
     },
   };
 }
@@ -318,7 +330,9 @@ export async function salvarEstado(
       turnos = ${e.turnos}, turnos_calculados_em = ${new Date(turnosCalculadosEm)},
       bonus_tardio = ${e.bonusTardio}, muralha = ${e.muralha}, desgaste_dia = ${e.desgasteDia},
       dia_acao_militar = ${e.diaAcaoMilitar}, exercicios_dia = ${e.exercicios?.dia ?? null},
-      exercicios_quantidade = ${e.exercicios?.quantidade ?? 0}, taxa = ${e.taxa ?? null}, atualizado_em = now()
+      exercicios_quantidade = ${e.exercicios?.quantidade ?? 0}, taxa = ${e.taxa ?? null},
+      economia_em = ${e.economiaEm === undefined ? null : new Date(e.economiaEm)},
+      economia_fracoes = ${sql.json((e.fracoes ?? {}) as never)}, atualizado_em = now()
     where id = ${imperioId}`;
   await gravarQuantidades(sql, "imperio_construcoes", imperioId, e.construcoes);
   await gravarQuantidades(sql, "imperio_tropas", imperioId, e.tropas);
@@ -352,6 +366,7 @@ export interface DadosCombate {
   espioesDuplos?: boolean;
   predefinicoes?: Predefinicoes;
   defesaAtiva?: number | null;
+  fracoAte?: Date;
 }
 
 export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCombate): Promise<void> {
@@ -365,6 +380,7 @@ export async function salvarDadosCombate(sql: Sql, imperioId: string, d: DadosCo
   if (d.espioesDuplos !== undefined) colunas.espioes_duplos = d.espioesDuplos;
   if (d.predefinicoes !== undefined) colunas.predefinicoes = sql.json(d.predefinicoes as never);
   if (d.defesaAtiva !== undefined) colunas.defesa_ativa = d.defesaAtiva;
+  if (d.fracoAte !== undefined) colunas.fraco_ate = d.fracoAte;
   if (Object.keys(colunas).length === 0) return;
   await sql`update imperios set ${sql(colunas)}, atualizado_em = now() where id = ${imperioId}`;
 }

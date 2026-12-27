@@ -19,7 +19,7 @@ export async function encerramento(sql: Sql, jogadorId: string, agora: Date) {
 
   const config = await configPorId(sql, ultimo.config_id);
   const round = { id: ultimo.round_id, nome: ultimo.nome, inicio: ultimo.inicio, fim: ultimo.fim };
-  const r = await calcularRanking(sql, config, round, ultimo.imperio_id, ultimo.fim, true);
+  const r = await calcularRanking(sql, config, round, ultimo.imperio_id, ultimo.fim);
   const n = config.fimDoRound.mostradosPorRanking;
 
   type Linha = { id: string; posicao: number; valor: number; nome: string; sigla: string | null };

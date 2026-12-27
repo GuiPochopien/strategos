@@ -18,6 +18,7 @@ import {
   iniciarTregua,
   minutosDeRetorno,
   novaSemente,
+  parecerFraco,
   prepararAtaque,
   resolverBatalha,
   sabotar,
@@ -126,6 +127,7 @@ async function situacaoDoAtaque(
     horasDesdeAtaqueAoDefensor: ultimo.em ? horasEntre(ultimo.em, agora) : null,
     horasDesdeInvasaoAoAlvo: invasao.em ? horasEntre(invasao.em, agora) : null,
     ataquesSofridosHoje: hoje.n,
+    horasAteAmanha: 24 - horasEntre(inicioDoDia(atk.roundInicio, agora), agora),
     atacanteProtegido: protegido(atk, agora),
     atacanteEmTregua: emTregua(atk, agora),
     defensorProtegido: protegido(def, agora),
@@ -142,6 +144,16 @@ async function situacaoDoAtaque(
       ? config.estratagemas.fortificar.muralhaTemporaria
       : 0,
   };
+}
+
+/** O último relatório válido do atacante sobre o alvo foi enganado pelo "parecer fraco" do alvo. */
+async function atacouEnganado(sql: Sql, config: Config, atk: string, def: string, agora: Date): Promise<boolean> {
+  const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
+  const [e] = await sql`
+    select coalesce((relatorio->>'enganado')::boolean, false) as enganado from espionagens
+    where espiao_id = ${atk} and alvo_id = ${def} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
+    order by criado_em desc limit 1`;
+  return Boolean(e?.enganado);
 }
 
 /** Decisão 35: aliados não se atacam, não se espionam nem se sabotam (`aliancas.ataque_entre_membros`). */
@@ -202,6 +214,8 @@ export async function acaoCombate(
         return { ...base, ...await sabotarAlvo(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
       case "tregua":
         return { ...base, ...await tregua(tx, jogadorId, proprio, corpo, agora, confirmar) };
+      case "parecer_fraco":
+        return { ...base, ...await enganar(tx, jogadorId, proprio, corpo, agora, confirmar) };
       case "formacao_defesa":
         return { ...base, ...await formacaoDefesa(tx, jogadorId, proprio, pedido, corpo, agora, confirmar) };
       case "predefinicao":
@@ -317,6 +331,8 @@ async function atacar(
 
   const semente = novaSemente();
   const b = resolverBatalha(config, preparado, a.ctx, d.estado, situacao, regras, criarSorteio(semente));
+  // decisão 42: o atacante atacou com um relatório enganado (o alvo parecia fraco); depois do ataque os dois sabem
+  if (await atacouEnganado(tx, config, atk.id, def.id, agora)) b.relatorio.enganoFuncionou = true;
   // os sobreviventes e o saque saem do atacante e voltam em marcha
   const { atacante, marcha } = separarMarcha(config, b, opcoesRetorno);
   await salvarEstado(tx, atk.id, atacante, a.relogio.calculadosEm, a.entregues);
@@ -379,7 +395,9 @@ async function espionarAlvo(
   const d = await prepararImperio(tx, config, alvo, agora);
   const semente = novaSemente();
   const duplos = alvo.ativos.espioesDuplos;
-  const r = espionar(config, e.estado, e.ctx, d.estado, alvo.formacaoDefesa, criarSorteio(semente), duplos);
+  // decisão 42: o alvo pode estar parecendo fraco (contra império de treino, erro extra e engano não valem)
+  const engano = { parecendoFraco: alvo.fracoAte !== null && agora < alvo.fracoAte, treino: alvo.treino };
+  const r = espionar(config, e.estado, e.ctx, d.estado, alvo.formacaoDefesa, criarSorteio(semente), duplos, engano);
   const antes = { estado: e.estado, relogio: e.relogio };
   if (!r.ok) {
     const resposta = recusa(r.motivo, r.mensagem);
@@ -398,7 +416,8 @@ async function espionarAlvo(
     turnosGastos: r.turnosGastos,
     ...avisosEncerra(encerra),
     producao: r.producao,
-    relatorio: r.relatorio,
+    // o espião nunca sabe que foi enganado (fica só no banco, para a notícia de quem enganou)
+    relatorio: { ...r.relatorio, enganado: undefined },
   };
   const acaoId = await registrar(tx, espiao, jogadorId, "espionar", corpo, resposta, r.turnosGastos, antes, {
     estado: r.espiao,
@@ -532,6 +551,39 @@ async function tregua(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unkno
 }
 
 /**
+ * Parecer fraco (decisão 42): gasta energia e, por algumas horas, quem espiona o império vê metade da força dele
+ * (menos os espiões com chance alta, que veem a verdade). A batalha usa a força real.
+ */
+async function enganar(tx: Sql, jogadorId: string, proprio: Imperio, corpo: unknown, agora: Date, confirmar: boolean) {
+  const imp = confirmar ? (await imperioDoJogador(tx, jogadorId, true))! : proprio;
+  const config = await configPorId(tx, imp.configId);
+  const p = await prepararImperio(tx, config, imp, agora);
+  const r = parecerFraco(config, p.estado, agora.getTime(), imp.fracoAte?.getTime() ?? null);
+  const antes = { estado: p.estado, relogio: p.relogio, fracoAte: imp.fracoAte };
+  if (!r.ok) {
+    const resposta = recusa(r.motivo, r.mensagem);
+    if (confirmar) await registrar(tx, imp, jogadorId, "parecer_fraco", corpo, resposta, 0, antes, null, agora);
+    return resposta;
+  }
+  const fracoAte = new Date(agora.getTime() + r.horas * MS_POR_HORA);
+  const resposta = {
+    ok: true as const,
+    energiaGasta: r.energiaGasta,
+    turnosGastos: r.energiaGasta,
+    fracoAte: fracoAte.toISOString(),
+  };
+  if (!confirmar) return resposta;
+  await salvarEstado(tx, imp.id, r.estado, p.relogio.calculadosEm, p.entregues);
+  await salvarDadosCombate(tx, imp.id, { fracoAte });
+  await registrar(tx, imp, jogadorId, "parecer_fraco", corpo, resposta, r.energiaGasta, antes, {
+    estado: r.estado,
+    relogio: p.relogio,
+    fracoAte,
+  }, agora);
+  return resposta;
+}
+
+/**
  * Escolhe a defesa em uso: todas as tropas sem formação (null), todas com a formação da civilização, ou uma
  * predefinição de defesa salva. Não gasta turnos.
  */
@@ -651,7 +703,8 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
   const relatorios = new Map<string, { em: Date; relatorio: unknown; por: string | null }>();
   for (
     const e of await sql`
-    select distinct on (e.alvo_id) e.alvo_id::text as alvo, e.criado_em, e.relatorio, e.espiao_id::text as espiao,
+    select distinct on (e.alvo_id) e.alvo_id::text as alvo, e.criado_em, e.relatorio - 'enganado' as relatorio,
+           e.espiao_id::text as espiao,
            i.nome as espiao_nome
     from espionagens e join imperios i on i.id = e.espiao_id
     where e.espiao_id in ${sql(equipe)} and e.sucesso and e.criado_em > ${desde} and e.criado_em <= ${agora}
@@ -726,7 +779,8 @@ export async function listarRelatorios(sql: Sql, jogadorId: string, agora: Date)
     where (b.atacante_id = ${imp.id} or b.defensor_id = ${imp.id}) and b.criado_em <= ${agora}
     order by b.criado_em desc, b.id desc limit 20`;
   const feitas = await sql`
-    select e.id::text as id, e.criado_em, e.sucesso, e.relatorio, i.id::text as alvo_id, i.nome as alvo_nome
+    select e.id::text as id, e.criado_em, e.sucesso, e.relatorio - 'enganado' as relatorio, i.id::text as alvo_id,
+           i.nome as alvo_nome
     from espionagens e join imperios i on i.id = e.alvo_id
     where e.espiao_id = ${imp.id} and e.criado_em <= ${agora}
     order by e.criado_em desc, e.id desc limit 20`;

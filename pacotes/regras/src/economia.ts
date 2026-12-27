@@ -38,7 +38,9 @@ export function capacidadePopulacao(config: Config, estado: EstadoImperio): numb
   const p = config.populacao;
   let cap = p.capacidadeCapital + p.capacidadePorProvincia * estado.provincias;
   for (const [tipo, q] of Object.entries(estado.construcoes)) {
-    cap += q * tipoConstrucao(config, tipo).capacidadePopulacao;
+    const porCasa = tipoConstrucao(config, tipo).capacidadePopulacao;
+    // economia pelo relógio: a casa vale `capacidade_por_casa` do bloco novo (80 no lugar de 25)
+    cap += q * (porCasa > 0 && config.economiaRelogio ? config.economiaRelogio.capacidadePorCasa : porCasa);
   }
   return cap * fatorCiv(config, estado.civilizacao, "capacidade_populacao");
 }
@@ -249,6 +251,18 @@ export function gastarTurnos(config: Config, estado: EstadoImperio, ctx: Context
       if (d > 0) e.populacao *= 1 - d * p.efeitoTaxa.fugaPopulacaoPorPonto;
     }
   }
+  e.turnos -= n;
+  return e;
+}
+
+/**
+ * Gasta `n` do contador do império: no modo antigo são turnos, que rendem produção (`gastarTurnos`); com a economia
+ * pelo relógio é energia, que só diminui (a produção anda sozinha).
+ */
+export function gastarContador(config: Config, estado: EstadoImperio, ctx: Contexto, n: number): EstadoImperio {
+  if (!config.economiaRelogio) return gastarTurnos(config, estado, ctx, n);
+  if (n > estado.turnos) throw new Error(`energia insuficiente: precisa de ${n}, tem ${estado.turnos}`);
+  const e = clonar(estado);
   e.turnos -= n;
   return e;
 }

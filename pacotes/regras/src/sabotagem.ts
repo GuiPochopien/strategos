@@ -6,8 +6,8 @@
  * - sabotagens não somam: uma nova só renova a duração.
  * A Pérsia sabota por mais tempo (`duracao_sabotagem`).
  */
-import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
-import { gastarTurnos, zeroRecursos } from "./economia.ts";
+import { type Config, fatorCiv, RECURSOS, type Recursos, textoFaltaContador, TIPO_ESPIAO } from "./config.ts";
+import { gastarContador, zeroRecursos } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import type { Sorteio } from "./sorteio.ts";
 import { foraDoAlcanceDosEspioes } from "./espionagem.ts";
@@ -66,11 +66,11 @@ export function sabotar(
     return {
       ok: false,
       motivo: "turnos_insuficientes",
-      mensagem: `faltam turnos: sabotar gasta ${turnos}, restam ${sabotador.turnos}`,
+      mensagem: textoFaltaContador(config, "sabotar", turnos, sabotador.turnos),
     };
   }
   const chance = chanceSabotagem(config, sabotador, alvo);
-  const e = clonar(gastarTurnos(config, sabotador, ctx, turnos));
+  const e = clonar(gastarContador(config, sabotador, ctx, turnos));
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - sabotador.recursos[rec];
 

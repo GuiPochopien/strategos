@@ -7,21 +7,27 @@
 import {
   acumularTurnos,
   aplicarDesgaste,
+  avancarEconomia,
   bonusMuralha,
   capacidadePopulacao,
   climaDoDia,
   type Config,
+  contaDoTurno,
   type Contexto,
   criarImperio,
   custoConstruir as custoConstruirProxima,
   custoExercicio,
   custoExplorar,
+  custoExplorarNovo,
   custoMuralha,
+  custoObra,
   custoTregua,
   custoTreino,
   descontoTropas,
   diaDoRound,
+  diaLimiteEntrada,
   duracaoSabotagem,
+  eficiencia,
   type EstadoImperio,
   executarLote,
   exerciciosRestantes,
@@ -30,17 +36,21 @@ import {
   limiteExercito,
   manutencao,
   msAteProximoTurno,
+  msPorTurnoEconomia,
   muralhaMaxima,
   type Pedido,
+  pesoManutencao,
   producaoDetalhada,
-  producaoTurno,
   provinciasLivres,
   provinciasParaExplorar,
   type Resultado,
   riquezaBruta,
+  saldoPorTurno,
   soldados,
   type Sql,
   taxaDe,
+  tetoArmazem,
+  trabalho,
   treinoPorLote,
   tropasDaCivilizacao,
   turnosAtaque,
@@ -66,24 +76,126 @@ import { aliancaDe } from "./servico_aliancas.ts";
 
 const MS_POR_HORA = 3_600_000;
 
-/** Soma os turnos que o relógio rendeu, aplica o desgaste e devolve o contexto do round para as regras. */
+/** Duração do round em dias (inteiros). */
+function diasDoRound(round: { inicio: Date; fim: Date }): number {
+  return Math.round((round.fim.getTime() - round.inicio.getTime()) / (24 * MS_POR_HORA));
+}
+
+/**
+ * Soma os turnos (ou a energia) que o relógio rendeu, aplica o desgaste e devolve o contexto do round para as regras.
+ * Com a economia pelo relógio (decisão 39), aplica também, um a um, os turnos de produção desde a última conta, com o
+ * clima de cada dia e as marchas chegando na hora delas. Não grava nada: a gravação vai junto com a próxima ação.
+ */
 export async function prepararImperio(sql: Sql, config: Config, imp: Imperio, agora: Date) {
   const relogio = acumularTurnos(config, imp.relogio, agora.getTime());
-  const ctx: Contexto = {
-    horasDesdeEntrada: (agora.getTime() - imp.entradaEm.getTime()) / MS_POR_HORA,
-    medianaProvincias: await medianaProvincias(sql, imp.roundId, agora),
-    diaDoRound: diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA),
-    sabotado: imp.sabotadaAte !== null && agora < imp.sabotadaAte,
-    celeirosCheios: imp.ativos.celeirosAte !== null && agora.getTime() < imp.ativos.celeirosAte,
-    clima: null,
+  const ctx = contextoNoInstante(config, imp, agora.getTime(), await medianaProvincias(sql, imp.roundId, agora));
+  if (!config.economiaRelogio) {
+    // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
+    // As tropas que voltaram de um ataque chegam com o saque; as outras seguem em marcha (fora de casa).
+    const marchas = aplicarMarchas(imp.estado, imp.marchas, agora);
+    const estado = aplicarDesgaste(config, { ...marchas.estado, turnos: relogio.turnos }, ctx.diaDoRound);
+    return { relogio, estado, ctx, entregues: marchas.entregues, aCaminho: marchas.aCaminho };
+  }
+  const { estado, entregues, aCaminho } = economiaAte(config, imp, agora.getTime(), ctx.medianaProvincias);
+  return { relogio, estado: { ...estado, turnos: relogio.turnos }, ctx, entregues, aCaminho };
+}
+
+/** O contexto do round para as regras num instante (clima do dia, sabotagem e celeiros daquele momento). */
+export function contextoNoInstante(config: Config, imp: Imperio, t: number, mediana: number): Contexto {
+  const dia = diaDoRound((t - imp.roundInicio.getTime()) / MS_POR_HORA);
+  return {
+    horasDesdeEntrada: (t - imp.entradaEm.getTime()) / MS_POR_HORA,
+    medianaProvincias: mediana,
+    diaDoRound: dia,
+    sabotado: imp.sabotadaAte !== null && t < imp.sabotadaAte.getTime(),
+    celeirosCheios: imp.ativos.celeirosAte !== null && t < imp.ativos.celeirosAte,
+    // o clima do dia é o mesmo para todos: conta com a semente do round (o id) e o dia
+    clima: climaDoDia(config, Number(imp.roundId), dia),
   };
-  // o clima do dia é o mesmo para todos: conta com a semente do round (o id) e o dia
-  ctx.clima = climaDoDia(config, Number(imp.roundId), ctx.diaDoRound);
-  // Desgaste dos dias que acabaram desde o último acesso (só é gravado junto de uma ação).
-  // As tropas que voltaram de um ataque chegam com o saque; as outras seguem em marcha (fora de casa).
-  const marchas = aplicarMarchas(imp.estado, imp.marchas, agora);
-  const estado = aplicarDesgaste(config, { ...marchas.estado, turnos: relogio.turnos }, ctx.diaDoRound);
-  return { relogio, estado, ctx, entregues: marchas.entregues, aCaminho: marchas.aCaminho };
+}
+
+/**
+ * Economia pelo relógio até `agora` (ms): os turnos de produção desde `economiaEm` (ou a entrada no round), o
+ * desgaste das viradas de dia e as marchas que chegaram, cada coisa na sua hora. Serve também ao ranking e aos alvos.
+ */
+export function economiaAte(config: Config, imp: Imperio, agora: number, mediana: number) {
+  const todas = aplicarMarchas(imp.estado, imp.marchas, new Date(-8.64e15)); // todas a caminho no começo
+  const eventos = imp.marchas.filter((m) => m.voltaEm.getTime() <= agora).map((m) => ({
+    em: m.voltaEm.getTime(),
+    aplicar: (e: EstadoImperio): EstadoImperio => {
+      const r = { ...e, recursos: { ...e.recursos }, tropas: { ...e.tropas }, tropasFora: { ...e.tropasFora } };
+      for (const rec of Object.keys(r.recursos) as (keyof typeof r.recursos)[]) r.recursos[rec] += m.saque[rec] ?? 0;
+      for (const [tipo, n] of Object.entries(m.tropas)) {
+        r.tropas[tipo] = (r.tropas[tipo] ?? 0) + n;
+        r.tropasFora[tipo] = Math.max(0, (r.tropasFora[tipo] ?? 0) - n);
+      }
+      return r;
+    },
+  }));
+  const de = imp.estado.economiaEm ?? imp.entradaEm.getTime();
+  const avancado = avancarEconomia(
+    config,
+    todas.estado,
+    de,
+    agora,
+    (t) => contextoNoInstante(config, imp, t, mediana),
+    eventos,
+  );
+  const dia = diaDoRound((agora - imp.roundInicio.getTime()) / MS_POR_HORA);
+  const final = aplicarMarchas(imp.estado, imp.marchas, new Date(agora));
+  return {
+    estado: { ...aplicarDesgaste(config, avancado.estado, dia), tropasFora: final.estado.tropasFora },
+    entregues: final.entregues,
+    aCaminho: final.aCaminho,
+  };
+}
+
+/**
+ * Economia pelo relógio, para a aba Império: o saldo por turno, o teto do armazém, os trabalhadores, o custo,
+ * a produção e o gasto de cada obra, e os avisos com prazo ("sua comida acaba em 7 h", "armazém de ouro cheio em 3 h").
+ */
+function resumoEconomia(config: Config, estado: EstadoImperio, ctx: Contexto, agora: number) {
+  const conta = contaDoTurno(config, estado, ctx);
+  const teto = tetoArmazem(config, estado, conta.bruta);
+  const msTurno = msPorTurnoEconomia(config);
+  const k = pesoManutencao(config, estado);
+  const ec = config.economiaRelogio!;
+  const avisos: { recurso: string; tipo: "acaba" | "cheio"; msAte: number }[] = [];
+  for (const rec of Object.keys(conta.saldo) as (keyof typeof conta.saldo)[]) {
+    const v = conta.saldo[rec];
+    const tem = estado.recursos[rec];
+    if (v < 0) avisos.push({ recurso: rec, tipo: "acaba", msAte: Math.floor(Math.max(0, tem) / -v) * msTurno });
+    else if (v > 0 && tem < teto[rec]) {
+      avisos.push({ recurso: rec, tipo: "cheio", msAte: Math.ceil((teto[rec] - tem) / v) * msTurno });
+    }
+  }
+  const t = trabalho(config, estado);
+  const obras = Object.keys(config.construcoes.tipos);
+  return {
+    saldoPorTurno: conta.saldo,
+    teto,
+    msPorTurno: msTurno,
+    msAteProximoTurno: estado.economiaEm === undefined ? msTurno : estado.economiaEm + msTurno - agora,
+    trabalho: { ...t, vagasSemGente: Math.max(0, Math.ceil(t.vagas - t.trabalhadores)) },
+    pesoManutencao: k,
+    obras: Object.fromEntries(obras.map((tipo) => [tipo, {
+      custo: custoObra(config, estado, tipo),
+      /** O que mais uma devolveria ao ser demolida (com as que existem hoje). */
+      devolve: Object.fromEntries(
+        Object.entries(
+          custoObra(config, {
+            ...estado,
+            construcoes: { ...estado.construcoes, [tipo]: Math.max(0, (estado.construcoes[tipo] ?? 0) - 1) },
+          }, tipo),
+        )
+          .map(([r, v]) => [r, Math.floor(v * ec.demolirDevolve)]),
+      ),
+      producao: config.construcoes.tipos[tipo].producao,
+      gasto: Object.fromEntries(Object.entries(ec.manutencao[tipo] ?? {}).map(([r, v]) => [r, (v ?? 0) * k])),
+    }])),
+    demolirDevolve: ec.demolirDevolve,
+    avisos: avisos.sort((a, b) => a.msAte - b.msAte),
+  };
 }
 
 /**
@@ -130,7 +242,7 @@ export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
     round: { id: round.id, nome: round.nome, inicio: round.inicio.toISOString(), fim: round.fim.toISOString() },
     jogador: jogador ? { nomeExibicao: jogador.nome_exibicao as string } : null,
     temImperio: Boolean(imp),
-    podeEntrar: !imp && agora < round.fim && dias <= config.entradaTardia.diaLimite,
+    podeEntrar: !imp && agora < round.fim && dias <= diaLimiteEntrada(config, diasDoRound(round)),
     civilizacoes: Object.entries(config.civilizacoes).map(([id, c]) => ({
       id,
       nome: c.nome,
@@ -215,9 +327,19 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
     derivados: {
       provinciasLivres: provinciasLivres(estado),
       capacidadePopulacao: capacidadePopulacao(config, estado),
-      producaoPorTurno: producaoTurno(config, estado, ctx).liquida,
+      producaoPorTurno: saldoPorTurno(config, estado, ctx),
       /** A conta da produção de um turno, linha por linha (a soma de cada recurso é producaoPorTurno). */
-      producaoDetalhada: producaoDetalhada(config, estado, ctx),
+      producaoDetalhada: config.economiaRelogio
+        ? { fator: eficiencia(config, estado.provincias), linhas: contaDoTurno(config, estado, ctx).linhas }
+        : producaoDetalhada(config, estado, ctx),
+      /** Economia pelo relógio (decisão 39): saldo, armazém, trabalhadores, obras e avisos; null nos rounds antigos. */
+      economia: config.economiaRelogio ? resumoEconomia(config, estado, ctx, agora.getTime()) : null,
+      /** Energia (decisão 40): o contador `turnos` do império é a energia; null nos rounds antigos. */
+      energia: config.energia
+        ? { maximo: config.energia.maximo, porHora: config.energia.porHora, acoes: config.energia.acoes }
+        : null,
+      /** Decisão 42: até quando o império parece fraco para os espiões, ou null. */
+      fracoAte: imp.fracoAte && imp.fracoAte > agora ? imp.fracoAte.toISOString() : null,
       turnosPorHora: config.turnos.porHora,
       // só o clima de hoje (o de amanhã é surpresa) e os efeitos de cada clima, para o app montar os textos
       clima: {
@@ -236,10 +358,9 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
         fator: config.populacao.impostoFator,
       },
       custoConstruir,
-      custoExplorar: {
-        ouro: custoExplorar(config, provinciasParaExplorar(config, estado)),
-        turnos: config.explorar.turnos,
-      },
+      custoExplorar: config.economiaRelogio
+        ? { ...custoExplorarNovo(config, estado), turnos: 0 }
+        : { ouro: custoExplorar(config, provinciasParaExplorar(config, estado)), turnos: config.explorar.turnos },
       tiposConstrucao: Object.keys(config.construcoes.tipos),
       turnosMaximo: config.turnos.maximoAcumulado,
       moralMaximo: config.moral.maximo,
@@ -398,6 +519,7 @@ export async function entrarNoRound(
       civilizacao: pedido.civilizacao,
       terreno,
       horasDesdeInicioRound: (agora.getTime() - round.inicio.getTime()) / MS_POR_HORA,
+      diasDoRound: diasDoRound(round),
     });
     if (!novo.ok) throw new ErroServico(novo.motivo, novo.motivo === "entrada_encerrada" ? 409 : 400, novo.mensagem);
     const e = novo.estado;
@@ -413,6 +535,8 @@ export async function entrarNoRound(
               ${new Date(agora.getTime() + novo.protecaoHoras * MS_POR_HORA)}, ${e.bonusTardio}, ${e.desgasteDia})
       returning id::text`
     );
+    // economia pelo relógio: a produção começa a contar na entrada
+    if (config.economiaRelogio) await tx`update imperios set economia_em = ${agora} where id = ${imp.id}`;
     await gravarQuantidades(tx, "imperio_construcoes", imp.id, e.construcoes);
     await gravarQuantidades(tx, "imperio_tropas", imp.id, e.tropas);
     await registrarAcao(tx, {

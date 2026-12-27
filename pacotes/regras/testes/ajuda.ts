@@ -1,4 +1,4 @@
-import { carregarConfig, type Config } from "../src/config.ts";
+import { BLOCOS_SO_EM_ROUND_NOVO, carregarConfig, type Config } from "../src/config.ts";
 
 const RAIZ = new URL("../../../", import.meta.url);
 
@@ -11,7 +11,7 @@ export function lerJson(caminhoDaRaiz: string): unknown {
  * ligam de novo (`configInteiros`).
  */
 export function configJson(): Record<string, unknown> {
-  const json = lerJson("game_config.json") as Record<string, Record<string, Record<string, unknown>>>;
+  const json = jsonModoAntigo() as Record<string, Record<string, Record<string, unknown>>>;
   // o simulador não tem requisitos de formação (decisão 31): os testes que comparam com ele os desligam
   for (const f of Object.values(json.formacoes)) if (typeof f === "object") delete f.requisitos;
   for (const civ of Object.values(json.civilizacoes)) {
@@ -27,14 +27,34 @@ export function configInteiros(): Config {
   return carregarConfig({ ...configJson(), numeros_inteiros: true });
 }
 
-/** O game_config.json como está, com os requisitos de formação e os números inteiros. */
-export function configJogo(): Config {
+/**
+ * O game_config.json sem os blocos das decisões 39 a 42 (economia pelo relógio, energia, combate novo e engano): é o
+ * config de um round criado antes delas. Os testes das outras partes usam o modo antigo; os do modo novo usam
+ * `configRelogio()`. O tutorial volta a ter o passo de governar e os 2 turnos do explorar, como era.
+ */
+export function jsonModoAntigo(): Record<string, unknown> {
+  const json = lerJson("game_config.json") as Record<string, unknown>;
+  for (const b of BLOCOS_SO_EM_ROUND_NOVO) delete json[b];
+  const tutorial = json.tutorial as Record<string, unknown>[];
+  const explorar = tutorial.findIndex((p) => p.passo === "explorar");
+  tutorial[explorar] = { ...tutorial[explorar], recompensa: { turnos: 2 } };
+  tutorial.splice(explorar + 1, 0, { etapa: 1, passo: "governar_em_lote_5", recompensa: {} });
+  return json;
+}
+
+/** O game_config.json como está: a economia pelo relógio e a energia (decisões 39 a 42). */
+export function configRelogio(): Config {
   return carregarConfig(lerJson("game_config.json"));
+}
+
+/** O config do jogo no modo antigo, com os requisitos de formação e os números inteiros. */
+export function configJogo(): Config {
+  return carregarConfig(jsonModoAntigo());
 }
 
 /** O config do jogo com as formações gerais ligadas, para os testes das regras delas (a decisão 34 as desliga). */
 export function configJogoComFormacoesGerais(): Config {
-  const json = lerJson("game_config.json") as Record<string, Record<string, unknown>>;
+  const json = jsonModoAntigo() as Record<string, Record<string, unknown>>;
   return carregarConfig({ ...json, combate: { ...json.combate, formacoes_gerais: true } });
 }
 

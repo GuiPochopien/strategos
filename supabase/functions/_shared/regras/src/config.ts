@@ -324,6 +324,66 @@ export interface Config {
   terrenoProprio: boolean;
   /** Recursos inteiros: produção, custos e saque arredondados para baixo (decisão do dono). */
   inteiros: boolean;
+  /**
+   * Economia pelo relógio (decisão 39): a produção anda sozinha a cada turno de relógio e as obras custam e gastam
+   * recursos. null nos rounds criados antes dela (sem o bloco `economia_relogio` no config gravado): modo antigo.
+   */
+  economiaRelogio: ConfigEconomiaRelogio | null;
+  /**
+   * Energia (decisão 40): só com a economia pelo relógio. O contador `turnos` do império passa a ser a energia
+   * (`turnos.porHora`, `maximoAcumulado` e `iniciais` vêm daqui) e só atacar, sabotar, espionar e parecer fraco gastam.
+   */
+  energia: ConfigEnergia | null;
+  /** Prêmio da defesa vencida e recuperação da moral (decisão 41); null nos rounds antigos. */
+  combateNovo: { moralRecupera: { porDia: number; ate: number }; premioDefesa: ConfigPremioDefesa } | null;
+  /** Erro extra do espião e "parecer fraco" (decisão 42); null nos rounds antigos. */
+  engano: { erroExtra: number; fatorVisto: number; horas: number; reveladoComChance: number } | null;
+}
+
+/** Números da economia pelo relógio (bloco `economia_relogio`). */
+export interface ConfigEconomiaRelogio {
+  turnosPorHora: number;
+  /** Custo inicial de cada obra; cresce `custoCrescimentoPorConstrucao` por obra que o império já tem. */
+  custos: Record<string, Partial<Recursos>>;
+  custoCrescimentoPorConstrucao: number;
+  /** Gasto por turno de cada obra, × k = min(`maximo`, 1 + max(obras, P) / `divisor`). */
+  manutencao: Record<string, Partial<Recursos>>;
+  manutencaoDivisor: number;
+  manutencaoMaximo: number;
+  /** O ouro da província livre cai com o peso da manutenção: × max(0, 1 − (k − 1) / este valor). */
+  divisorProvinciaLivre: number;
+  trabalhadoresPorObra: number;
+  capacidadePorCasa: number;
+  crescimentoPopulacao: { fracao: number; fixo: number; efeitoImpostoMinimo: number };
+  excessoPopulacaoPorTurno: number;
+  exercito: { fracaoPopulacao: number; vagasPorQuartel: number };
+  explorar: { base: number; a: number; b: number; comidaPorProvincia: number; usaMaiorTamanho: boolean };
+  demolirDevolve: number;
+  armazem: { turnos: number; minimo: number; exploracoes: number };
+  semComida: { populacao: number; tropas: number; moral: number; obrasFecham: number };
+  semOuro: { tropas: number };
+  /** Entrada aceita até esta fração da duração do round (sem bônus de entrada tardia). */
+  entradaAteFracaoDoRound: number;
+}
+
+export interface ConfigEnergia {
+  maximo: number;
+  porHora: number;
+  inicial: number;
+  /** Energia de cada turno que o config soma ou tira do ataque (civilização, clima, marcha forçada). */
+  porTurnoAntigo: number;
+  /** Turnos do ataque no config antigo (`acoes_turnos.atacar`), base da conversão acima. */
+  turnosAtaqueAntigo: number;
+  acoes: Record<string, number>;
+}
+
+export interface ConfigPremioDefesa {
+  /** Fração das tropas enviadas pelo atacante (por tipo) que viram soldados do defensor que venceu. */
+  tropasEnviadas: number;
+  /** Fração do ouro do atacante que passa ao defensor. */
+  ouro: number;
+  /** Os prisioneiros nunca passam desta fração dos sobreviventes do atacante (por tipo). */
+  maxSobreviventes: number;
 }
 
 /** Efeitos de um clima do dia: valem para todos os impérios, o dia inteiro. Neutro = 1 (ou 0 turnos). */
@@ -891,6 +951,10 @@ export function carregarConfig(json: unknown): Config {
     tutorialObrigatorio: bool(json, "tutorial_obrigatorio"),
     terrenoProprio: bool(json, "terreno_proprio"),
     inteiros: bool(json, "numeros_inteiros"),
+    economiaRelogio: null,
+    energia: null,
+    combateNovo: null,
+    engano: null,
   };
 
   // Valores que aparecem em dois lugares do config precisam concordar.
@@ -912,7 +976,8 @@ export function carregarConfig(json: unknown): Config {
   for (const tipo of Object.keys(config.inicio.tropas)) {
     exigir(tipo in tropas, `inicio.exercito.${tipo}`, "tipo de tropa desconhecido");
   }
-  // Toda ação gasta ao menos um turno; isso também limita o tamanho dos lotes.
+  // Toda ação gasta ao menos um turno; isso também limita o tamanho dos lotes. (No modo novo, as ações deixam
+  // de gastar turnos: os números antigos continuam no config e são conferidos do mesmo jeito.)
   exigir(num(json, "acoes_turnos.governar") > 0, "acoes_turnos.governar", "deveria ser maior que zero");
   exigir(config.construcoes.custo.turnos > 0, "construcoes.custo.turnos", "deveria ser maior que zero");
   exigir(config.explorar.turnos > 0, "explorar.turnos", "deveria ser maior que zero");
@@ -985,7 +1050,138 @@ export function carregarConfig(json: unknown): Config {
     exigir(t in config.combate.terrenoDefesa, `combate.terreno_defesa.${t}`, "campo ausente");
   }
 
+  aplicarModoNovo(json as Obj, config);
   return config;
+}
+
+/** Blocos da economia pelo relógio, da energia, do combate novo e do engano (decisões 39 a 42), se o config os tem. */
+function aplicarModoNovo(json: Obj, config: Config): void {
+  if ("economia_relogio" in json) {
+    const b = "economia_relogio";
+    const porTipo = (c: string) => {
+      const r: Record<string, Partial<Recursos>> = {};
+      for (const tipo of Object.keys(obj(json, c))) {
+        if (tipo.startsWith("_") || !(tipo in config.construcoes.tipos)) continue;
+        r[tipo] = recursosParciais(json, `${c}.${tipo}`);
+      }
+      return r;
+    };
+    const custos = porTipo(`${b}.custos`);
+    for (const tipo of Object.keys(config.construcoes.tipos)) {
+      exigir(tipo in custos, `${b}.custos.${tipo}`, "falta o custo da obra");
+    }
+    config.economiaRelogio = {
+      turnosPorHora: num(json, `${b}.turnos_por_hora`),
+      custos,
+      custoCrescimentoPorConstrucao: num(json, `${b}.custo_crescimento_por_construcao`),
+      manutencao: porTipo(`${b}.manutencao`),
+      manutencaoDivisor: num(json, `${b}.manutencao.divisor`),
+      manutencaoMaximo: num(json, `${b}.manutencao.maximo`),
+      divisorProvinciaLivre: num(json, `${b}.manutencao.divisor_provincia_livre`),
+      trabalhadoresPorObra: num(json, `${b}.trabalhadores_por_obra`),
+      capacidadePorCasa: num(json, `${b}.capacidade_por_casa`),
+      crescimentoPopulacao: {
+        fracao: num(json, `${b}.crescimento_populacao.fracao`),
+        fixo: num(json, `${b}.crescimento_populacao.fixo`),
+        efeitoImpostoMinimo: num(json, `${b}.crescimento_populacao.efeito_imposto_minimo`),
+      },
+      excessoPopulacaoPorTurno: num(json, `${b}.excesso_populacao_por_turno`),
+      exercito: {
+        fracaoPopulacao: num(json, `${b}.exercito.fracao_populacao`),
+        vagasPorQuartel: num(json, `${b}.exercito.vagas_por_quartel`),
+      },
+      explorar: {
+        base: num(json, `${b}.explorar.base`),
+        a: num(json, `${b}.explorar.a`),
+        b: num(json, `${b}.explorar.b`),
+        comidaPorProvincia: num(json, `${b}.explorar.comida_por_provincia`),
+        usaMaiorTamanho: bool(json, `${b}.explorar.usa_maior_tamanho`),
+      },
+      demolirDevolve: num(json, `${b}.demolir_devolve`),
+      armazem: {
+        turnos: num(json, `${b}.armazem.turnos`),
+        minimo: num(json, `${b}.armazem.minimo`),
+        exploracoes: num(json, `${b}.armazem.exploracoes`),
+      },
+      semComida: {
+        populacao: num(json, `${b}.sem_comida.populacao`),
+        tropas: num(json, `${b}.sem_comida.tropas`),
+        moral: num(json, `${b}.sem_comida.moral`),
+        obrasFecham: num(json, `${b}.sem_comida.obras_fecham`),
+      },
+      semOuro: { tropas: num(json, `${b}.sem_ouro.tropas`) },
+      entradaAteFracaoDoRound: num(json, `${b}.entrada_ate_fracao_do_round`),
+    };
+    exigir(config.economiaRelogio.turnosPorHora > 0, `${b}.turnos_por_hora`, "deveria ser maior que zero");
+  }
+
+  if ("energia" in json) {
+    exigir(config.economiaRelogio !== null, "energia", "só vale junto com economia_relogio");
+    const acoes = mapaNum(json, "energia.acoes");
+    config.energia = {
+      maximo: num(json, "energia.maximo"),
+      porHora: num(json, "energia.por_hora"),
+      inicial: num(json, "energia.inicial"),
+      porTurnoAntigo: num(json, "energia.por_turno_antigo"),
+      turnosAtaqueAntigo: config.acoesTurnos["atacar"],
+      acoes,
+    };
+    // O contador de turnos do império vira a energia; as ações que não estão na lista não gastam nada.
+    config.turnos = {
+      porHora: config.energia.porHora,
+      maximoAcumulado: config.energia.maximo,
+      iniciais: config.energia.inicial,
+    };
+    config.acoesTurnos = Object.fromEntries(Object.keys(config.acoesTurnos).map((a) => [a, acoes[a] ?? 0]));
+    for (const [a, v] of Object.entries(acoes)) config.acoesTurnos[a] = v;
+    config.construcoes.custo.turnos = 0;
+    config.explorar.turnos = 0;
+  } else {
+    exigir(config.economiaRelogio === null, "economia_relogio", "precisa do bloco energia");
+  }
+
+  if ("combate_novo" in json) {
+    const b = "combate_novo";
+    config.combate.invasao.porR = num(json, `${b}.invasao.por_R`);
+    config.combate.invasao.max = num(json, `${b}.invasao.max`);
+    config.combate.moralVitoria = num(json, `${b}.moral_vitoria`);
+    config.combate.limiteAtaquesSofridosPorDia = num(json, `${b}.limite_ataques_sofridos_por_dia`);
+    config.combateNovo = {
+      moralRecupera: { porDia: num(json, `${b}.moral_recupera.por_dia`), ate: num(json, `${b}.moral_recupera.ate`) },
+      premioDefesa: {
+        tropasEnviadas: num(json, `${b}.premio_defesa.tropas_enviadas`),
+        ouro: num(json, `${b}.premio_defesa.ouro`),
+        maxSobreviventes: num(json, `${b}.premio_defesa.max_sobreviventes`),
+      },
+    };
+  }
+
+  if ("engano" in json) {
+    config.engano = {
+      erroExtra: num(json, "engano.erro_extra"),
+      fatorVisto: num(json, "engano.fator_visto"),
+      horas: num(json, "engano.horas"),
+      reveladoComChance: num(json, "engano.revelado_com_chance"),
+    };
+  }
+}
+
+/**
+ * Blocos que `completarConfig` não pode acrescentar a um config gravado: sem eles, o round continua no modo antigo
+ * (um round em andamento não muda de economia no meio).
+ */
+export const BLOCOS_SO_EM_ROUND_NOVO = ["economia_relogio", "energia", "combate_novo", "engano"] as const;
+
+/** "falta energia: espionar gasta 5, você tem 3" ou, no modo antigo, "faltam turnos: espionar gasta 1, restam 0". */
+export function textoFaltaContador(config: Config, acao: string, gasta: number, tem: number): string {
+  return config.energia
+    ? `falta energia: ${acao} gasta ${gasta}, você tem ${tem}`
+    : `faltam turnos: ${acao} gasta ${gasta}, restam ${tem}`;
+}
+
+/** Palavra do contador do império nas mensagens: "turnos" no modo antigo, "energia" no novo. */
+export function nomeContador(config: Config): string {
+  return config.energia ? "energia" : "turnos";
 }
 
 /**
@@ -1043,7 +1239,7 @@ function lerRecompensa(json: unknown, caminho: string, construcoes: string[], tr
     const c = `${caminho}.${chave}`;
     if (chave.startsWith("_") || chave === "quantidade") continue;
     if ((RECURSOS as readonly string[]).includes(chave)) r.recursos[chave as Recurso] = num(json, c);
-    else if (chave === "turnos") r.turnos = inteiroPositivo(c);
+    else if (chave === "turnos" || chave === "energia") r.turnos = inteiroPositivo(c);
     else if (chave === "espioes") r.tropas[TIPO_ESPIAO] = inteiroPositivo(c);
     else if (chave === "estratagema") r.estratagemas = inteiroPositivo(c);
     else if (chave === "tropas") {

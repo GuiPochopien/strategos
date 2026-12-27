@@ -21,6 +21,9 @@ export function aplicarDesgaste(config: Config, estado: EstadoImperio, diaAtual:
     if ((e.diaAcaoMilitar ?? -1) < dia - 1) {
       e.moral = Math.max(config.moral.minimo, e.moral + d.moralPorDiaSemAcaoMilitar);
     }
+    // decisão 41: depois do desgaste, quem está abaixo do limite recupera um pouco, sem passar dele
+    const r = config.combateNovo?.moralRecupera;
+    if (r && e.moral < r.ate) e.moral = Math.min(r.ate, e.moral + r.porDia);
   }
   e.desgasteDia = diaAtual;
   return e;

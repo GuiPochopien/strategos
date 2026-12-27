@@ -15,8 +15,7 @@
   "tutorial": [
     { "etapa": 1, "passo": "construir_mina", "recompensa": { "construcao": "mina", "quantidade": 1 } },
     { "etapa": 1, "passo": "construir_fazenda_e_mercado", "recompensa": { "comida": 300 } },
-    { "etapa": 1, "passo": "explorar", "recompensa": { "turnos": 2 } },
-    { "etapa": 1, "passo": "governar_em_lote_5", "recompensa": {} },
+    { "etapa": 1, "passo": "explorar", "recompensa": { "energia": 15 } },
     { "etapa": 1, "passo": "treinar_tropas", "recompensa": { "tropas": { "infantaria": 50 } } },
     { "etapa": 1, "passo": "salvar_formacao", "recompensa": { "espioes": 10 } },
     { "etapa": 2, "passo": "espionar_imperio_treino", "recompensa": {} },
@@ -220,5 +219,50 @@
     "esparta": { "nome": "Esparta", "bonus": { "moral": 15, "ataque": 1.05, "defesa": 1.05 }, "penalidade": { "capacidade_populacao": 0.90 }, "formacao": { "muralha_hoplita": { "requisitos": {}, "so_defesa": true, "defesa": 1.35, "se_infantaria_lanceiros_ao_menos": 0.70 } } },
     "persia": { "nome": "Pérsia", "bonus": { "espionagem": 1.40, "duracao_sabotagem": 1.50 }, "penalidade": { "defesa": 0.90 }, "formacao": { "imortais": { "requisitos": { "infantaria": 0.5 }, "perdas_no_ataque": 0.70 } } },
     "mongois": { "nome": "Mongóis", "bonus": { "cavalaria": 1.20, "turnos_ataque": 2, "efeito_muralha": 0.70 }, "penalidade": { "cerco": 0.80 }, "formacao": { "retirada_fingida": { "requisitos": { "cavalaria": 0.6 }, "cavalaria_se_defensor_nao_espionou_24h": 1.4, "senao": 0.9 } } }
-  }
+  },
+  "_economia_relogio": "Decisões 39 a 42 (documento 'Strategos: melhorias para o Code implementar', 27/12/2026): a produção anda sozinha a cada turno de relógio (3 por hora), as obras custam e gastam recursos, só atacar, sabotar, espionar e parecer fraco gastam energia. Rounds criados antes não têm estes blocos e continuam no modo antigo.",
+  "economia_relogio": {
+    "turnos_por_hora": 3,
+    "custos": {
+      "mercado": { "pedra": 60, "ferro": 40 },
+      "fazenda": { "ouro": 100, "pedra": 30 },
+      "mina": { "ouro": 120, "comida": 60 },
+      "casa": { "comida": 80, "pedra": 50 },
+      "quartel": { "pedra": 40, "ferro": 80 }
+    },
+    "custo_crescimento_por_construcao": 0.01,
+    "manutencao": {
+      "mercado": { "comida": 2 },
+      "fazenda": { "ouro": 2 },
+      "mina": { "ouro": 3, "comida": 1 },
+      "casa": { "pedra": 0.5 },
+      "quartel": { "ouro": 2, "ferro": 1 },
+      "divisor": 150,
+      "maximo": 2.5,
+      "divisor_provincia_livre": 2.5
+    },
+    "trabalhadores_por_obra": 15,
+    "capacidade_por_casa": 80,
+    "crescimento_populacao": { "fracao": 0.004, "fixo": 1, "efeito_imposto_minimo": 0.1 },
+    "excesso_populacao_por_turno": 0.01,
+    "exercito": { "fracao_populacao": 0.10, "vagas_por_quartel": 20 },
+    "explorar": { "base": 30, "a": 2, "b": 1.45, "comida_por_provincia": 2, "usa_maior_tamanho": false },
+    "demolir_devolve": 0.5,
+    "armazem": { "turnos": 108, "minimo": 3000, "exploracoes": 2.2 },
+    "sem_comida": { "populacao": 0.003, "tropas": 0.005, "moral": -0.2, "obras_fecham": 0.004 },
+    "sem_ouro": { "tropas": 0.005 },
+    "entrada_ate_fracao_do_round": 0.5
+  },
+  "energia": {
+    "maximo": 100, "por_hora": 15, "inicial": 100, "por_turno_antigo": 8,
+    "acoes": { "atacar": 25, "sabotar": 25, "parecer_fraco": 20, "espionar": 5 }
+  },
+  "combate_novo": {
+    "invasao": { "por_R": 0.04, "max": 0.08 },
+    "moral_vitoria": 2,
+    "moral_recupera": { "por_dia": 4, "ate": 60 },
+    "limite_ataques_sofridos_por_dia": 1,
+    "premio_defesa": { "tropas_enviadas": 0.05, "ouro": 0.05, "max_sobreviventes": 0.5 }
+  },
+  "engano": { "erro_extra": 0.25, "fator_visto": 0.5, "horas": 24, "revelado_com_chance": 0.8 }
 }

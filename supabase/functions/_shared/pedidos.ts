@@ -58,10 +58,13 @@ export function lerPedidoAcao(corpo: unknown): Pedido {
       return { acao, tipo: texto(o, "tipo", 30), n: inteiro(o, "n") };
     }
     case "construir":
+    case "demolir":
+    case "dispensar":
       return { acao, tipo: texto(o, "tipo", 30), n };
     default:
       throw pedidoInvalido(
-        'campo "acao" deve ser "governar", "construir", "explorar", "treinar", "reforcar_muralha", "exercicio" ou "imposto"',
+        'campo "acao" deve ser "construir", "demolir", "explorar", "treinar", "dispensar", "reforcar_muralha", ' +
+          '"exercicio", "imposto" ou "governar"',
       );
   }
 }
@@ -84,6 +87,7 @@ export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
 /** Ações de combate: têm rotas próprias no serviço (travas e históricos diferentes do lote). */
 export const ACOES_COMBATE = [
   "atacar",
+  "parecer_fraco",
   "espionar",
   "sabotar",
   "tregua",
@@ -96,6 +100,8 @@ export type PedidoCombate =
   | { acao: "espionar"; alvo: string }
   | { acao: "sabotar"; alvo: string }
   | { acao: "tregua" }
+  /** Decisão 42: por algumas horas, quem espiona vê metade da força. */
+  | { acao: "parecer_fraco" }
   /**
    * Escolhe a defesa em uso: null = todas as tropas, sem formação; "civilizacao" = todas com a formação da
    * civilização; um número = a predefinição de defesa dessa posição.
@@ -161,6 +167,8 @@ export function lerPedidoCombate(corpo: unknown): PedidoCombate {
       return { acao: "sabotar", alvo: idImperio(o, "alvo") };
     case "tregua":
       return { acao: "tregua" };
+    case "parecer_fraco":
+      return { acao: "parecer_fraco" };
     case "formacao_defesa":
       return {
         acao: "formacao_defesa",

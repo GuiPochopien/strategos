@@ -17,13 +17,14 @@
 import { arredondar, type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
 import {
   custoExplorar,
-  gastarTurnos,
+  gastarContador,
   producaoTurno,
   provinciasLivres,
   provinciasParaExplorar,
   zeroRecursos,
 } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
+import { contaDoTurno, custoExplorarNovo, economia } from "./economia_relogio.ts";
 
 export type Pedido =
   | { acao: "governar"; n: number }
@@ -34,14 +35,30 @@ export type Pedido =
   | { acao: "treinar"; tipo: string; n: number }
   /** Vários tipos de tropa de uma vez (`n` é o total de unidades). */
   | { acao: "treinar"; tropas: Record<string, number>; n: number }
-  | { acao: "imposto"; n: number };
+  | { acao: "imposto"; n: number }
+  /** Economia pelo relógio: demolir N obras do tipo (devolve parte do custo) e dispensar N tropas do tipo. */
+  | { acao: "demolir"; tipo: string; n: number }
+  | { acao: "dispensar"; tipo: string; n: number };
 
-const ACOES = ["governar", "construir", "explorar", "reforcar_muralha", "exercicio", "treinar", "imposto"];
+const ACOES = [
+  "governar",
+  "construir",
+  "explorar",
+  "reforcar_muralha",
+  "exercicio",
+  "treinar",
+  "imposto",
+  "demolir",
+  "dispensar",
+];
 
 export type MotivoRecusa =
   | "pedido_invalido"
   | "turnos_insuficientes"
   | "ouro_insuficiente"
+  | "comida_insuficiente"
+  | "sem_construcao"
+  | "sem_tropas"
   | "pedra_insuficiente"
   | "ferro_insuficiente"
   | "sem_provincia_livre"
@@ -60,6 +77,8 @@ export interface ResultadoOk {
   turnosGastos: number;
   /** Ouro por turno gasto depois da ação (negativo: o exército custa mais que a renda e vai desertar). */
   ouroPorTurnoDepois: number;
+  /** Saldo de cada recurso por turno depois da ação (no modo novo, o turno de relógio). */
+  saldoPorTurnoDepois: Recursos;
 }
 
 export interface ResultadoRecusado {
@@ -110,6 +129,11 @@ export function custoExercicio(config: Config, e: EstadoImperio): number {
 
 /** Máximo de soldados (sem espiões) para a população atual. */
 export function limiteExercito(config: Config, e: EstadoImperio): number {
+  const ec = config.economiaRelogio;
+  // economia pelo relógio: uma fração da população mais as vagas dos quartéis
+  if (ec) {
+    return e.populacao * ec.exercito.fracaoPopulacao + ec.exercito.vagasPorQuartel * (e.construcoes["quartel"] ?? 0);
+  }
   return e.populacao * config.treino.limiteExercitoFracaoPopulacao;
 }
 
@@ -117,19 +141,16 @@ export function limiteExercito(config: Config, e: EstadoImperio): number {
 function custoPasso(
   config: Config,
   e: EstadoImperio,
-  pedido: Exclude<Pedido, { acao: "treinar" } | { acao: "imposto" }>,
+  pedido: Exclude<Pedido, { acao: "treinar" } | { acao: "imposto" } | { acao: "demolir" } | { acao: "dispensar" }>,
 ): { custo: Recursos; turnos: number } {
   const custo = zeroRecursos();
   switch (pedido.acao) {
     case "governar":
       return { custo, turnos: config.acoesTurnos.governar };
-    case "construir": {
-      const c = custoConstruir(config, e);
-      custo.ouro = c.ouro;
-      custo.pedra = c.pedra;
-      return { custo, turnos: c.turnos };
-    }
+    case "construir":
+      return { custo: custoObra(config, e, pedido.tipo), turnos: config.construcoes.custo.turnos };
     case "explorar":
+      if (config.economiaRelogio) return { custo: custoExplorarNovo(config, e), turnos: 0 };
       custo.ouro = custoExplorar(config, provinciasParaExplorar(config, e));
       return { custo, turnos: config.explorar.turnos };
     case "reforcar_muralha":
@@ -149,6 +170,11 @@ export function custoConstruir(config: Config, e: EstadoImperio): { ouro: number
   const c = config.construcoes.custo;
   let n = 0;
   for (const q of Object.values(e.construcoes)) n += q;
+  if (config.economiaRelogio) {
+    // modo novo: cada obra tem o seu custo (custoObra); este é o do mercado, só para a forma antiga da resposta
+    const r = custoObra(config, e, Object.keys(config.construcoes.tipos)[0]);
+    return { ouro: r.ouro, pedra: r.pedra, turnos: 0 };
+  }
   return {
     ouro: arredondar(
       config,
@@ -160,11 +186,34 @@ export function custoConstruir(config: Config, e: EstadoImperio): { ouro: number
 }
 
 /**
+ * Custo da próxima obra do tipo: no modo novo, o custo do tipo no bloco `economia_relogio`, crescendo
+ * `custo_crescimento_por_construcao` por obra que o império já tem, em todos os recursos (com o fator de custo da
+ * civilização); no modo antigo, o mesmo para todas (ouro e pedra de `custoConstruir`).
+ */
+export function custoObra(config: Config, e: EstadoImperio, tipo: string): Recursos {
+  const r = zeroRecursos();
+  const ec = config.economiaRelogio;
+  if (!ec) {
+    const c = custoConstruir(config, e);
+    r.ouro = c.ouro;
+    r.pedra = c.pedra;
+    return r;
+  }
+  let n = 0;
+  for (const q of Object.values(e.construcoes)) n += q;
+  const fator = fatorCiv(config, e.civilizacao, "custo_construcoes") * (1 + n * ec.custoCrescimentoPorConstrucao);
+  for (const rec of RECURSOS) r[rec] = arredondar(config, (ec.custos[tipo]?.[rec] ?? 0) * fator);
+  return r;
+}
+
+/**
  * Desconto no ouro das tropas pelas construções que o dão (quartel), com retorno decrescente:
  * `maximo × n / (n + metadeEm)`. Com mais de um tipo de construção com desconto, vale o maior.
  * Com `extras`, calcula como se houvesse essas unidades a mais (para mostrar o ganho do próximo quartel).
  */
 export function descontoTropas(config: Config, e: EstadoImperio, extras = 0): number {
+  // economia pelo relógio: o quartel dá vagas no exército, não desconto
+  if (config.economiaRelogio) return 0;
   let desconto = 0;
   for (const [construcao, c] of Object.entries(config.construcoes.tipos)) {
     if (!c.descontoTropas) continue;
@@ -191,6 +240,8 @@ export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Rec
 
 /** Quantas unidades cabem num lote de turnos de treino. */
 export function treinoPorLote(config: Config, e: EstadoImperio): number {
+  // economia pelo relógio: treinar não gasta turnos e não há limite por lote
+  if (config.economiaRelogio) return Number.MAX_SAFE_INTEGER;
   return Math.max(1, e.populacao * config.treino.maxFracaoPopulacaoPorTurno);
 }
 
@@ -201,7 +252,7 @@ function recusar(motivo: MotivoRecusa, mensagem: string, maximoPossivel: number)
 function validarPedido(config: Config, pedido: Pedido): string | null {
   if (!Number.isInteger(pedido.n) || pedido.n < 1) return "a quantidade deve ser um inteiro maior que zero";
   if (!ACOES.includes(pedido.acao)) return "ação desconhecida";
-  if (pedido.acao === "construir" && !(pedido.tipo in config.construcoes.tipos)) {
+  if ((pedido.acao === "construir" || pedido.acao === "demolir") && !(pedido.tipo in config.construcoes.tipos)) {
     return `construção desconhecida: ${pedido.tipo}`;
   }
   if (pedido.acao === "treinar" && "tropas" in pedido) {
@@ -212,7 +263,9 @@ function validarPedido(config: Config, pedido: Pedido): string | null {
       total += q;
     }
     if (total !== pedido.n) return "o total não confere com as tropas pedidas";
-  } else if (pedido.acao === "treinar" && !(pedido.tipo in config.tropas)) return `tropa desconhecida: ${pedido.tipo}`;
+  } else if ((pedido.acao === "treinar" || pedido.acao === "dispensar") && !(pedido.tipo in config.tropas)) {
+    return `tropa desconhecida: ${pedido.tipo}`;
+  }
   return null;
 }
 
@@ -222,6 +275,14 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
   if (pedido.acao === "treinar" && "tropas" in pedido) return treinarVarios(config, estado, ctx, pedido.tropas);
   if (pedido.acao === "treinar") return treinar(config, estado, ctx, pedido);
   if (pedido.acao === "imposto") return definirImposto(config, estado, ctx, pedido.n);
+  if (pedido.acao === "governar" && config.economiaRelogio) {
+    return recusar("pedido_invalido", "a produção agora anda sozinha pelo relógio: governar não existe mais", 0);
+  }
+  if ((pedido.acao === "demolir" || pedido.acao === "dispensar") && !config.economiaRelogio) {
+    return recusar("pedido_invalido", "ação desconhecida", 0);
+  }
+  if (pedido.acao === "demolir") return demolir(config, estado, ctx, pedido.tipo, pedido.n);
+  if (pedido.acao === "dispensar") return dispensar(config, estado, ctx, pedido.tipo, pedido.n);
 
   let e = estado;
   const custoTotal = zeroRecursos();
@@ -234,15 +295,14 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
     }
     // Só confere o que o passo custa: com o ouro já negativo (manutenção maior que a renda, como o
     // simulador permite), governar e outras ações sem custo continuam possíveis.
-    if (custo.ouro > 0 && e.recursos.ouro < custo.ouro) {
-      return recusar("ouro_insuficiente", `falta ouro: o passo ${feitos + 1} custa ${Math.ceil(custo.ouro)}`, feitos);
-    }
-    if (custo.pedra > 0 && e.recursos.pedra < custo.pedra) {
-      return recusar(
-        "pedra_insuficiente",
-        `falta pedra: o passo ${feitos + 1} custa ${Math.ceil(custo.pedra)}`,
-        feitos,
-      );
+    for (const rec of RECURSOS) {
+      if (custo[rec] > 0 && e.recursos[rec] < custo[rec]) {
+        return recusar(
+          `${rec}_insuficiente` as MotivoRecusa,
+          `falta ${rec}: o passo ${feitos + 1} custa ${Math.ceil(custo[rec])}`,
+          feitos,
+        );
+      }
     }
     if (pedido.acao === "construir" && provinciasLivres(e) < 1) {
       return recusar("sem_provincia_livre", "não há província livre para construir", feitos);
@@ -279,7 +339,7 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
       novo.exercicios = { dia: ctx.diaDoRound, quantidade: exerciciosNoDia(e, ctx.diaDoRound) + 1 };
     }
     // ...e depois gasta os turnos, que rendem produção.
-    e = gastarTurnos(config, novo, ctx, turnos);
+    e = gastarContador(config, novo, ctx, turnos);
     turnosGastos += turnos;
   }
 
@@ -292,11 +352,62 @@ export function executarLote(config: Config, estado: EstadoImperio, ctx: Context
     producao,
     turnosGastos,
     ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+    saldoPorTurnoDepois: saldoPorTurno(config, e, ctx),
   };
 }
 
+/** Saldo de cada recurso num turno: o turno de relógio no modo novo, o turno gasto no antigo. */
+export function saldoPorTurno(config: Config, e: EstadoImperio, ctx: Contexto): Recursos {
+  return config.economiaRelogio ? contaDoTurno(config, e, ctx).saldo : producaoTurno(config, e, ctx).liquida;
+}
+
 function ouroPorTurno(config: Config, e: EstadoImperio, ctx: Contexto): number {
-  return producaoTurno(config, e, ctx).liquida.ouro;
+  return saldoPorTurno(config, e, ctx).ouro;
+}
+
+/** Resultado de uma ação sem turnos nem produção (imposto, demolir, dispensar). */
+function semTurnos(config: Config, e: EstadoImperio, ctx: Contexto, custo: Recursos): ResultadoOk {
+  return {
+    ok: true,
+    estado: e,
+    custo,
+    producao: zeroRecursos(),
+    turnosGastos: 0,
+    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+    saldoPorTurnoDepois: saldoPorTurno(config, e, ctx),
+  };
+}
+
+/**
+ * Demolir N obras do tipo (economia pelo relógio): cada uma devolve `demolir_devolve` do custo atual dela (o de
+ * construir mais uma, com as obras que ainda existem) e a província fica livre. O custo vem negativo (é devolução).
+ */
+function demolir(config: Config, estado: EstadoImperio, ctx: Contexto, tipo: string, n: number): Resultado {
+  const tem = estado.construcoes[tipo] ?? 0;
+  if (n > tem) {
+    return recusar("sem_construcao", `você tem ${tem} ${tipo === "casa" ? "casas" : tipo}(s) para demolir`, tem);
+  }
+  const e = clonar(estado);
+  const custo = zeroRecursos();
+  for (let i = 0; i < n; i++) {
+    e.construcoes[tipo] -= 1;
+    const atual = custoObra(config, e, tipo);
+    for (const rec of RECURSOS) {
+      const volta = arredondar(config, atual[rec] * economia(config).demolirDevolve);
+      e.recursos[rec] += volta;
+      custo[rec] -= volta;
+    }
+  }
+  return semTurnos(config, e, ctx, custo);
+}
+
+/** Dispensar N tropas do tipo (economia pelo relógio): na hora, sem custo e sem devolução; o soldado volta a trabalhar. */
+function dispensar(config: Config, estado: EstadoImperio, ctx: Contexto, tipo: string, n: number): Resultado {
+  const tem = estado.tropas[tipo] ?? 0;
+  if (n > tem) return recusar("sem_tropas", `você tem ${tem} em casa para dispensar`, tem);
+  const e = clonar(estado);
+  e.tropas[tipo] = tem - n;
+  return semTurnos(config, e, ctx, zeroRecursos());
 }
 
 /**
@@ -318,14 +429,7 @@ function definirImposto(config: Config, estado: EstadoImperio, ctx: Contexto, po
   }
   const e = clonar(estado);
   e.taxa = taxa;
-  return {
-    ok: true,
-    estado: e,
-    custo: zeroRecursos(),
-    producao: zeroRecursos(),
-    turnosGastos: 0,
-    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
-  };
+  return semTurnos(config, e, ctx, zeroRecursos());
 }
 
 /**
@@ -384,11 +488,19 @@ function treinar(
   }
   novo.tropas[tipo] = (novo.tropas[tipo] ?? 0) + n;
   const turnosGastos = Math.ceil(n / porLote) * turnosPorLote;
-  const e = gastarTurnos(config, novo, ctx, turnosGastos);
+  const e = gastarContador(config, novo, ctx, turnosGastos);
 
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
-  return { ok: true, estado: e, custo, producao, turnosGastos, ouroPorTurnoDepois: ouroPorTurno(config, e, ctx) };
+  return {
+    ok: true,
+    estado: e,
+    custo,
+    producao,
+    turnosGastos,
+    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+    saldoPorTurnoDepois: saldoPorTurno(config, e, ctx),
+  };
 }
 
 /**
@@ -435,8 +547,16 @@ function treinarVarios(
   const novo = clonar(estado);
   for (const rec of RECURSOS) novo.recursos[rec] -= custo[rec];
   for (const [tipo, q] of tipos) novo.tropas[tipo] = (novo.tropas[tipo] ?? 0) + q;
-  const e = gastarTurnos(config, novo, ctx, turnosGastos);
+  const e = gastarContador(config, novo, ctx, turnosGastos);
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - estado.recursos[rec] + custo[rec];
-  return { ok: true, estado: e, custo, producao, turnosGastos, ouroPorTurnoDepois: ouroPorTurno(config, e, ctx) };
+  return {
+    ok: true,
+    estado: e,
+    custo,
+    producao,
+    turnosGastos,
+    ouroPorTurnoDepois: ouroPorTurno(config, e, ctx),
+    saldoPorTurnoDepois: saldoPorTurno(config, e, ctx),
+  };
 }

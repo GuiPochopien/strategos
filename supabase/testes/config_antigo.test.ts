@@ -7,6 +7,7 @@ import { criarBancoDeTeste, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { completarConfig } from "../functions/_shared/repositorio.ts";
+import { BLOCOS_SO_EM_ROUND_NOVO, CONFIG_ATUAL } from "../functions/_shared/deps.ts";
 
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));
@@ -20,6 +21,11 @@ function configAntigo(): Json {
   delete c.aliancas.permissoes;
   delete c.aliancas.conselheiros_max;
   delete c.ranking.arrasado;
+  // antes da economia pelo relógio (decisões 39 a 42): turnos, governar e o tutorial com o passo de governar
+  for (const b of BLOCOS_SO_EM_ROUND_NOVO) delete c[b];
+  const explorar = c.tutorial.findIndex((p: Json) => p.passo === "explorar");
+  c.tutorial[explorar].recompensa = { turnos: 2 };
+  c.tutorial.splice(explorar + 1, 0, { etapa: 1, passo: "governar_em_lote_5", recompensa: {} });
   c.tutorial_obrigatorio = false;
   c.turnos.por_hora = 7; // número próprio do round, que tem de ficar
   return c;
@@ -35,6 +41,14 @@ Deno.test("completarConfig: só acrescenta o que falta", () => {
     }),
     { a: 1, b: { c: 2, d: 3, l: [1] }, e: { f: 4 }, g: { h: 5 } },
   );
+});
+
+Deno.test("completarConfig: a economia pelo relógio não entra num round antigo", () => {
+  const completo = completarConfig(configAntigo(), CONFIG_ATUAL) as Json;
+  for (const b of BLOCOS_SO_EM_ROUND_NOVO) assertEquals(completo[b], undefined, b);
+  // mas num round novo os blocos gravados ficam
+  const novo = completarConfig(CONFIG_ATUAL, CONFIG_ATUAL) as Json;
+  for (const b of BLOCOS_SO_EM_ROUND_NOVO) assert(novo[b], b);
 });
 
 Deno.test("round com config antigo continua jogável", async () => {
@@ -70,6 +84,11 @@ Deno.test("round com config antigo continua jogável", async () => {
     await chamar("entrar", u.id, { nomeExibicao: "Ana", nomeImperio: "Reino Ana", civilizacao: "roma" });
     const e = await chamar("estado", u.id);
     assert(e.estado.turnos > 0);
+    // a economia antiga: governar continua valendo, sem economia pelo relógio nem energia
+    assertEquals([e.derivados.economia, e.derivados.energia], [null, null]);
+    const g = await chamar("acao", u.id, { acao: "governar", n: 3 });
+    assert(g.ok, g.mensagem);
+    assertEquals(g.turnosGastos, 3);
     await chamar("acao", u.id, { acao: "alianca", op: "criar", nome: "Velha Guarda", sigla: "VGD" });
     assertEquals((await chamar("alianca", u.id)).alianca.sigla, "VGD");
     assert(Array.isArray((await chamar("ranking", u.id)).arrasados.lista));

@@ -8,6 +8,7 @@ import { aplicarDesgaste, deixouArrasado, diaDoRound, dominio, type EstadoImperi
 import { siglasDe } from "./servico_aliancas.ts";
 import { semImperio } from "./erros.ts";
 import { aplicarMarchas, configPorId, imperioDoJogador, imperioPorId } from "./repositorio.ts";
+import { economiaAte } from "./servico.ts";
 
 const MS_POR_HORA = 3_600_000;
 
@@ -51,8 +52,9 @@ export interface RoundDoRanking {
 }
 
 /**
- * Todos os rankings de um round em `agora`, com a linha de `proprioId`. O fim do round usa `agora` = fim e
- * `soJogadores` (os impérios de treino ficam de fora de todas as listas: não ganham medalha nem ocupam posição).
+ * Todos os rankings de um round em `agora`, com a linha de `proprioId`. O fim do round usa `agora` = fim. Os impérios
+ * de treino ficam de fora de todas as listas: não ganham medalha nem ocupam posição (o Pacote B tirou-os também do
+ * Domínio durante o round).
  */
 export async function calcularRanking(
   sql: Sql,
@@ -60,21 +62,23 @@ export async function calcularRanking(
   round: RoundDoRanking,
   proprioId: string,
   agora: Date,
-  soJogadores = false,
 ) {
   const horas = (agora.getTime() - round.inicio.getTime()) / MS_POR_HORA;
   const dia = diaDoRound(horas);
 
   const linhas = await sql`
     select i.id::text as id, j.nome_exibicao from imperios i left join jogadores j on j.id = i.jogador_id
-    where i.round_id = ${round.id} and i.entrada_em <= ${agora} and (${!soJogadores} or not i.treino)`;
+    where i.round_id = ${round.id} and i.entrada_em <= ${agora} and not i.treino`;
   const siglas = await siglasDe(sql, linhas.map((l) => l.id));
   const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number } & Batalhas)[] = [];
   const totais = await totaisDeBatalha(sql, config, round.id, agora);
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
-    // as tropas em marcha continuam contando na força do exército
-    const estado = aplicarDesgaste(config, aplicarMarchas(imp.estado, imp.marchas, agora).estado, dia);
+    // as tropas em marcha continuam contando na força do exército; com a economia pelo relógio, o estado de cada um
+    // é calculado até agora (produção, falta de recursos), como o próprio jogador o vê
+    const estado = config.economiaRelogio
+      ? economiaAte(config, imp, agora.getTime(), 0).estado
+      : aplicarDesgaste(config, aplicarMarchas(imp.estado, imp.marchas, agora).estado, dia);
     base.push({
       id: imp.id,
       nome: imp.nome,

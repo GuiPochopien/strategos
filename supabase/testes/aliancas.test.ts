@@ -3,12 +3,12 @@
  * mural, aliados que não se atacam, espionagens divididas e notícias, contra um Postgres local.
  */
 import { assert, assertEquals, assertFalse } from "@std/assert";
-import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarBancoDeTeste, jsonModoAntigo, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 
 const CONFIG_JSON = {
-  ...JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url))),
+  ...jsonModoAntigo(),
   tutorial_obrigatorio: false,
 };
 const H = 3_600_000;

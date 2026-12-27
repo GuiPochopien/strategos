@@ -3,14 +3,14 @@
  * contra um Postgres local, com o autenticador falso de servico.test.ts.
  */
 import { assert, assertEquals, assertExists, assertFalse, assertNotEquals, assertRejects } from "@std/assert";
-import { criarBancoDeTeste, type Sql } from "./banco.ts";
+import { criarBancoDeTeste, jsonModoAntigo, type Sql } from "./banco.ts";
 import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { criarImperiosDeTreino } from "../../ferramentas/criar_treino.ts";
 
 // tutorial obrigatório desligado: aqui se testa o resto do jogo (o tutorial tem o próprio teste)
 const CONFIG_JSON = {
-  ...JSON.parse(Deno.readTextFileSync(new URL("../../game_config.json", import.meta.url))),
+  ...jsonModoAntigo(),
   tutorial_obrigatorio: false,
 };
 const H = 3_600_000;
@@ -396,7 +396,8 @@ Deno.test("combate no servidor", async (t) => {
     });
     await t.step("ranking: Domínio e Estratego ordenados, com a posição do próprio império", async () => {
       const r = await chamar("ranking", ana);
-      const n = (await sql`select count(*)::int as n from imperios where entrada_em <= ${agora}`)[0].n;
+      // os impérios de treino não ocupam posição em nenhum ranking (Pacote B)
+      const n = (await sql`select count(*)::int as n from imperios where entrada_em <= ${agora} and not treino`)[0].n;
       assertEquals(r.total, n);
       assertEquals(r.round.nome, "Alfa 1");
       for (const aba of [r.dominio, r.estratego]) {
@@ -406,11 +407,11 @@ Deno.test("combate no servidor", async (t) => {
         assertEquals(aba.lista.filter((l: Json) => l.proprio).length, 1);
         assert(Number.isInteger(aba.voce.valor));
       }
-      // Estratego é o ELO guardado; impérios de treino não têm dono
+      // Estratego é o ELO guardado; impérios de treino ficam de fora
       for (const l of r.estratego.lista) {
         assertEquals(l.valor, Math.round((await imperio(l.id)).elo));
       }
-      assertEquals(r.dominio.lista.find((l: Json) => l.id === t45).dono, null);
+      assertEquals(r.dominio.lista.find((l: Json) => l.id === t45), undefined);
       assertEquals(r.dominio.lista.find((l: Json) => l.id === biaId).dono, "Bia");
       // só totais, nunca as parcelas do domínio (força do exército, riqueza)
       assertEquals(Object.keys(r.dominio.voce).sort(), [

@@ -3,9 +3,9 @@
  * do simulador). Um sucesso vale por `espionagem.validade_horas` e tira do ataque a
  * penalidade de "atacar sem informação"; a falha custa uma parte dos espiões e avisa o alvo.
  */
-import { type Config, fatorCiv, RECURSOS, type Recursos, TIPO_ESPIAO } from "./config.ts";
+import { type Config, fatorCiv, RECURSOS, type Recursos, textoFaltaContador, TIPO_ESPIAO } from "./config.ts";
 import { alcance, forca, tiposSoldado } from "./combate.ts";
-import { gastarTurnos, zeroRecursos } from "./economia.ts";
+import { gastarContador, zeroRecursos } from "./economia.ts";
 import { clonar, type Contexto, type EstadoImperio } from "./estado.ts";
 import { type Sorteio, SORTEIO_NEUTRO } from "./sorteio.ts";
 
@@ -28,6 +28,19 @@ export interface RelatorioEspionagem {
   emMarcha: number | null;
   /** Só na falha: espiões perdidos. */
   espioesPerdidos: number;
+  /**
+   * Decisão 42, só para o servidor (nunca vai ao espião): o alvo parecia fraco e o relatório mostrou metade da força.
+   * Quem usou o engano vê na notícia, depois do ataque, que ele funcionou.
+   */
+  enganado?: boolean;
+  /** Decisão 42: o alvo tentou parecer fraco, mas a chance do espião era alta e ele viu a verdade (e é avisado). */
+  enganoDescoberto?: boolean;
+}
+
+/** Engano do alvo (decisão 42): "parecer fraco" ativo; contra império de treino, erro extra e engano não valem. */
+export interface EnganoDoAlvo {
+  parecendoFraco: boolean;
+  treino: boolean;
 }
 
 export type MotivoRecusaEspionagem = "sem_espioes" | "turnos_insuficientes" | "fora_do_alcance";
@@ -88,6 +101,7 @@ export function espionar(
   sorteio: Sorteio,
   /** O alvo tem o estratagema "espiões duplos" guardado: a tentativa falha. */
   espioesDuplos = false,
+  engano: EnganoDoAlvo = { parecendoFraco: false, treino: false },
 ): ResultadoEspionagem {
   if ((espiao.tropas[TIPO_ESPIAO] ?? 0) < 1) {
     return { ok: false, motivo: "sem_espioes", mensagem: "treine espiões para espionar" };
@@ -99,12 +113,12 @@ export function espionar(
     return {
       ok: false,
       motivo: "turnos_insuficientes",
-      mensagem: `faltam turnos: espionar gasta ${turnos}, restam ${espiao.turnos}`,
+      mensagem: textoFaltaContador(config, "espionar", turnos, espiao.turnos),
     };
   }
 
   const chance = chanceEspionagem(config, espiao, alvo);
-  const e = clonar(gastarTurnos(config, espiao, ctx, turnos));
+  const e = clonar(gastarContador(config, espiao, ctx, turnos));
   const producao = zeroRecursos();
   for (const rec of RECURSOS) producao[rec] = e.recursos[rec] - espiao.recursos[rec];
 
@@ -136,6 +150,19 @@ export function espionar(
       SORTEIO_NEUTRO,
     ) * erro;
     relatorio.margemErro = margem;
+    const en = config.engano;
+    if (en && !engano.treino) {
+      // erro extra: a estimativa ainda pode errar até `erro_extra` para mais ou para menos (a tela mostra uma faixa)
+      relatorio.forcaDefesaEstimada *= 1 - en.erroExtra + 2 * en.erroExtra * sorteio.uniforme();
+      relatorio.margemErro = (1 + margem) * (1 + en.erroExtra) - 1;
+      if (engano.parecendoFraco) {
+        if (chance >= en.reveladoComChance) relatorio.enganoDescoberto = true;
+        else {
+          relatorio.forcaDefesaEstimada *= en.fatorVisto;
+          relatorio.enganado = true;
+        }
+      }
+    }
     relatorio.composicao = Object.fromEntries(tipos.map((t) => [t, total > 0 ? deles[t] / total : 0]));
     relatorio.formacaoDefesa = vista;
     const fora = tipos.reduce((s, t) => s + (alvo.tropasFora?.[t] ?? 0), 0);
