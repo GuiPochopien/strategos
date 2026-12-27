@@ -61,7 +61,7 @@ class _OponenteTelaState extends State<OponenteTela> {
       titulo: rel.sucesso ? 'Espionagem feita' : 'A espionagem falhou',
       texto: rel.sucesso
           ? 'Feito: seus espiões viram o exército de ${widget.alvo.nome}.'
-          : 'Falta sorte: você perdeu ${rel.espioesPerdidos == 1 ? '1 espião' : '${inteiro(rel.espioesPerdidos)} espiões'}.',
+          : 'Falta sorte: você perdeu ${qtd(rel.espioesPerdidos)} espiões.',
       linhas: linhasEspionagem(rel),
     );
   }
@@ -257,7 +257,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                         const SizedBox(height: 6),
                         Text(
                           'Última tentativa falhou ${haQuanto(em, DateTime.now())} '
-                          '(a chance era ${percentual(f.chance)}; ${inteiro(f.espioesPerdidos)} espiões perdidos).',
+                          '(a chance era ${percentual(f.chance)}; ${qtd(f.espioesPerdidos)} espiões perdidos).',
                           style: const TextStyle(fontSize: 13, color: Cores.falta),
                         ),
                       ],

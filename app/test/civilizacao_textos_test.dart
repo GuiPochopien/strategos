@@ -58,6 +58,6 @@ void main() {
       custoOuroPorSoldado: 10,
       efeitos: {'ataque': 1.15},
     );
-    expect(fraseFormacaoExclusiva(mercenarios), 'Ataque +15%, 10 ouro por soldado.');
+    expect(fraseFormacaoExclusiva(mercenarios), 'Ataque +15%, 1.000 ouro por 100 soldados.');
   });
 }

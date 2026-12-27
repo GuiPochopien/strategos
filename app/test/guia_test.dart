@@ -169,7 +169,7 @@ void main() {
       tester,
       ajustarEstado: (e) {
         guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5'})(e);
-        (e['tutorial']['passos'] as List)[4]['cumprido'] = true;
+        (e['tutorial']['passos'] as List)[3]['cumprido'] = true; // treinar_tropas (o de governar saiu)
       },
     );
     expect(find.text('Recompensa do passo'), findsOneWidget);
@@ -181,16 +181,37 @@ void main() {
     expect(api.pedidosTutorial.last['rota'], 'acao');
   });
 
-  testWidgets('guia: governar em lote já abre com a quantidade do passo', (tester) async {
-    final api = await abrirLogado(
-      tester,
-      ajustarEstado: guiado({'construir_mina', 'construir_fazenda_e_mercado', 'explorar'}),
-    );
-    expect(find.textContaining('Toque em Governar'), findsOneWidget);
-    await tester.tap(find.text('Governar'));
+  testWidgets('tutorial em rolagem: dez trechos com números do império, uma ação em cada e as recompensas no fim', (
+    tester,
+  ) async {
+    final api = await abrirLogado(tester, ajustarEstado: tutorialCom({'construir_mina'}));
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tutorial e manual'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. O que está em jogo'), findsOneWidget);
+    final e = EstadoImperio.fromJson(api.estadoJson());
+    final (_, dias) = e.diaDoRound(DateTime.now());
+    expect(find.text('$dias dias'), findsOneWidget); // a duração real do round
+    await tester.scrollUntilVisible(find.text('10. Você não está só'), 300);
+    await tester.scrollUntilVisible(find.byKey(const Key('receberTutorial')), 300);
+    await tester.tap(find.byKey(const Key('receberTutorial')));
+    await tester.pumpAndSettle();
+    // receber tudo no fim é o mesmo que pular: as recompensas que faltam
+    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
+  });
+
+  testWidgets('tutorial em rolagem: o botão do trecho leva à ação', (tester) async {
+    final api = await abrirLogado(tester, ajustarEstado: tutorialCom({'construir_mina'}));
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tutorial e manual'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('trecho_4_construir')), 300);
+    await tester.tap(find.byKey(const Key('trecho_4_construir')));
     await esperar(tester);
-    expect(api.previas.last, {'acao': 'governar', 'n': 5});
-    expect(find.text('Governar 5 turnos'), findsOneWidget);
+    expect(api.previas.last['acao'], 'construir');
+    expect(find.text('CONSTRUIR'), findsOneWidget);
   });
 
   testWidgets('guia: o passo de treinar leva a Treinar tropas, com uma tropa que o império não tem', (tester) async {
@@ -207,7 +228,7 @@ void main() {
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     final sugerida = tipoDoTutorial(e)!;
     expect(e.tropas[sugerida] ?? 0, 0);
-    expect(tester.widget<TextField>(find.byKey(Key('treinar_$sugerida'))).controller!.text, '1');
+    expect(tester.widget<TextField>(find.byKey(Key('treinar_$sugerida'))).controller!.text, '100'); // ×100 na tela
   });
 }
 
@@ -219,5 +240,9 @@ Future<void> passarBoasVindas(WidgetTester tester) async {
   await tester.tap(find.text('Continuar'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Começar o treino'));
+  await tester.pumpAndSettle();
+  // economia pelo relógio: abre o tutorial em rolagem; voltando, o guia aponta o passo atual
+  expect(find.text('1. O que está em jogo'), findsOneWidget);
+  await tester.pageBack();
   await tester.pumpAndSettle();
 }

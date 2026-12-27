@@ -4,33 +4,8 @@
    "imperio": "1",
    "noticias": [
     {
-     "id": "batalha-3",
-     "em": "2026-12-06T02:20:00.000Z",
-     "tipo": "batalha",
-     "atacante": {
-      "id": "8",
-      "nome": "Liga do Norte",
-      "civilizacao": "roma",
-      "civilizacaoNome": "Roma",
-      "sigla": "HRD"
-     },
-     "defensor": {
-      "id": "1",
-      "nome": "Treino 12",
-      "civilizacao": "roma",
-      "civilizacaoNome": "Roma",
-      "sigla": null
-     },
-     "tipoAtaque": "saque",
-     "atacanteVenceu": false,
-     "provinciasTomadas": 0,
-     "entreInimigos": false,
-     "papel": null,
-     "prestigio": null
-    },
-    {
-     "id": "batalha-1",
-     "em": "2026-12-05T21:20:00.000Z",
+     "id": "batalha-4",
+     "em": "2026-12-06T19:10:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "7",
@@ -51,7 +26,34 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 11.177693509576558
+     "prestigio": 12.32106706321355,
+     "enganoFuncionou": false
+    },
+    {
+     "id": "batalha-1",
+     "em": "2026-12-05T22:00:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "7",
+      "nome": "Império do Leste",
+      "civilizacao": "cartago",
+      "civilizacaoNome": "Cartago",
+      "sigla": "LEG"
+     },
+     "defensor": {
+      "id": "1",
+      "nome": "Treino 12",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma",
+      "sigla": null
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": true,
+     "provinciasTomadas": 0,
+     "entreInimigos": false,
+     "papel": "ataque",
+     "prestigio": 11.697998000754112,
+     "enganoFuncionou": false
     }
    ]
   },
@@ -59,33 +61,8 @@
    "imperio": "2",
    "noticias": [
     {
-     "id": "batalha-4",
-     "em": "2026-12-06T12:00:00.000Z",
-     "tipo": "batalha",
-     "atacante": {
-      "id": "7",
-      "nome": "Império do Leste",
-      "civilizacao": "cartago",
-      "civilizacaoNome": "Cartago",
-      "sigla": "LEG"
-     },
-     "defensor": {
-      "id": "2",
-      "nome": "Treino 20",
-      "civilizacao": "egito",
-      "civilizacaoNome": "Egito",
-      "sigla": null
-     },
-     "tipoAtaque": "saque",
-     "atacanteVenceu": true,
-     "provinciasTomadas": 0,
-     "entreInimigos": false,
-     "papel": "ataque",
-     "prestigio": 17.14052632965657
-    },
-    {
      "id": "sabotagem-feita-1",
-     "em": "2026-12-05T21:20:00.000Z",
+     "em": "2026-12-05T22:00:00.000Z",
      "tipo": "sabotagem_feita",
      "alvo": {
       "id": "2",
@@ -97,33 +74,52 @@
      "sucesso": true,
      "chance": 0.7763975155279503,
      "corteProducao": 0.15,
-     "sabotadaAte": "2026-12-06T03:20:00.000Z",
+     "sabotadaAte": "2026-12-06T04:00:00.000Z",
      "espioesPerdidos": 0
     }
    ]
   },
   "3": {
    "imperio": "3",
-   "noticias": []
+   "noticias": [
+    {
+     "id": "batalha-3",
+     "em": "2026-12-06T06:00:00.000Z",
+     "tipo": "batalha",
+     "atacante": {
+      "id": "8",
+      "nome": "Liga do Norte",
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma",
+      "sigla": "HRD"
+     },
+     "defensor": {
+      "id": "3",
+      "nome": "Treino 30",
+      "civilizacao": "persia",
+      "civilizacaoNome": "Pérsia",
+      "sigla": null
+     },
+     "tipoAtaque": "saque",
+     "atacanteVenceu": false,
+     "provinciasTomadas": 0,
+     "entreInimigos": false,
+     "papel": null,
+     "prestigio": null,
+     "enganoFuncionou": false
+    }
+   ]
   },
   "4": {
    "imperio": "4",
-   "noticias": []
-  },
-  "5": {
-   "imperio": "5",
-   "noticias": []
-  },
-  "6": {
-   "imperio": "6",
    "noticias": []
   },
   "8": {
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-51",
-     "em": "2026-12-06T02:50:00.000Z",
+     "id": "tregua-35",
+     "em": "2026-12-06T10:00:00.000Z",
      "tipo": "tregua",
      "imperio": {
       "id": "8",
@@ -135,7 +131,7 @@
     },
     {
      "id": "alianca-6",
-     "em": "2026-12-06T02:50:00.000Z",
+     "em": "2026-12-06T10:00:00.000Z",
      "tipo": "alianca_criada",
      "imperio": {
       "id": "8",
@@ -152,7 +148,7 @@
     },
     {
      "id": "batalha-3",
-     "em": "2026-12-06T02:20:00.000Z",
+     "em": "2026-12-06T06:00:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "8",
@@ -162,10 +158,10 @@
       "sigla": "HRD"
      },
      "defensor": {
-      "id": "1",
-      "nome": "Treino 12",
-      "civilizacao": "roma",
-      "civilizacaoNome": "Roma",
+      "id": "3",
+      "nome": "Treino 30",
+      "civilizacao": "persia",
+      "civilizacaoNome": "Pérsia",
       "sigla": null
      },
      "tipoAtaque": "saque",
@@ -173,11 +169,12 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": null,
-     "prestigio": null
+     "prestigio": null,
+     "enganoFuncionou": false
     },
     {
      "id": "batalha-2",
-     "em": "2026-12-06T01:00:00.000Z",
+     "em": "2026-12-06T04:40:00.000Z",
      "tipo": "batalha",
      "atacante": {
       "id": "8",
@@ -198,7 +195,8 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "defesa",
-     "prestigio": 8
+     "prestigio": 8,
+     "enganoFuncionou": false
     },
     {
      "id": "entrada-8",

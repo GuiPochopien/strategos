@@ -10,6 +10,35 @@ import 'guia.dart';
 
 /// Relatório de uma batalha (protótipo "Relatório"), do ponto de vista do jogador:
 /// resultado, o que ganhou ou perdeu, forças, perdas e formações.
+class _Resumo extends StatelessWidget {
+  const _Resumo(this.resumo);
+
+  final ({String aconteceu, String porque, String fazer}) resumo;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const .all(14),
+    decoration: BoxDecoration(
+      color: Cores.cartao,
+      border: Border.all(color: Cores.borda),
+      borderRadius: .circular(8),
+    ),
+    child: Column(
+      crossAxisAlignment: .start,
+      children: [
+        Text(resumo.aconteceu, style: const TextStyle(fontSize: 16, fontWeight: .w700, height: 1.3)),
+        const SizedBox(height: 6),
+        Text(resumo.porque, style: const TextStyle(fontSize: 14, color: Cores.textoMedio, height: 1.35)),
+        const SizedBox(height: 6),
+        Text(
+          resumo.fazer,
+          style: const TextStyle(fontSize: 14, color: Cores.carmim, fontWeight: .w600, height: 1.35),
+        ),
+      ],
+    ),
+  );
+}
+
 class RelatorioTela extends StatelessWidget {
   const RelatorioTela({
     super.key,
@@ -87,6 +116,9 @@ class RelatorioTela extends StatelessWidget {
             child: ListView(
               padding: const .fromLTRB(20, 16, 20, 16),
               children: [
+                // as três linhas primeiro: o que aconteceu, por quê e o que fazer (Pacote B)
+                _Resumo(resumoBatalha(r, ataque: ataque)),
+                const SizedBox(height: 16),
                 if (voltaEm case final v?) ...[
                   Mensagem(
                     .atencao,
@@ -102,7 +134,7 @@ class RelatorioTela extends StatelessWidget {
                     if (r.tipo == 'invasao')
                       _Variacao(rotulo: 'Províncias', valor: (sinal * g.provincias).toDouble())
                     else
-                      _Variacao(rotulo: 'Ouro', valor: (sinal * g.ouro).truncateToDouble()),
+                      _Variacao(rotulo: 'Ouro', valor: (sinal * g.ouro * fatorExibicao).truncateToDouble()),
                     _Variacao(rotulo: 'Estratego', valor: meu(r.elo)),
                     _Variacao(rotulo: 'Prestígio', valor: meu(r.prestigio)),
                   ],
@@ -118,12 +150,15 @@ class RelatorioTela extends StatelessWidget {
                     ('Formação da defesa', nomeFormacao(r.formacaoDefesa)),
                     ('Força do ataque', inteiro(r.forcaAtaque.round())),
                     ('Força da defesa', inteiro(r.forcaDefesa.round())),
+                    if (r.prisioneiros.values.fold(0, (a, b) => a + b) case final p when p > 0)
+                      ('Prisioneiros (do atacante)', qtd(p)),
+                    if (r.ouroPremioDefesa > 0) ('Ouro deixado para a defesa', qtd(r.ouroPremioDefesa)),
                     if (r.atacanteVenceu) ...[
                       if (r.tipo == 'saque') ...[
-                        ('Ouro levado', inteiro(g.ouro.floor())),
-                        ('Comida levada', inteiro(g.comida.floor())),
-                        ('Pedra levada', inteiro(g.pedra.floor())),
-                        ('Ferro levado', inteiro(g.ferro.floor())),
+                        ('Ouro levado', qtd(g.ouro)),
+                        ('Comida levada', qtd(g.comida)),
+                        ('Pedra levada', qtd(g.pedra)),
+                        ('Ferro levado', qtd(g.ferro)),
                       ] else ...[
                         ('Províncias tomadas', inteiro(g.provincias)),
                         ('Construções que mudaram de dono', _lista(g.construcoesRecebidas)),
@@ -190,7 +225,7 @@ class RelatorioTela extends StatelessWidget {
   static String _lista(Map<String, int> m) {
     final itens = [
       for (final MapEntry(:key, :value) in m.entries)
-        if (value > 0) '${inteiro(value)} ${rotulo(key)}',
+        if (value > 0) '${qtd(value)} ${rotulo(key)}',
     ];
     return itens.isEmpty ? 'nenhuma' : itens.join(', ');
   }
@@ -255,7 +290,7 @@ class _TabelaForcas extends StatelessWidget {
     String pct(int perdas, int total) => total == 0 ? '' : ' (${inteiro((perdas / total * 100).floor())}%)';
     String porTipo(Map<String, int> m) => [
       for (final t in ordemTropas)
-        if ((m[t] ?? 0) > 0) '${inteiro(m[t]!)} ${rotulo(t)}',
+        if ((m[t] ?? 0) > 0) '${qtd(m[t]!)} ${rotulo(t)}',
     ].join(', ');
 
     TableRow linha(List<String> celulas, {bool cabecalho = false}) => TableRow(
@@ -296,12 +331,8 @@ class _TabelaForcas extends StatelessWidget {
             columnWidths: const {0: FlexColumnWidth(1.4), 1: FlexColumnWidth(), 2: FlexColumnWidth(1.2)},
             children: [
               linha(['', 'Enviados', 'Perdidos'], cabecalho: true),
-              linha([
-                ataque ? 'Você' : oponente,
-                inteiro(enviados),
-                '${inteiro(perdasAtk)}${pct(perdasAtk, enviados)}',
-              ]),
-              linha([ataque ? oponente : 'Você', 'todos', inteiro(perdasDef)]),
+              linha([ataque ? 'Você' : oponente, qtd(enviados), '${qtd(perdasAtk)}${pct(perdasAtk, enviados)}']),
+              linha([ataque ? oponente : 'Você', 'todos', qtd(perdasDef)]),
             ],
           ),
         ),

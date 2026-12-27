@@ -115,12 +115,12 @@ class _CartaoMarcha extends StatelessWidget {
           // uma linha por tropa e por recurso (pedido do dono: nada embolado numa linha só)
           const _Subtitulo('Tropas'),
           for (final t in ordemTropas)
-            if ((m.tropas[t] ?? 0) > 0) LinhaValor(rotulo: rotuloRecurso(t), valor: inteiro(m.tropas[t]!)),
+            if ((m.tropas[t] ?? 0) > 0) LinhaValor(rotulo: rotuloRecurso(t), valor: qtd(m.tropas[t]!)),
           if (m.saque.values.any((v) => v.floor() > 0)) ...[
             const _Subtitulo('Saque a caminho'),
             for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
               if ((m.saque[r] ?? 0).floor() > 0)
-                LinhaValor(rotulo: rotuloRecurso(r), valor: '+${inteiro(m.saque[r]!.floor())}', cor: Cores.verde),
+                LinhaValor(rotulo: rotuloRecurso(r), valor: '+${qtd(m.saque[r]!)}', cor: Cores.verde),
           ],
           const Divider(height: 12),
           LinhaValor(rotulo: 'Chegada', valor: dataHora(m.voltaEm)),

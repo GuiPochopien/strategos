@@ -130,7 +130,7 @@ class DefesaOpcoes extends StatelessWidget {
 /// "20 infantaria", "10 arqueiros": uma tropa por linha.
 List<String> _linhasTropas(Map<String, int> tropas) => [
   for (final t in ordemTropas)
-    if ((tropas[t] ?? 0) > 0) '${inteiro(tropas[t]!)} ${rotulo(t)}',
+    if ((tropas[t] ?? 0) > 0) '${qtd(tropas[t]!)} ${rotulo(t)}',
 ];
 
 /// A formação da civilização no papel, se ela tiver uma.
@@ -445,7 +445,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
   late final Map<String, TextEditingController> _campos = {
     // começa com o que já estava salvo ou com tudo o que o império tem em casa
     for (final t in _tipos)
-      t: TextEditingController(text: '${_atual == null ? _e.tropas[t] ?? 0 : _atual.tropas[t] ?? 0}'),
+      t: TextEditingController(text: campoDeUnidades(_atual == null ? _e.tropas[t] ?? 0 : _atual.tropas[t] ?? 0)),
   };
   bool _ocupado = false;
   String? _erro;
@@ -462,7 +462,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
   }
 
   Map<String, int> get _tropas => {
-    for (final MapEntry(:key, :value) in _campos.entries) key: (int.tryParse(value.text) ?? 0).clamp(0, 1 << 30),
+    for (final MapEntry(:key, :value) in _campos.entries) key: unidadesDoCampo(value.text),
   };
 
   List<Formacao> get _formacoes => _defesa ? _e.combate.formacoesDefesa : _e.combate.formacoesAtaque;
@@ -471,7 +471,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
 
   void _somar(String tipo, int delta) {
     final c = _campos[tipo]!;
-    c.text = '${((int.tryParse(c.text) ?? 0) + delta).clamp(0, 1 << 30)}';
+    c.text = campoDeUnidades((unidadesDoCampo(c.text) + delta).clamp(0, 1 << 30));
     _mudou();
   }
 
@@ -532,7 +532,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             LinhaQuantidade(
               chave: Key('predefinicao_$t'),
               tipo: t,
-              linhas: ['Você tem ${inteiro(_e.tropas[t] ?? 0)}'],
+              linhas: ['Você tem ${qtd(_e.tropas[t] ?? 0)}'],
               campo: _campos[t]!,
               aoMudar: _mudou,
               somar: (d) => _somar(t, d),

@@ -17,21 +17,21 @@ typedef Explicacao = ({String titulo, String valor, String oQueE, List<String> g
 Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   Quadro.ouro => (
     titulo: 'Ouro',
-    valor: inteiro(e.recursos['ouro'] ?? 0),
+    valor: qtd(e.recursos['ouro'] ?? 0),
     oQueE: 'A moeda do império.',
     ganha: ['Mercados', 'Províncias livres', 'Imposto da população', 'Saques'],
     perde: ['Construir, explorar e treinar', 'Manutenção das tropas (todo turno)', 'Ser saqueado'],
   ),
   Quadro.comida => (
     titulo: 'Comida',
-    valor: inteiro(e.recursos['comida'] ?? 0),
+    valor: qtd(e.recursos['comida'] ?? 0),
     oQueE: 'Alimenta a população e o exército.',
     ganha: ['Fazendas', 'Províncias livres', 'Saques'],
     perde: ['A população come (todo turno)', 'As tropas comem (todo turno)', 'A marcha de cada ataque', 'Ser saqueado'],
   ),
   Quadro.pedra => (
     titulo: 'Pedra',
-    valor: inteiro(e.recursos['pedra'] ?? 0),
+    valor: qtd(e.recursos['pedra'] ?? 0),
     oQueE: 'Material de obra.',
     ganha: ['Minas (rendem mais no dia de colina)', 'Províncias livres', 'Saques'],
     perde: [
@@ -44,14 +44,14 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   ),
   Quadro.ferro => (
     titulo: 'Ferro',
-    valor: inteiro(e.recursos['ferro'] ?? 0),
+    valor: qtd(e.recursos['ferro'] ?? 0),
     oQueE: 'Material de armas.',
     ganha: ['Minas', 'Saques'],
     perde: ['Treinar tropas', 'Ser saqueado'],
   ),
   Quadro.populacao => (
     titulo: 'População',
-    valor: inteiro(e.populacao),
+    valor: qtd(e.populacao),
     oQueE: 'Seus habitantes: pagam imposto e formam o exército.',
     ganha: [
       'Cresce a cada turno gasto, se houver comida',
@@ -76,10 +76,25 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   ),
   Quadro.riqueza => (
     titulo: 'Riqueza',
-    valor: inteiro(e.riquezaPorTurno),
+    valor: qtd(e.riquezaPorTurno),
     oQueE: 'Uma nota do tamanho da sua economia (não é dinheiro guardado). Conta no ranking.',
     ganha: ['Mais construções e províncias'],
     perde: ['Perder províncias e construções'],
+  ),
+  Quadro.turnos when e.energia != null => (
+    titulo: 'Energia',
+    valor: '${e.turnos}/${e.energia!.maximo}',
+    oQueE:
+        'O fôlego militar do império. A economia anda sozinha pelo relógio; a energia só é gasta por ações '
+        'contra outros impérios.',
+    ganha: [
+      '${numeroCurto(e.energia!.porHora)} por hora, mesmo com o app fechado',
+      'Até ${e.energia!.maximo} guardados',
+    ],
+    perde: [
+      for (final MapEntry(:key, :value) in e.energia!.acoes.entries) '${_nomeAcaoEnergia(key)}: ${numeroCurto(value)}',
+      'Com a barra cheia, a energia nova se perde',
+    ],
   ),
   Quadro.turnos => (
     titulo: 'Turnos',
@@ -91,6 +106,14 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     ],
     perde: ['Cada ação gasta turnos', 'Com o contador cheio, os turnos novos se perdem'],
   ),
+};
+
+String _nomeAcaoEnergia(String acao) => switch (acao) {
+  'atacar' => 'Atacar',
+  'sabotar' => 'Sabotar',
+  'espionar' => 'Espionar',
+  'parecer_fraco' => 'Parecer fraco',
+  _ => rotuloRecurso(acao),
 };
 
 /// Abre a folha do quadro (o imposto tem quadro próprio, ao lado do terreno).
@@ -122,6 +145,11 @@ Future<void> mostrarExplicacao(
             ),
             const SizedBox(height: 8),
             Text(x.oQueE, style: const TextStyle(fontSize: 14, height: 1.4)),
+            // economia pelo relógio: a conta de um turno do recurso, linha por linha, e o armazém
+            if (e.economia case final ec? when recursos.contains(q.name)) ...[
+              const SizedBox(height: 12),
+              ContaRecurso(recurso: q.name, estado: e, economia: ec),
+            ],
             const SizedBox(height: 12),
             _Lista(titulo: 'Ganha com', itens: x.ganha, bonus: true),
             const SizedBox(height: 8),
@@ -132,6 +160,86 @@ Future<void> mostrarExplicacao(
     );
   },
 );
+
+/// A conta de um turno de um recurso (de onde vem e para onde vai), o saldo, o armazém e o aviso com prazo.
+class ContaRecurso extends StatelessWidget {
+  const ContaRecurso({super.key, required this.recurso, required this.estado, required this.economia});
+
+  final String recurso;
+  final EstadoImperio estado;
+  final Economia economia;
+
+  @override
+  Widget build(BuildContext context) {
+    final linhas = [...?estado.producaoDetalhada.linhas[recurso]]..sort((a, b) => b.valor.compareTo(a.valor));
+    final saldo = economia.saldoPorTurno[recurso] ?? 0;
+    final teto = economia.teto[recurso] ?? 0;
+    final aviso = economia.avisos.where((a) => a.recurso == recurso).firstOrNull;
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        TituloSecao('A cada ${inteiro((60 / economia.turnosPorHora).round())} minutos'),
+        for (final l in linhas)
+          if (l.valor.abs() >= 0.5)
+            LinhaValor(rotulo: rotuloFonte(l.fonte), valor: variacaoQtd(l.valor), cor: _cor(l.valor)),
+        const Divider(height: 12),
+        LinhaValor(rotulo: 'Saldo por turno', valor: variacaoQtd(saldo), cor: _cor(saldo)),
+        LinhaValor(rotulo: 'Armazém (teto)', valor: qtd(teto), negrito: false),
+        if (aviso != null) ...[const SizedBox(height: 8), Mensagem(.atencao, textoAvisoRecurso(aviso))],
+      ],
+    );
+  }
+}
+
+Color? _cor(double v) => v > 0
+    ? Cores.verde
+    : v < 0
+    ? Cores.falta
+    : null;
+
+/// "Sua comida acaba em 7 horas" / "Armazém de ouro cheio em 3 horas".
+String textoAvisoRecurso(AvisoRecurso a) {
+  final quando = textoPrazo(a.falta);
+  return a.acaba ? 'Atenção: ${_seu(a.recurso)} acaba $quando.' : 'Atenção: armazém de ${a.recurso} cheio $quando.';
+}
+
+String _seu(String recurso) => switch (recurso) {
+  'ouro' || 'ferro' => 'seu $recurso',
+  _ => 'sua $recurso',
+};
+
+/// "em 7 horas", "em 40 minutos", "agora".
+String textoPrazo(Duration d) {
+  if (d.inMinutes < 1) return 'agora';
+  if (d.inHours >= 48) return 'em ${d.inDays} dias';
+  if (d.inHours >= 1) return 'em ${d.inHours} ${d.inHours == 1 ? 'hora' : 'horas'}';
+  return 'em ${d.inMinutes} minutos';
+}
+
+/// De onde vem (ou para onde vai) uma linha da conta: "Mercados", "Manutenção das fazendas", "Tropas"…
+String rotuloFonte(String fonte) {
+  const obras = {'mercado': 'Mercados', 'fazenda': 'Fazendas', 'mina': 'Minas', 'casa': 'Casas', 'quartel': 'Quartéis'};
+  const obrasDe = {
+    'mercado': 'dos mercados',
+    'fazenda': 'das fazendas',
+    'mina': 'das minas',
+    'casa': 'das casas',
+    'quartel': 'dos quartéis',
+  };
+  if (fonte.startsWith('manutencao_')) {
+    final t = fonte.substring('manutencao_'.length);
+    return 'Manutenção ${obrasDe[t] ?? rotulo(t)}';
+  }
+  return obras[fonte] ??
+      switch (fonte) {
+        'provincias_livres' => 'Províncias livres',
+        'imposto' => 'Imposto',
+        'tropas' => 'Tropas (manutenção)',
+        'populacao' => 'População (comida)',
+        'muralha' => 'Muralha (manutenção)',
+        _ => rotuloRecurso(fonte),
+      };
+}
 
 class _Lista extends StatelessWidget {
   const _Lista({required this.titulo, required this.itens, required this.bonus});
@@ -296,7 +404,7 @@ class _FolhaImpostoState extends State<FolhaImposto> {
             const SizedBox(height: 12),
             CaixaLinhas(
               linhas: [
-                ('Ouro por turno', ouro == null ? '…' : variacao(ouro.toDouble(), casas: 0)),
+                ('Ouro por turno', ouro == null ? '…' : variacaoQtd(ouro)),
                 ('Moral a cada 10 turnos', moral10 == 0 ? 'sem mudança' : variacao(moral10.toDouble(), casas: 0)),
                 (
                   'População',

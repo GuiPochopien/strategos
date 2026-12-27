@@ -170,8 +170,14 @@ class ApiFalsa implements JogoApi {
     return j == null ? null : Encerramento.doJson(j);
   }
 
+  /// As buscas por nome que o app pediu (null: a lista dos mais perto).
+  final buscas = <String?>[];
+
   @override
-  Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(respostaDemo('alvos'));
+  Future<ListaAlvos> alvos({String? busca}) async {
+    buscas.add(busca);
+    return ListaAlvos.fromJson(respostaDemo('alvos'));
+  }
 
   @override
   Future<Relatorios> relatorios() async => Relatorios.fromJson(respostaDemo('relatorios'));

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
+import 'package:strategos/telas/combate_textos.dart';
 import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/noticias_tela.dart';
 import 'package:strategos/telas/tutorial_cartao.dart';
@@ -35,7 +36,9 @@ void main() {
     expect(e.desgaste.algumEfeito, isTrue);
 
     // regras de dezembro: imposto, conta da produção, quartel e muralha
-    expect(e.turnosPorHora, 3);
+    // economia pelo relógio: o contador é a energia (15 por hora, até 100)
+    expect([e.energia!.porHora, e.energia!.maximo], [15, 100]);
+    expect(e.economia!.msPorTurno, 20 * 60 * 1000);
     expect(e.imposto!.taxa, 0.15);
     expect([e.imposto!.minima, e.imposto!.maxima, e.imposto!.passo], [0.05, 0.4, 0.05]);
     expect(e.imposto!.moralPorTurno(0.4), lessThan(0));
@@ -47,11 +50,13 @@ void main() {
     expect(e.producaoDetalhada.linhas['ouro']!.map((l) => l.fonte), contains('imposto'));
     expect(e.militar.muralhaBonus, closeTo(0.02 * e.muralha, 1e-9));
     expect(e.militar.muralhaManutencaoPedra, greaterThan(0));
-    expect(e.militar.descontoComMaisUmQuartel, greaterThan(e.militar.descontoTropas));
+    // o desconto do quartel nas tropas saiu no round novo (decisão 7 substituída); o campo continua no estado
+    expect(e.militar.descontoComMaisUmQuartel, greaterThanOrEqualTo(e.militar.descontoTropas));
 
     final p = previaDemo('construir');
-    expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 5));
-    expect((p as AcaoAceita).ouroPorTurnoDepois, isNotNull);
+    // economia pelo relógio: construir não gasta energia, e a prévia traz o saldo por turno depois
+    expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 0));
+    expect((p as AcaoAceita).saldoPorTurnoDepois, isNotNull);
   });
 
   test('lê alvos, relatórios e o combate do estado', () {
@@ -87,8 +92,8 @@ void main() {
     expect(
       previaCombateDemo('atacar'),
       isA<CombateAceito>()
-          // 3 turnos; o clima do dia do demo é sorteado e a montanha soma 1
-          .having((a) => a.turnosGastos, 'turnos', inInclusiveRange(3, 4))
+          // 25 de energia (Cartago); o clima do dia do demo é sorteado e a montanha soma 8
+          .having((a) => a.turnosGastos, 'energia', inInclusiveRange(25, 33))
           .having((a) => a.forcaAtaqueEstimada, 'força estimada', greaterThan(0)),
     );
     expect(previaCombateDemo('espionar'), isA<CombateAceito>());
@@ -144,17 +149,19 @@ void main() {
 
   test('tutorial: passos do estado, recompensas em texto e pedidos', () {
     final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
-    expect(t.passos, hasLength(9));
+    // o passo de governar saiu (Pacote A): oito passos, e a recompensa de turnos vira energia
+    expect(t.passos, hasLength(8));
     expect(t.passos.first.requisito, isA<RequisitoConstruir>());
-    expect((t.passos[3].requisito as RequisitoGovernarLote).n, 5);
+    expect(t.passos.map((p) => p.requisito), isNot(contains(isA<RequisitoGovernarLote>())));
+    expect(t.passos[2].recompensa.energia, isTrue);
     expect(t.passos.where((p) => p.recebido), isNotEmpty);
     expect(
       textoRecompensa(const RecompensaTutorial(construcoes: {'mina': 1}, recursos: {'comida': 300})),
-      '+1 mina, +300 comida',
+      '+1 mina, +30.000 comida', // recursos e tropas ×100 na tela
     );
     expect(
       textoRecompensa(const RecompensaTutorial(tropas: {'espioes': 10}, estratagemas: 1)),
-      '+10 espiões, +1 estratagema',
+      '+1.000 espiões, +1 estratagema',
     );
     expect(textoRecompensa(const RecompensaTutorial()), 'sem recompensa');
     expect(instrucaoPasso(const RequisitoConstruir(['fazenda', 'mercado'])).$1, 'Construa uma fazenda e um mercado');
@@ -251,8 +258,8 @@ void main() {
     });
     expect(b.temNovidade, isTrue);
     expect(linhasAusencia(b).map((l) => l.$1), [
-      'Esparta venceu uma invasão contra você. Levou 3 províncias. Você perdeu 12 infantaria. -5 prestígio.',
-      'Seu exército voltou do ataque a Tebas com 40 infantaria, 9 cavalaria, trazendo 120 ouro, 30 comida.',
+      'Esparta venceu uma invasão contra você. Levou 3 províncias. Você perdeu 1.200 infantaria. -5 prestígio.',
+      'Seu exército voltou do ataque a Tebas com 4.000 infantaria, 900 cavalaria, trazendo 12.000 ouro, 3.000 comida.', // o saque chega inteiro do servidor,
       'Espiões de Esparta falharam ao espionar você (2 vezes).',
       'Sua proteção de iniciante acabou: agora podem atacar você.',
       'Você perdeu 12 turnos por estar no máximo. Volte antes para não desperdiçar.',
@@ -300,6 +307,46 @@ void main() {
       }),
       isA<AcaoRecusada>().having((r) => r.maximoPossivel, 'max', 3),
     );
+  });
+
+  test('números maiores: ×100 só na exibição; o campo de tropas anda de 100 em 100', () {
+    expect(qtd(40.23), '4.023');
+    expect(qtd(0.999), '99');
+    expect(variacaoQtd(-12.5), '-1.250');
+    expect(unidadesDoCampo('1.250'), 12); // o pedido vai em unidades do servidor, para baixo
+    expect(unidadesDoCampo(''), 0);
+    expect(campoDeUnidades(3), '300');
+  });
+
+  test('relatório: três linhas primeiro (o que aconteceu, por quê e o que fazer)', () {
+    RelatorioBatalha rel({required bool venceu, bool engano = false, int prov = 0}) => RelatorioBatalha.fromJson({
+      'tipo': prov > 0 ? 'invasao' : 'saque',
+      'formacaoAtaque': null,
+      'formacaoDefesa': null,
+      'forcaAtaque': venceu ? 300 : 100,
+      'forcaDefesa': venceu ? 100 : 300,
+      'razao': venceu ? 3 : 1 / 3,
+      'atacanteVenceu': venceu,
+      'enviadas': {'infantaria': 10},
+      'perdas': {
+        'atacante': {'infantaria': 2},
+        'defensor': {'infantaria': 5, 'espioes': 1},
+      },
+      'ganhos': {'fator': 0.1, 'provincias': prov, 'ouro': 0, 'comida': 0},
+      'moral': {'atacante': 1, 'defensor': -1},
+      'prestigio': {'atacante': 5, 'defensor': -5},
+      'elo': {'atacante': 10, 'defensor': -10},
+      'prisioneiros': venceu ? <String, int>{} : {'infantaria': 1},
+      'enganoFuncionou': engano,
+    });
+    final invasao = resumoBatalha(rel(venceu: true, prov: 3), ataque: false);
+    expect(invasao.aconteceu, 'Você perdeu 3 províncias e 500 soldados.'); // as perdas ×100, sem contar espiões
+    expect(invasao.porque, startsWith('Por quê: o ataque foi 3,0 vezes'));
+    expect(invasao.fazer, startsWith('Agora:'));
+    final defesa = resumoBatalha(rel(venceu: false), ataque: false);
+    expect(defesa.aconteceu, 'Você resistiu, matou 200 inimigos e fez 100 prisioneiros.');
+    final enganado = resumoBatalha(rel(venceu: false, engano: true), ataque: true);
+    expect(enganado.porque, contains('informação falsa'));
   });
 
   test('formatos no padrão brasileiro', () {

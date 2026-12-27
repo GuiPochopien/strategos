@@ -13,10 +13,10 @@ String _umTipo(String tipo) => switch (tipo) {
 };
 
 String _ataque(AtaqueSofrido a) {
-  final perdas = a.perdas.entries.where((e) => e.value > 0).map((e) => '${inteiro(e.value)} ${rotulo(e.key)}');
+  final perdas = a.perdas.entries.where((e) => e.value > 0).map((e) => '${qtd(e.value)} ${rotulo(e.key)}');
   final levou = [
     for (final r in ['ouro', 'comida', 'pedra', 'ferro'])
-      if ((a.levou[r] ?? 0) >= 1) '${inteiro(a.levou[r]!.floor())} $r',
+      if ((a.levou[r] ?? 0) >= 0.01) '${qtd(a.levou[r]!)} $r',
     if ((a.levou['provincias'] ?? 0) >= 1) '${inteiro(a.levou['provincias']!)} províncias',
   ];
   final p = a.prestigio.round();
@@ -33,7 +33,7 @@ String _ataque(AtaqueSofrido a) {
 String _volta(Marcha m) {
   final tropas = [
     for (final t in ordemTropas)
-      if ((m.tropas[t] ?? 0) > 0) '${inteiro(m.tropas[t]!)} ${rotulo(t)}',
+      if ((m.tropas[t] ?? 0) > 0) '${qtd(m.tropas[t]!)} ${rotulo(t)}',
   ];
   final saque = listaCusto({for (final e in m.saque.entries) e.key: e.value.floorToDouble()}, separador: ', ');
   return [

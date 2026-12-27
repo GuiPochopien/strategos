@@ -73,6 +73,7 @@ cd supabase/testes && deno run -A --config deno.json ../../ferramentas/gerar_dem
 npx supabase migration new <nome>        # nova migração
 # Jogadores automáticos jogando um round inteiro no servidor real (Postgres local), com relatório em markdown:
 cd supabase/testes && deno run -A --config deno.json ../../ferramentas/simular_jogadores.ts --dias 14 --saida rel.md
+#   --jogadores 100 (quantos impérios) e --modo antigo (regras de antes da decisão 39)
 
 # App Flutter (no container: /opt/flutter/bin). Material vem do pacote material_ui (Flutter 3.50+).
 cd app && flutter analyze && flutter test
@@ -118,13 +119,13 @@ Banco: o app só LÊ (RLS, só os próprios dados); escrita só pelas Edge Funct
 
 Fase 2 (militar), decididas pelo dono do projeto:
 
-7. Quartel: desconto no ouro das tropas com retorno decrescente, `maximo × n / (n + metade_em)` (12% e 14:
+7. *(Substituída pela 39 nos rounds novos.)* Quartel: desconto no ouro das tropas com retorno decrescente, `maximo × n / (n + metade_em)` (12% e 14:
    1 quartel 0,8%, 10 → 5%, 50 → 9,4%); trocou o "10% com 1 ou mais" do início.
 8. Exercício militar: no máximo `exercicio_militar.por_dia` (1) por dia do round; recusa sem ouro.
 9. Muralha custa `50 × nível novo` de pedra (como no simulador).
 10. Desgaste (prestígio, muralha, moral sem ação militar) nas viradas de dia do round (a cada 24 h
     desde o início), aplicado pelo relógio quando o império é lido; só é gravado junto com uma ação.
-11. Espiões gastam turnos e seguem o limite por lote como as outras tropas (no simulador eram
+11. *(Substituída pela 39/40 nos rounds novos: treinar não gasta turnos.)* Espiões gastam turnos e seguem o limite por lote como as outras tropas (no simulador eram
     comprados sem turnos). Demolir não existe por enquanto (o config não tem regra de reembolso).
 
 Fase 3 (combate), decididas pelo dono do projeto:
@@ -155,11 +156,11 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     0,02 (sem pedra, cai 1 nível por turno); o defensor derrotado perde 1 nível; o cerco derruba níveis antes da batalha
     (ataque × `ataque_contra_muralha_mult` × fator cerco da civilização, 40 pontos por nível). O relatório da batalha traz
     `muralha {antes, derrubadaCerco, perdidaDerrota, depois}`.
-20. Ouro nunca fica negativo: o turno que o deixaria negativo zera o ouro e cada tipo de tropa perde 5% (para cima).
+20. *(Substituída pela 39 nos rounds novos: sem ouro, as tropas desertam 0,5% por turno.)* Ouro nunca fica negativo: o turno que o deixaria negativo zera o ouro e cada tipo de tropa perde 5% (para cima).
     A prévia das ações traz `ouroPorTurnoDepois` para avisar antes.
-21. Imposto ajustável de 5% a 40%, de 5 em 5 ({acao: "imposto", n: 25}, sem turnos): com d = taxa − 15%, cada turno
+21. *(Em parte substituída pela 39: nos rounds novos o efeito vale por turno automático, não por turno gasto.)* Imposto ajustável de 5% a 40%, de 5 em 5 ({acao: "imposto", n: 25}, sem turnos): com d = taxa − 15%, cada turno
     gasto tira d × 1 de moral e multiplica o crescimento da população por (1 − 2d). Coluna `imperios.taxa` (null = padrão).
-22. Construções encarecem com as que o império já tem: ouro × (1 + 1% × n) e pedra × (1 + 30% × n)
+22. *(Substituída pela 39 nos rounds novos: custos por obra e +1% por construção.)* Construções encarecem com as que o império já tem: ouro × (1 + 1% × n) e pedra × (1 + 30% × n)
     (`construcoes.custo.crescimento`), para o crescimento ficar mais difícil com o tempo. Números provisórios: nos
     jogadores automáticos a pedra ainda sobra (30 mil no dia 14) porque as minas rendem mais do que se gasta.
 
@@ -191,7 +192,7 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     `minutosRetorno`, a resposta `voltaEm`, /estado `marchas`, /ausencia `exercitosVoltaram`. App: seção "Em marcha"
     no Exército. Ideia do dono para depois: prêmios de round como aceleradores de marcha.
 
-28. Treino em conjunto (decisão do dono): {acao: "treinar", tropas: {lanceiros: 50, cavalaria: 100}} treina vários tipos de
+28. *(O limite por lote não vale nos rounds novos: o limite é o do exército, decisão 39.)* Treino em conjunto (decisão do dono): {acao: "treinar", tropas: {lanceiros: 50, cavalaria: 100}} treina vários tipos de
     uma vez; os turnos contam o total de unidades em lotes de `treinoPorLote` (como se fosse um tipo só). O pedido antigo
     {tipo, n} continua valendo. Regras: `treinarVarios` (acoes.ts). App: a aba Exército lista as tropas e um botão
     "Treinar tropas" abre a folha com uma linha por tipo (treino_folha.dart); no tutorial, a folha já vem com 1 da tropa
@@ -215,7 +216,7 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     `imperios.predefinicoes` = {"ataque": [...], "defesa": [...]} e `defesa_ativa`. App (predefinicoes.dart): seções
     Defesa (um toque troca; "+ Criar defesa" nos espaços livres; "Editar") e Ataque no Exército; na aba Atacar o quadro
     "Sua defesa" abre a mesma escolha; na montagem do ataque, chips com os ataques montados e o da civilização.
-32. Imposto mais severo (decisão do dono): moral 4× por ponto (40% → −1 por turno, 5% → +0,4) e, acima de 15%, a
+32. *(Em parte substituída pela 39, como a 21.)* Imposto mais severo (decisão do dono): moral 4× por ponto (40% → −1 por turno, 5% → +0,4) e, acima de 15%, a
     população foge d × 4% por turno (40% → −1%), mesmo no máximo (`efeito_taxa.fuga_populacao_por_ponto`). App: quadro
     Impostos ao lado do Terreno, fora da folha do ouro.
 33. Números inteiros (decisão do dono, `numeros_inteiros`): a produção por turno e os custos (construir, treinar,
@@ -284,6 +285,47 @@ com o simulador usam `configSimulador()`, com as regras da muralha desligadas):
     recursos), o que os turnos rendem e o saldo (`quadroDaAcao`); a aba Atacar traz "Seus ataques" (`AtaquesOpcoes`, a
     mesma grade do Exército); etiquetas curtas e de largura fixa nos alvos (`Alvo.etiqueta`); convites da aliança numa
     seção só, Recebidos e Enviados.
+
+Melhorias do teste (PDF "Strategos: melhorias para o Code implementar", 27/12/2026, aprovado pelo dono). Valem só nos rounds
+criados depois: os blocos `economia_relogio`, `energia`, `combate_novo` e `engano` do config (`BLOCOS_SO_EM_ROUND_NOVO`)
+ligam o modo novo; `completarConfig` não os acrescenta a um round antigo, que continua com as regras de antes. Os testes que
+comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()` em banco.ts).
+
+39. Economia pelo relógio (Pacote A): a produção anda sozinha, um turno a cada 20 min (`economia_relogio.turnos_por_hora`),
+    aplicado na leitura (`economiaAte`, regras `avancarEconomia`) e gravado com a próxima ação (`imperios.economia_em`,
+    `economia_fracoes`). Governar sai. Cada obra tem custo próprio (+1% por construção que o império já tem), manutenção e
+    precisa de 15 trabalhadores; casas abrigam 80; o exército vai até 10% da população (+20 por quartel). Armazém com teto
+    por recurso (só para a produção). Sem comida: população, tropas, moral e obras caem; sem ouro, as tropas desertam.
+    Explorar custa `base + a × províncias^b` de ouro e 2 de comida por província. Entrada no round só até a metade dele. /estado traz `economia`
+    (saldo por turno, teto, a conta de cada recurso, trabalho, obras, avisos "acaba"/"cheio" com o prazo) e `energia`.
+    Leituras de interpretação, a confirmar: o solo só no ouro das províncias livres; imposto e fuga por turno automático;
+    espiões não contam como trabalhadores; desertores não saem da população; o teto do armazém só limita a produção.
+40. Energia (Pacote A): no lugar dos turnos guardados, até 100, 15 por hora, começa cheia (`estado.turnos` é a energia).
+    Atacar 25 (+8 por turno de ataque da civilização acima de 3; montanha +8), sabotar 25, espionar 5, parecer fraco 20.
+    Construir, treinar, explorar e demolir não gastam energia. A recompensa de turnos do tutorial vira energia (15).
+41. Demolir e dispensar ({acao: "demolir" | "dispensar", tipo, n}, com prévia e histórico): demolir devolve 50% do custo;
+    dispensar tira tropas na hora, sem custo. Combate novo: invasão leva até 8% das províncias (4% por ponto de R), um ataque
+    sofrido por dia (recusa `alvo_atacado_demais`), moral +2 na vitória e recupera 4 por dia até 60; o defensor que vence
+    faz prisioneiros (5% das tropas enviadas, até metade dos sobreviventes) e fica com 5% do ouro do atacante.
+42. Parecer fraco ({acao: "parecer_fraco"}, 20 de energia, 24 h): os espiões inimigos veem metade da força, com erro maior;
+    espiões com chance acima de 80% percebem. Se o atacante atacar com um relatório enganado, os dois sabem depois
+    (`enganoFuncionou` no relatório e nas notícias dos dois; interpretação do código).
+43. Alvos e rankings (Pacote B): /alvos mostra os 7 acima e os 7 abaixo no Domínio dentro do alcance (mais os de treino no
+    alcance) e, com {busca}, até 20 impérios do round pelo nome (fora do alcance, sem ataque); a força só como `forca`
+    "mais_fraco" | "parecido" | "mais_forte" (0,8 a 1,25 do seu exército é parecido; bloco `alvos`). Vale também nos rounds
+    antigos. Ranking novo Inimigos Abatidos (`abatidos`: soldados inimigos mortos atacando ou defendendo, sem espiões e sem
+    batalhas contra treino; título provisório "Terror dos Exércitos", a aprovar). Os impérios de treino saem de todos os
+    rankings durante o round.
+44. Telas (Pacote B): Império com saldo por turno, teto e avisos com prazo; o toque num recurso abre a conta (quem produz,
+    quem gasta); trabalhadores, soldados e vagas sem gente; barra de energia com a hora em que enche; prévias com o saldo
+    antes e depois (e quando o recurso acaba). Relatório de batalha com três linhas primeiro (o que aconteceu, por quê, o
+    que fazer; `resumoBatalha`). Números maiores: recursos, população, tropas, custos e mortes aparecem ×100 só no app
+    (`qtd`, `fatorExibicao`); tropas escolhidas de 100 em 100 e o pedido vai dividido (`unidadesDoCampo`). Tutorial em
+    rolagem (`tutorial_rolagem.dart`): dez trechos com números do império e uma ação cada; descer até o fim e receber dá as
+    recompensas que faltam (o mesmo que pular); fica no menu como "Tutorial e manual". O passo governar_em_lote_5 saiu; as
+    boas-vindas usam a duração real do round.
+    Conflito a confirmar com o dono: a recompensa de 50 infantarias do passo de treinar enche o limite do exército de um
+    império novo (10% de 500); por isso dispensar vale nos passos da composição e do ataque (`acaoPermitidaNoTutorial`).
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
@@ -451,6 +493,10 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
 - Feito: Alianças (decisão 35), nas regras, no servidor e no app, com o painel do líder; novos rankings (decisão 36);
   fim do round com medalhas (decisão 37). Ideias aprovadas para depois: painel de admin, dispensar tropas, mensagens entre
   jogadores, login com Google, notificações, manual; tradução automática do mural.
+- Feito: melhorias do teste (decisões 39 a 44): Pacote A (regras e servidor) e Pacote B (telas); demo regerado no modo
+  novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
+  A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
+  continua entre os capítulos.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável
   vem de SUPABASE_ANON_KEY, SUPABASE_PUBLISHABLE_KEYS ou CHAVE_PUBLICAVEL. Ainda não publicado pelo dono.

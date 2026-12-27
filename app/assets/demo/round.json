@@ -230,6 +230,6 @@
  ],
  "padroes": {
   "muralhaNivelMaximo": 20,
-  "turnosAtaque": 3
+  "turnosAtaque": 25
  }
 }

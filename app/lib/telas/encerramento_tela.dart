@@ -92,7 +92,7 @@ class EncerramentoTela extends StatelessWidget {
     }
     return LinhaValor(
       rotulo: rotulo,
-      valor: '${v.posicao}º de ${e.total} · ${inteiro(v.valor)}',
+      valor: '${v.posicao}º de ${e.total} · ${rankingsEmQuantidade.contains(k) ? qtd(v.valor) : inteiro(v.valor)}',
       cor: v.posicao <= 3 ? Cores.ouroVelho : null,
     );
   }
@@ -233,7 +233,10 @@ class _Podio extends StatelessWidget {
                           style: const TextStyle(fontWeight: .w600),
                         ),
                       ),
-                      Text(inteiro(m.valor), style: estiloNumero.copyWith(fontWeight: .w700)),
+                      Text(
+                        rankingsEmQuantidade.contains(m.ranking) ? qtd(m.valor) : inteiro(m.valor),
+                        style: estiloNumero.copyWith(fontWeight: .w700),
+                      ),
                     ],
                   ),
                 );

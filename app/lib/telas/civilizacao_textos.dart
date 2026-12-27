@@ -77,7 +77,7 @@ String fraseFormacaoExclusiva(Formacao f) {
     };
     if (frase != null) partes.add(frase);
   }
-  if (f.custoOuroPorSoldado > 0) partes.add('${inteiro(f.custoOuroPorSoldado.floor())} ouro por soldado');
+  if (f.custoOuroPorSoldado > 0) partes.add('${qtd(f.custoOuroPorSoldado)} ouro por 100 soldados');
   final texto = partes.join(', ');
   return texto.isEmpty ? '' : '$texto.';
 }

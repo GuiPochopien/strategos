@@ -35,15 +35,17 @@ RecompensaTutorial somarRecompensas(Iterable<RecompensaTutorial> rs) {
     turnos: rs.fold(0, (s, r) => s + r.turnos),
     tropas: somar(rs.map((r) => r.tropas)),
     estratagemas: rs.fold(0, (s, r) => s + r.estratagemas),
+    energia: rs.any((r) => r.energia),
   );
 }
 
 /// Linhas "Mina … +1" de uma recompensa, na ordem: construções, recursos, turnos, tropas, estratagemas.
+/// Recursos e tropas já vêm ×[fatorExibicao] (números maiores, só na exibição).
 List<(String, int)> linhasRecompensa(RecompensaTutorial r) => [
   for (final MapEntry(:key, :value) in r.construcoes.entries) (rotuloRecurso(key), value),
-  for (final MapEntry(:key, :value) in r.recursos.entries) (rotuloRecurso(key), value),
-  if (r.turnos > 0) ('Turnos', r.turnos),
-  for (final MapEntry(:key, :value) in r.tropas.entries) (rotuloRecurso(key), value),
+  for (final MapEntry(:key, :value) in r.recursos.entries) (rotuloRecurso(key), value * fatorExibicao),
+  if (r.turnos > 0) (r.energia ? 'Energia' : 'Turnos', r.turnos),
+  for (final MapEntry(:key, :value) in r.tropas.entries) (rotuloRecurso(key), value * fatorExibicao),
   if (r.estratagemas > 0) (r.estratagemas == 1 ? 'Estratagema' : 'Estratagemas', r.estratagemas),
 ];
 

@@ -7,13 +7,16 @@ import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'componentes.dart';
+import 'explicacoes.dart' show textoPrazo;
 import 'guia.dart';
 
 enum TipoAcao {
   governar('Governar', 'Quantos turnos'),
   construir('Construir', 'Quantas construções'),
+  demolir('Demolir', 'Quantas construções'),
   explorar('Explorar', 'Quantas províncias'),
   treinar('Treinar', 'Quantas unidades'),
+  dispensar('Dispensar', 'Quantas unidades'),
   reforcarMuralha('Reforçar muralha', 'Quantos níveis'),
   exercicio('Exercício militar', 'Quantos exercícios');
 
@@ -23,7 +26,10 @@ enum TipoAcao {
   final String rotuloQuantidade;
 
   /// Ações que pedem um tipo (de construção ou de tropa).
-  bool get temOpcoes => this == construir || this == treinar;
+  bool get temOpcoes => this == construir || this == treinar || this == demolir || this == dispensar;
+
+  /// Quantidade em tropas: aparece ×100 (números maiores), de 100 em 100.
+  bool get deTropas => this == treinar || this == dispensar;
 }
 
 /// Abre a ação em lote numa folha inferior. Devolve o resumo da ação confirmada
@@ -34,6 +40,8 @@ Future<String?> mostrarPainelAcao(
   required TipoAcao tipo,
   required Map<String, int> recursos,
   required int turnos,
+  Map<String, double>? saldoAgora,
+  int? msPorTurno,
   List<String> opcoes = const [],
   String? opcaoInicial,
   int quantidadeInicial = 1,
@@ -52,6 +60,8 @@ Future<String?> mostrarPainelAcao(
         tipo: tipo,
         recursos: recursos,
         turnos: turnos,
+        saldoAgora: saldoAgora,
+        msPorTurno: msPorTurno,
         opcoes: opcoes,
         opcaoInicial: opcaoInicial,
         quantidadeInicial: quantidadeInicial,
@@ -70,6 +80,8 @@ class PainelAcao extends StatefulWidget {
     required this.tipo,
     this.recursos = const {},
     this.turnos = 0,
+    this.saldoAgora,
+    this.msPorTurno,
     this.opcoes = const [],
     this.opcaoInicial,
     this.quantidadeInicial = 1,
@@ -78,6 +90,12 @@ class PainelAcao extends StatefulWidget {
 
   final JogoApi api;
   final TipoAcao tipo;
+
+  /// Economia pelo relógio: o saldo por turno de agora, para comparar com o de depois da ação.
+  final Map<String, double>? saldoAgora;
+
+  /// Duração de um turno da economia (para dizer em quanto tempo um recurso acaba).
+  final int? msPorTurno;
 
   /// O que o império tem agora (para a coluna "Você tem").
   final Map<String, int> recursos;
@@ -103,7 +121,11 @@ class _PainelAcaoState extends State<PainelAcao> {
   static const _pedidoMaximo = 100000;
 
   late String? _opcao = widget.opcaoInicial ?? widget.opcoes.firstOrNull;
-  late final _quantidade = TextEditingController(text: '${widget.quantidadeInicial}');
+
+  /// Tropas aparecem ×[fatorExibicao] (números maiores): o campo mostra 100 em 100 e o pedido vai dividido.
+  late final int _escala = widget.tipo.deTropas ? fatorExibicao : 1;
+
+  late final _quantidade = TextEditingController(text: '${widget.quantidadeInicial * _escala}');
 
   /// Prévia do pedido atual (null enquanto calcula ou se a quantidade é inválida).
   (PedidoAcao, ResultadoAcao)? _previa;
@@ -129,7 +151,8 @@ class _PainelAcaoState extends State<PainelAcao> {
   }
 
   int? get _n {
-    final n = int.tryParse(_quantidade.text);
+    final digitado = int.tryParse(_quantidade.text.replaceAll('.', ''));
+    final n = digitado == null ? null : digitado ~/ _escala;
     return n == null || n < 1 ? null : n;
   }
 
@@ -138,6 +161,8 @@ class _PainelAcaoState extends State<PainelAcao> {
     return switch (widget.tipo) {
       .governar => Governar(n),
       .construir => Construir(_opcao!, n),
+      .demolir => Demolir(_opcao!, n),
+      .dispensar => Dispensar(_opcao!, n),
       .explorar => Explorar(n),
       .treinar => Treinar(_opcao!, n),
       .reforcarMuralha => ReforcarMuralha(n),
@@ -156,7 +181,7 @@ class _PainelAcaoState extends State<PainelAcao> {
     _timer = Timer(_espera, _calcular);
   }
 
-  void _definirQuantidade(int n) => _mudou(() => _quantidade.text = '$n');
+  void _definirQuantidade(int n) => _mudou(() => _quantidade.text = '${n * _escala}');
 
   Future<void> _calcular() async {
     final pedido = _pedidoCom(_n);
@@ -189,7 +214,7 @@ class _PainelAcaoState extends State<PainelAcao> {
           // nem um cabe: a recusa (com o motivo) aparece no lugar do custo
           setState(() => _previa = (pedido, r));
         case AcaoAceita():
-          _quantidade.text = '$_pedidoMaximo';
+          _quantidade.text = '${_pedidoMaximo * _escala}';
           setState(() => _previa = (pedido, r));
       }
     } on ErroJogo catch (e) {
@@ -264,7 +289,7 @@ class _PainelAcaoState extends State<PainelAcao> {
               colunas: 4,
               filhos: [
                 for (final q in const [1, 5, 10])
-                  _Atalho(texto: '$q', on: n == q, aoTocar: () => _definirQuantidade(q)),
+                  _Atalho(texto: inteiro(q * _escala), on: n == q, aoTocar: () => _definirQuantidade(q)),
                 _Atalho(texto: 'Máx.', on: false, aoTocar: _usarMaximo),
               ],
             ),
@@ -275,6 +300,8 @@ class _PainelAcaoState extends State<PainelAcao> {
               temErro: _erro != null,
               recursos: widget.recursos,
               turnos: widget.turnos,
+              saldoAgora: widget.saldoAgora,
+              msPorTurno: widget.msPorTurno,
               usarMaximo: _definirQuantidade,
             ),
             if (_erro case final e?) ...[const SizedBox(height: 12), Mensagem(.falta, e)],
@@ -373,9 +400,13 @@ class _Custo extends StatelessWidget {
     this.temErro = false,
     required this.recursos,
     required this.turnos,
+    this.saldoAgora,
+    this.msPorTurno,
     required this.usarMaximo,
   });
 
+  final Map<String, double>? saldoAgora;
+  final int? msPorTurno;
   final (PedidoAcao, ResultadoAcao)? previa;
   final bool calculando;
 
@@ -400,17 +431,35 @@ class _Custo extends StatelessWidget {
       );
     }
     return switch (p.$2) {
-      AcaoAceita(:final custo, :final producao, :final turnosGastos, :final ouroPorTurnoDepois) => Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          quadroDaAcao(custo: custo, producao: producao, turnosGastos: turnosGastos),
-          // o ouro por turno só aparece quando ficaria negativo (o império começa a perder tropas)
-          if (ouroPorTurnoDepois case final o? when o < 0) ...[
-            const SizedBox(height: 10),
-            AvisoOuroNegativo(ouroPorTurno: o),
+      AcaoAceita(
+        :final custo,
+        :final producao,
+        :final turnosGastos,
+        :final ouroPorTurnoDepois,
+        :final saldoPorTurnoDepois,
+      ) =>
+        Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            quadroDaAcao(custo: custo, producao: producao, turnosGastos: turnosGastos),
+            // economia pelo relógio: o saldo por turno agora e depois da ação, nos recursos que mudam
+            if ((saldoAgora, saldoPorTurnoDepois) case (final agora?, final depois?)) ...[
+              const SizedBox(height: 10),
+              SaldoAntesDepois(
+                agora: agora,
+                depois: depois,
+                // o que sobra depois de pagar, para dizer em quanto tempo acaba
+                ficam: {for (final MapEntry(:key, :value) in recursos.entries) key: value - (custo[key] ?? 0)},
+                msPorTurno: msPorTurno,
+              ),
+            ],
+            // o ouro por turno só aparece quando ficaria negativo (o império começa a perder tropas)
+            if (ouroPorTurnoDepois case final o? when o < 0) ...[
+              const SizedBox(height: 10),
+              AvisoOuroNegativo(ouroPorTurno: o),
+            ],
           ],
-        ],
-      ),
+        ),
       final AcaoRecusada r => Column(
         crossAxisAlignment: .stretch,
         children: [
@@ -425,6 +474,48 @@ class _Custo extends StatelessWidget {
         ],
       ),
     };
+  }
+}
+
+/// O saldo por turno de cada recurso agora e depois da ação ("Ouro por turno  +12 → +9"), só dos que mudam.
+class SaldoAntesDepois extends StatelessWidget {
+  const SaldoAntesDepois({super.key, required this.agora, required this.depois, this.ficam, this.msPorTurno});
+
+  final Map<String, double> agora;
+  final Map<String, double> depois;
+
+  /// Quanto de cada recurso fica depois de pagar a ação (com [msPorTurno], diz quando um saldo negativo o esgota).
+  final Map<String, double>? ficam;
+  final int? msPorTurno;
+
+  @override
+  Widget build(BuildContext context) {
+    final mudam = [
+      for (final r in recursos)
+        if ((depois[r] ?? 0).floor() != (agora[r] ?? 0).floor()) r,
+    ];
+    if (mudam.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        const TituloSecao('Por turno'),
+        for (final r in mudam)
+          LinhaValor(
+            rotulo: rotuloRecurso(r),
+            valor: '${variacaoQtd(agora[r] ?? 0)} → ${variacaoQtd(depois[r] ?? 0)}',
+            cor: (depois[r] ?? 0) < (agora[r] ?? 0) ? Cores.falta : Cores.verde,
+          ),
+        for (final r in mudam)
+          if ((depois[r] ?? 0) < 0 && ficam != null && msPorTurno != null) ...[
+            const SizedBox(height: 4),
+            Mensagem(
+              .atencao,
+              'Atenção: com este saldo, ${rotulo(r)} acaba '
+              '${textoPrazo(Duration(milliseconds: ((ficam![r] ?? 0).clamp(0, double.infinity) / -depois[r]!).floor() * msPorTurno!))}.',
+            ),
+          ],
+      ],
+    );
   }
 }
 
@@ -452,7 +543,7 @@ class MensagemRecusa extends StatelessWidget {
 }) {
   if (motivo.endsWith('_insuficiente') && motivo != 'turnos_insuficientes') {
     final r = motivo.replaceFirst('_insuficiente', '');
-    return (.falta, 'Falta $r. Você tem ${inteiro(recursos[r] ?? 0)}.');
+    return (.falta, 'Falta $r. Você tem ${qtd(recursos[r] ?? 0)}.');
   }
   return switch (motivo) {
     'turnos_insuficientes' => (.falta, 'Faltam turnos. Você tem ${inteiro(turnos)}.'),
@@ -482,11 +573,13 @@ String oQueConstrucaoFaz(String? tipo) => switch (tipo) {
 String textoBotao(PedidoAcao p) => switch (p) {
   Governar(:final n) => 'Governar $n ${n == 1 ? 'turno' : 'turnos'}',
   Construir(:final tipo, :final n) => 'Construir $n ${nomeTipo(tipo, n)}',
+  Demolir(:final tipo, :final n) => 'Demolir $n ${nomeTipo(tipo, n)}',
+  Dispensar(:final tipo, :final n) => 'Dispensar ${qtd(n)} ${nomeTipo(tipo, n)}',
   Explorar(:final n) => 'Explorar $n ${n == 1 ? 'província' : 'províncias'}',
-  Treinar(:final tipo, :final n) => 'Treinar $n ${nomeTipo(tipo, n)}',
+  Treinar(:final tipo, :final n) => 'Treinar ${qtd(n)} ${nomeTipo(tipo, n)}',
   TreinarTropas(:final tropas, :final n) => switch (tropas.entries.where((e) => e.value > 0).toList()) {
-    [final t] => 'Treinar ${t.value} ${nomeTipo(t.key, t.value)}',
-    _ => 'Treinar $n ${n == 1 ? 'tropa' : 'tropas'}',
+    [final t] => 'Treinar ${qtd(t.value)} ${nomeTipo(t.key, t.value)}',
+    _ => 'Treinar ${qtd(n)} tropas',
   },
   ReforcarMuralha(:final n) => 'Reforçar a muralha em $n ${n == 1 ? 'nível' : 'níveis'}',
   Exercicio(:final n) => n == 1 ? 'Fazer 1 exercício' : 'Fazer $n exercícios',
@@ -520,11 +613,20 @@ String resumoAcao(PedidoAcao p, AcaoAceita r) {
           : _feminino(tipo)
           ? 'construídas'
           : 'construídos'}',
+    Demolir(:final tipo, :final n) =>
+      '$n ${nomeTipo(tipo, n)} ${n == 1
+          ? _feminino(tipo)
+                ? 'demolida'
+                : 'demolido'
+          : _feminino(tipo)
+          ? 'demolidas'
+          : 'demolidos'}',
+    Dispensar(:final tipo, :final n) => '${qtd(n)} ${nomeTipo(tipo, n)} dispensados',
     Explorar(:final n) => '$n ${n == 1 ? 'província explorada' : 'províncias exploradas'}',
-    Treinar(:final tipo, :final n) => 'treino de $n ${nomeTipo(tipo, n)} concluído',
+    Treinar(:final tipo, :final n) => 'treino de ${qtd(n)} ${nomeTipo(tipo, n)} concluído',
     TreinarTropas(:final tropas) =>
       'treino de ${[for (final MapEntry(:key, :value) in tropas.entries)
-        if (value > 0) '$value ${nomeTipo(key, value)}'].join(', ')} concluído',
+        if (value > 0) '${qtd(value)} ${nomeTipo(key, value)}'].join(', ')} concluído',
     ReforcarMuralha(:final n) => 'muralha reforçada em $n ${n == 1 ? 'nível' : 'níveis'}',
     Exercicio() => 'exercício militar feito',
     DefinirImposto(:final n) => 'imposto agora em $n%',
@@ -544,7 +646,7 @@ class AvisoOuroNegativo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Mensagem(
     .atencao,
-    'Atenção: depois disto, o ouro cai ${inteiro(-ouroPorTurno.floor())} por turno. Quando acabar, parte das tropas '
+    'Atenção: depois disto, o ouro cai ${qtd(-ouroPorTurno)} por turno. Quando acabar, parte das tropas '
     'deserta a cada turno. Construa mercados, suba o imposto ou treine menos.',
   );
 }

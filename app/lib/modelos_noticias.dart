@@ -57,6 +57,7 @@ sealed class Noticia {
         atacanteVenceu: j['atacanteVenceu'] as bool,
         provinciasTomadas: _i(j['provinciasTomadas']),
         entreInimigos: j['entreInimigos'] as bool? ?? false,
+        enganoFuncionou: j['enganoFuncionou'] as bool? ?? false,
         papel: j['papel'] as String?,
         prestigio: (j['prestigio'] as num?)?.toDouble(),
       ),
@@ -106,7 +107,11 @@ class NoticiaBatalha extends Noticia {
     required this.papel,
     required this.prestigio,
     this.entreInimigos = false,
+    this.enganoFuncionou = false,
   });
+
+  /// Só nas batalhas do próprio império: o atacante atacou enganado pelo "parecer fraco" do defensor.
+  final bool enganoFuncionou;
 
   final Citado atacante;
   final Citado defensor;

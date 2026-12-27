@@ -60,22 +60,30 @@ class FalaGeneral extends StatelessWidget {
 
 /// Boas-vindas do Velho General em três telas, logo depois de fundar o império.
 /// Devolve true para começar o treino e false para pular o tutorial.
-Future<bool> mostrarBoasVindas(BuildContext context, {required String nomeImperio, required int passos}) async =>
+Future<bool> mostrarBoasVindas(
+  BuildContext context, {
+  required String nomeImperio,
+  required int passos,
+  required int dias,
+}) async =>
     await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => Dialog.fullscreen(
         backgroundColor: Cores.fundo,
-        child: _BoasVindas(nomeImperio: nomeImperio, passos: passos),
+        child: _BoasVindas(nomeImperio: nomeImperio, passos: passos, dias: dias),
       ),
     ) ??
     true;
 
 class _BoasVindas extends StatefulWidget {
-  const _BoasVindas({required this.nomeImperio, required this.passos});
+  const _BoasVindas({required this.nomeImperio, required this.passos, required this.dias});
 
   final String nomeImperio;
   final int passos;
+
+  /// Duração real do round, em dias.
+  final int dias;
 
   @override
   State<_BoasVindas> createState() => _BoasVindasState();
@@ -111,7 +119,7 @@ class _BoasVindasState extends State<_BoasVindas> {
                   child: SingleChildScrollView(
                     child: switch (_pagina) {
                       0 => _Pagina1(nomeImperio: widget.nomeImperio),
-                      1 => const _Pagina2(),
+                      1 => _Pagina2(dias: widget.dias),
                       _ => _Pagina3(passos: widget.passos),
                     },
                   ),
@@ -177,32 +185,35 @@ class _Pagina1 extends StatelessWidget {
 }
 
 class _Pagina2 extends StatelessWidget {
-  const _Pagina2();
+  const _Pagina2({required this.dias});
+
+  final int dias;
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
     children: [
-      SizedBox(height: 16),
+      const SizedBox(height: 16),
       Row(
         children: [
-          RetratoGeneral(tamanho: 72),
-          SizedBox(width: 12),
-          Expanded(child: FalaGeneral('Em 14 dias, o mundo decide quem governa. Três coisas fazem um império.')),
+          const RetratoGeneral(tamanho: 72),
+          const SizedBox(width: 12),
+          // a duração real do round (o texto antigo dizia sempre 14 dias)
+          Expanded(child: FalaGeneral('Em $dias dias, o mundo decide quem governa. Três coisas fazem um império.')),
         ],
       ),
-      SizedBox(height: 20),
-      _Pilar(
+      const SizedBox(height: 20),
+      const _Pilar(
         icone: Icons.account_balance_outlined,
         titulo: 'Crescer',
-        texto: 'Construa, explore novas províncias e governe para colher ouro, comida e gente.',
+        texto: 'Construa, explore novas províncias e deixe o tempo colher ouro, comida e gente.',
       ),
-      _Pilar(
+      const _Pilar(
         icone: Icons.shield_outlined,
         titulo: 'Proteger',
         texto: 'Erga a muralha, treine tropas e escolha como o império se defende.',
       ),
-      _Pilar(
+      const _Pilar(
         icone: Icons.flag_outlined,
         titulo: 'Conquistar',
         texto: 'Espione antes de agir e ataque na hora certa para ganhar prestígio.',

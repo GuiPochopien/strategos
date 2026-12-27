@@ -21,6 +21,7 @@ class AtacarPainel extends StatefulWidget {
     required this.ultimaAcao,
     required this.mudarDefesa,
     required this.pedirTregua,
+    this.parecerFraco,
     required this.editarAtaque,
     required this.aoMudar,
   });
@@ -32,6 +33,9 @@ class AtacarPainel extends StatefulWidget {
   final String? ultimaAcao;
   final VoidCallback mudarDefesa;
   final VoidCallback pedirTregua;
+
+  /// Parecer fraco (decisão 42); null num round sem energia.
+  final VoidCallback? parecerFraco;
 
   /// Abre a montagem do ataque da posição (os mesmos da aba Exército).
   final void Function(int posicao) editarAtaque;
@@ -45,12 +49,27 @@ class AtacarPainel extends StatefulWidget {
 
 class _AtacarPainelState extends State<AtacarPainel> {
   late Future<ListaAlvos> _alvos = widget.api.alvos();
+  final _busca = TextEditingController();
 
   @override
   void didUpdateWidget(AtacarPainel antigo) {
     super.didUpdateWidget(antigo);
     // estado novo (ação, turno) pode mudar alcance, proteção e espionagens
-    if (!identical(antigo.estado, widget.estado)) _alvos = widget.api.alvos();
+    if (!identical(antigo.estado, widget.estado)) _alvos = widget.api.alvos(busca: _busca.text.trim());
+  }
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
+  /// Busca pelo nome no round todo (vazia: volta aos mais perto no Domínio).
+  void _buscar() {
+    final alvos = widget.api.alvos(busca: _busca.text.trim());
+    setState(() {
+      _alvos = alvos;
+    });
   }
 
   Future<void> _abrirOponente(Alvo alvo) async {
@@ -80,7 +99,7 @@ class _AtacarPainelState extends State<AtacarPainel> {
             : null;
         return RefreshIndicator(
           onRefresh: () async {
-            setState(() => _alvos = widget.api.alvos());
+            _buscar();
             await _alvos;
           },
           child: ListView(
@@ -106,7 +125,12 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 ],
               ),
               const SizedBox(height: 16),
-              _SuaDefesa(estado: widget.estado, mudarFormacao: widget.mudarDefesa, pedirTregua: widget.pedirTregua),
+              _SuaDefesa(
+                estado: widget.estado,
+                mudarFormacao: widget.mudarDefesa,
+                pedirTregua: widget.pedirTregua,
+                parecerFraco: widget.parecerFraco,
+              ),
               const SizedBox(height: 8),
               UltimaAcao(widget.ultimaAcao),
               const SizedBox(height: 16),
@@ -116,12 +140,43 @@ class _AtacarPainelState extends State<AtacarPainel> {
               AtaquesOpcoes(estado: widget.estado, editar: widget.editarAtaque),
               const SizedBox(height: 16),
               const TituloSecao('Alvos'),
+              Text(
+                lista?.busca == null
+                    ? 'Os impérios mais perto de você no Domínio, dentro do alcance, e os de treino.'
+                    : 'Impérios do round com "${lista!.busca}" no nome. Fora do alcance não dá para atacar.',
+                style: estiloNota,
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('buscaAlvo'),
+                controller: _busca,
+                textInputAction: .search,
+                decoration: InputDecoration(
+                  hintText: 'Buscar império pelo nome',
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _busca.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Limpar a busca',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _busca.clear();
+                            _buscar();
+                          },
+                        ),
+                ),
+                onSubmitted: (_) => _buscar(),
+              ),
+              const SizedBox(height: 10),
               if (snap.hasError)
                 Mensagem(.falta, '${snap.error}')
               else if (lista == null)
                 const Center(child: CircularProgressIndicator())
               else if (lista.alvos.isEmpty)
-                const Text('Nenhum outro império neste round ainda.')
+                Text(
+                  lista.busca == null ? 'Nenhum outro império no seu alcance ainda.' : 'Nenhum império com esse nome.',
+                )
               else
                 for (final a in lista.alvos) ...[
                   AlvoGuia(
@@ -143,11 +198,12 @@ class _AtacarPainelState extends State<AtacarPainel> {
 
 /// Formação de defesa (em destaque se não há nenhuma), proteção e trégua.
 class _SuaDefesa extends StatelessWidget {
-  const _SuaDefesa({required this.estado, required this.mudarFormacao, required this.pedirTregua});
+  const _SuaDefesa({required this.estado, required this.mudarFormacao, required this.pedirTregua, this.parecerFraco});
 
   final EstadoImperio estado;
   final VoidCallback mudarFormacao;
   final VoidCallback pedirTregua;
+  final VoidCallback? parecerFraco;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +245,19 @@ class _SuaDefesa extends StatelessWidget {
             itens: itensRecursos(c.custoTregua),
             aoTocar: pedirTregua,
           ),
+        // decisão 42: parecer fraco para os espiões inimigos (gasta energia)
+        if (e.energia case final en? when parecerFraco != null) ...[
+          const SizedBox(height: 8),
+          if (e.fracoAte case final ate? when agora.isBefore(ate))
+            _Situacao('Você parece fraco para os espiões até ${dataHora(ate)}.')
+          else
+            BotaoAcao(
+              titulo: 'Parecer fraco',
+              detalhe: 'Os espiões inimigos veem metade da sua força',
+              itens: ['${numeroCurto(en.acoes['parecer_fraco'] ?? 0)} energia'],
+              aoTocar: parecerFraco,
+            ),
+        ],
       ],
     );
   }
@@ -256,7 +325,8 @@ class _CartaoAlvo extends StatelessWidget {
                         [
                           civilizacaoExibida(a.civilizacao),
                           '${inteiro(a.provincias)} províncias',
-                          'prestígio ${inteiro(a.prestigio)}',
+                          // a força só como comparação (o número é trabalho do espião)
+                          if (a.forcaTexto case final f?) f else 'prestígio ${inteiro(a.prestigio)}',
                           if (a.treino) 'treino' else ?a.dono,
                         ].join(' · '),
                         style: const TextStyle(fontSize: 12, color: Cores.textoSuave),

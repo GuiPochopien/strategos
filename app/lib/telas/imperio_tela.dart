@@ -67,9 +67,12 @@ class ImperioPainel extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          const _TituloGrade(
+          _TituloGrade(
             titulo: 'Recursos',
-            ajuda: 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
+            ajuda: e.relogio
+                ? 'Quanto você tem e quanto muda a cada ${inteiro((60 / e.economia!.turnosPorHora).round())} minutos, '
+                      'sozinho. Toque num recurso para ver a conta.'
+                : 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
           ),
           Grade(
             colunas: 3,
@@ -77,15 +80,19 @@ class ImperioPainel extends StatelessWidget {
               for (final r in recursos)
                 Indicador(
                   rotulo: rotuloRecurso(r),
-                  valor: inteiro(e.recursos[r] ?? 0),
-                  detalhe: '${variacao(e.producaoPorTurno[r] ?? 0)}/turno',
+                  valor: qtd(e.recursos[r] ?? 0),
+                  detalhe: '${variacaoQtd(e.producaoPorTurno[r] ?? 0)}/turno',
                   detalheNegativo: (e.producaoPorTurno[r] ?? 0) < 0,
+                  nota: switch (e.economia?.teto[r]) {
+                    final t? => 'teto ${qtd(t)}',
+                    null => null,
+                  },
                   aoTocar: () => _explicar(context, Quadro.values.byName(r)),
                 ),
               Indicador(
                 rotulo: 'População',
-                valor: inteiro(e.populacao),
-                detalhe: 'máx. ${inteiro(e.capacidadePopulacao)}',
+                valor: qtd(e.populacao),
+                detalhe: 'máx. ${qtd(e.capacidadePopulacao)}',
                 aoTocar: () => _explicar(context, Quadro.populacao),
               ),
               Indicador(
@@ -137,28 +144,60 @@ class ImperioPainel extends StatelessWidget {
               ),
               Indicador(
                 rotulo: 'Riqueza/turno',
-                valor: inteiro(e.riquezaPorTurno),
+                valor: qtd(e.riquezaPorTurno),
                 aoTocar: () => _explicar(context, Quadro.riqueza),
               ),
             ],
           ),
           const SizedBox(height: 8),
           _PosicaoRanking(api: api, estado: e, abrir: () => abrirAba(.ranking)),
-          if (comidaPorTurno < 0) ...[
+          // quem trabalha: a população menos os soldados, até as vagas das obras
+          if (e.economia case final ec?) ...[
+            const SizedBox(height: 8),
+            Grade(
+              colunas: 3,
+              filhos: [
+                Indicador(
+                  rotulo: 'Trabalhadores',
+                  valor: qtd(ec.trabalho.trabalhadores),
+                  detalhe: 'de ${qtd(ec.trabalho.vagas)} vagas',
+                ),
+                Indicador(rotulo: 'Soldados', valor: qtd(ec.trabalho.soldados)),
+                Indicador(
+                  rotulo: 'Vagas sem gente',
+                  valor: qtd(ec.trabalho.vagasSemGente),
+                  detalhe: ec.trabalho.vagasSemGente > 0
+                      ? 'obras a ${percentual(ec.trabalho.fracao)}'
+                      : 'todas com gente',
+                  detalheNegativo: ec.trabalho.vagasSemGente > 0,
+                ),
+              ],
+            ),
+          ],
+          // economia pelo relógio: os avisos com prazo do servidor ("Sua comida acaba em 7 horas")
+          if (e.economia case final ec?)
+            for (final a in ec.avisos.where((a) => a.acaba || a.falta.inHours < 12).take(3)) ...[
+              const SizedBox(height: 12),
+              Aviso(
+                titulo: a.acaba ? '${rotuloRecurso(a.recurso)} acabando' : 'Armazém cheio',
+                texto: textoAvisoRecurso(a).replaceFirst('Atenção: ', ''),
+              ),
+            ],
+          if (comidaPorTurno < 0 && !e.relogio) ...[
             const SizedBox(height: 16),
             Aviso(
               titulo: 'Fome à vista',
               texto:
-                  'A comida cai ${inteiro(-comidaPorTurno.floor())} por turno. Sem comida, a população '
+                  'A comida cai ${qtd(-comidaPorTurno)} por turno. Sem comida, a população '
                   'encolhe e a moral cai. Construa fazendas.',
             ),
           ],
-          if ((e.producaoPorTurno['ouro'] ?? 0) < 0) ...[
+          if ((e.producaoPorTurno['ouro'] ?? 0) < 0 && !e.relogio) ...[
             const SizedBox(height: 16),
             Aviso(
               titulo: 'Ouro em queda',
               texto:
-                  'O exército custa ${inteiro(-(e.producaoPorTurno['ouro'] ?? 0).floor())} de ouro a mais do que você rende '
+                  'O exército custa ${qtd(-(e.producaoPorTurno['ouro'] ?? 0))} de ouro a mais do que você rende '
                   'por turno. Quando o ouro acabar, ${percentual(e.militar.desercaoPorTurno)} de cada tropa deserta a '
                   'cada turno. Construa mercados ou suba o imposto.',
             ),
@@ -183,11 +222,13 @@ class ImperioPainel extends StatelessWidget {
           Grade(
             colunas: 2,
             filhos: [
-              AlvoGuia(
-                ativo: guiaAcao(.governar),
-                texto: 'Toque em Governar: cada turno gasto recolhe a produção do império.',
-                child: BotaoAcao(titulo: 'Governar', destaque: true, aoTocar: () => abrirAcao(.governar)),
-              ),
+              // a economia pelo relógio produz sozinha: Governar só existe nos rounds antigos
+              if (!e.relogio)
+                AlvoGuia(
+                  ativo: guiaAcao(.governar),
+                  texto: 'Toque em Governar: cada turno gasto recolhe a produção do império.',
+                  child: BotaoAcao(titulo: 'Governar', destaque: true, aoTocar: () => abrirAcao(.governar)),
+                ),
               AlvoGuia(
                 ativo: guiaAcao(.explorar),
                 texto: 'Toque em Explorar para ganhar uma província nova.',
@@ -198,6 +239,7 @@ class ImperioPainel extends StatelessWidget {
                 texto: 'Toque em Construir.',
                 child: BotaoAcao(titulo: 'Construir', aoTocar: () => abrirAcao(.construir)),
               ),
+              if (e.relogio) BotaoAcao(titulo: 'Demolir', aoTocar: () => abrirAcao(.demolir)),
               BotaoAcao(titulo: 'Exército', aoTocar: () => abrirAba(.exercito)),
               BotaoAcao(titulo: 'Atacar', aoTocar: () => abrirAba(.atacar)),
               BotaoAcao(
@@ -221,10 +263,15 @@ class ImperioPainel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            // todas as construções custam o mesmo, e cada uma que o império já tem encarece a próxima (decisão 22)
-            'Todas custam o mesmo: agora ${inteiro((e.custoConstruir['ouro'] ?? 0).floor())} ouro, '
-            '${inteiro((e.custoConstruir['pedra'] ?? 0).floor())} pedra e '
-            '${textoTurnos((e.custoConstruir['turnos'] ?? 0).toInt())}. Cada construção nova deixa a próxima mais cara.',
+            e.relogio
+                // economia pelo relógio: cada tipo tem o seu custo e a sua manutenção (decisão 39)
+                ? 'Cada tipo tem o seu custo e gasta um pouco por turno. Cada construção nova deixa a próxima '
+                      'mais cara; demolir devolve ${percentual(e.economia!.demolirDevolve)} do custo.'
+                // todas as construções custam o mesmo, e cada uma que o império já tem encarece a próxima (decisão 22)
+                : 'Todas custam o mesmo: agora ${qtd(e.custoConstruir['ouro'] ?? 0)} ouro, '
+                      '${qtd(e.custoConstruir['pedra'] ?? 0)} pedra e '
+                      '${textoTurnos((e.custoConstruir['turnos'] ?? 0).toInt())}. Cada construção nova deixa a próxima '
+                      'mais cara.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
           const SizedBox(height: 16),

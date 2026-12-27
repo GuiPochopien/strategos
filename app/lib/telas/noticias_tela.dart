@@ -29,12 +29,12 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
   ),
   NoticiaSabotagemFeita(:final alvo, :final chance, :final espioesPerdidos) => (
     'Sua sabotagem contra ${alvo.nome} falhou (chance de ${percentual(chance)}) e ele sabe quem foi. '
-        '${espioesPerdidos == 1 ? '1 espião perdido' : '${inteiro(espioesPerdidos)} espiões perdidos'}.',
+        '${qtd(espioesPerdidos)} espiões perdidos.',
     .ruim,
   ),
   NoticiaEspionagemFalhou(:final alvo, :final chance, :final espioesPerdidos) => (
     'Sua espionagem contra ${alvo.nome} falhou (chance de ${percentual(chance)}). '
-        '${espioesPerdidos == 1 ? '1 espião perdido' : '${inteiro(espioesPerdidos)} espiões perdidos'}.',
+        '${qtd(espioesPerdidos)} espiões perdidos.',
     .ruim,
   ),
   NoticiaSabotagemSofrida(sucesso: true) => ('Sua produção foi sabotada, e não se sabe por quem.', .ruim),
@@ -86,7 +86,13 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
     null => Tom.neutro,
   };
   // decisão 35: batalhas entre alianças inimigas ganham destaque
-  return ('${b.entreInimigos ? 'Guerra! ' : ''}$texto$prestigio', tom);
+  // decisão 42: só os dois lados sabem que o engano funcionou
+  final engano = !b.enganoFuncionou
+      ? ''
+      : b.papel == 'defesa'
+      ? ' O engano funcionou: ele atacou achando que você era fraco.'
+      : ' Você foi enganado: o alvo parecia fraco.';
+  return ('${b.entreInimigos ? 'Guerra! ' : ''}$texto$prestigio$engano', tom);
 }
 
 /// Uma notícia como no protótipo: barra colorida à esquerda, texto e "há quanto".

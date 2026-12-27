@@ -54,7 +54,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   /// Começa mandando todas as tropas; o jogador tira o que quiser deixar em casa.
   late final Map<String, TextEditingController> _quantidades = {
-    for (final t in _tropasDisponiveis) t: TextEditingController(text: '${widget.estado.tropas[t]}'),
+    for (final t in _tropasDisponiveis) t: TextEditingController(text: campoDeUnidades(widget.estado.tropas[t] ?? 0)),
   };
 
   /// Ataques salvos (atualizados aqui quando o jogador salva um).
@@ -73,7 +73,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
   }
 
   Map<String, int> get _tropas => {
-    for (final MapEntry(:key, :value) in _quantidades.entries) key: int.tryParse(value.text) ?? 0,
+    for (final MapEntry(:key, :value) in _quantidades.entries) key: unidadesDoCampo(value.text),
   };
 
   int get _totalEnviado => _tropas.values.fold(0, (a, b) => a + b);
@@ -111,7 +111,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
   /// Preenche a montagem com um ataque salvo: as tropas (até o que o império tem em casa) e a formação.
   void _aplicar(Predefinicao p) => _mudou(() {
     for (final t in _tropasDisponiveis) {
-      _quantidades[t]!.text = '${(p.tropas[t] ?? 0).clamp(0, widget.estado.tropas[t] ?? 0)}';
+      _quantidades[t]!.text = campoDeUnidades((p.tropas[t] ?? 0).clamp(0, widget.estado.tropas[t] ?? 0));
     }
     final formacoes = widget.estado.combate.formacoesAtaque.map((f) => f.id);
     _formacao = formacoes.contains(p.formacao) ? p.formacao : null; // _mudou confere os requisitos
@@ -250,7 +250,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   if (p != null)
                     ActionChip(
                       avatar: const Icon(Icons.bookmark, size: 18, color: Cores.carmim),
-                      label: Text('${p.nome} · ${inteiro(p.soldados)}'),
+                      label: Text('${p.nome} · ${qtd(p.soldados)}'),
                       onPressed: () => _aplicar(p),
                     ),
               ],
@@ -287,7 +287,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               TextButton(
                 onPressed: () => _mudou(() {
                   for (final t in _tropasDisponiveis) {
-                    _quantidades[t]!.text = '${widget.estado.tropas[t]}';
+                    _quantidades[t]!.text = campoDeUnidades(widget.estado.tropas[t] ?? 0);
                   }
                 }),
                 child: const Text('Mandar todas'),
@@ -325,7 +325,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                   ].join(' · '),
                 },
                 direita: f != null && f.custoOuroPorSoldado > 0
-                    ? '${inteiro(f.custoOuroPorSoldado.floor())} ouro/soldado'
+                    ? '${qtd(f.custoOuroPorSoldado)} ouro por 100 soldados'
                     : null,
                 bloqueada: f != null && !f.atende(_tropas),
                 selecionada: id == _formacao,
@@ -387,7 +387,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     texto: 'Tudo pronto: toque para atacar.',
                     child: FilledButton(
                       onPressed: _ocupado ? null : () => _confirmar(pedido),
-                      child: Text('Atacar com ${inteiro(pedido.tropas.values.fold(0, (a, b) => a + b))}'),
+                      child: Text('Atacar com ${qtd(pedido.tropas.values.fold(0, (a, b) => a + b))}'),
                     ),
                   ),
                 ],
@@ -411,7 +411,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               texto: 'Todas as tropas já vão no ataque. Toque para ver o custo antes de confirmar.',
               child: OutlinedButton(
                 onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
-                child: Text('Ver custo: ${inteiro(_totalEnviado)} soldados, ${c.turnosAtaque} turnos'),
+                child: Text('Ver custo: ${qtd(_totalEnviado)} soldados, ${c.turnosAtaque} turnos'),
               ),
             ),
           if (_erro case final e?) Padding(padding: const .only(top: 8), child: Mensagem(.falta, e)),
@@ -548,13 +548,13 @@ class _LinhaQuantidade extends StatelessWidget {
   final VoidCallback aoMudar;
 
   void _definir(int n) {
-    controlador.text = '${n.clamp(0, disponivel)}';
+    controlador.text = campoDeUnidades(n.clamp(0, disponivel));
     aoMudar();
   }
 
   @override
   Widget build(BuildContext context) {
-    final atual = int.tryParse(controlador.text) ?? 0;
+    final atual = unidadesDoCampo(controlador.text);
     return Container(
       padding: const .only(left: 12, right: 4),
       decoration: BoxDecoration(
@@ -569,13 +569,13 @@ class _LinhaQuantidade extends StatelessWidget {
               crossAxisAlignment: .start,
               children: [
                 Text(rotuloRecurso(tipo), style: const TextStyle(fontWeight: .w600)),
-                Text('de ${inteiro(disponivel)}', style: estiloRotulo),
+                Text('de ${qtd(disponivel)}', style: estiloRotulo),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Menos 10',
-            onPressed: atual > 0 ? () => _definir(atual - 10) : null,
+            tooltip: 'Menos 100',
+            onPressed: atual > 0 ? () => _definir(atual - 1) : null,
             icon: const Icon(Icons.remove),
           ),
           SizedBox(
@@ -598,8 +598,8 @@ class _LinhaQuantidade extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Mais 10',
-            onPressed: atual < disponivel ? () => _definir(atual + 10) : null,
+            tooltip: 'Mais 100',
+            onPressed: atual < disponivel ? () => _definir(atual + 1) : null,
             icon: const Icon(Icons.add),
           ),
         ],

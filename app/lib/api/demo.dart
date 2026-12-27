@@ -70,7 +70,21 @@ class DemoJogoApi implements JogoApi {
       throw const ErroJogo('demo', _avisoAcao);
 
   @override
-  Future<ListaAlvos> alvos() async => ListaAlvos.fromJson(await _ler('alvos'));
+  Future<ListaAlvos> alvos({String? busca}) async {
+    final lista = ListaAlvos.fromJson(await _ler('alvos'));
+    if (busca == null || busca.isEmpty) return lista;
+    // modo demonstração: a busca filtra a lista gravada pelo nome
+    final b = busca.toLowerCase();
+    return ListaAlvos(
+      alcanceMin: lista.alcanceMin,
+      alcanceMax: lista.alcanceMax,
+      busca: busca,
+      alvos: [
+        for (final a in lista.alvos)
+          if (a.nome.toLowerCase().contains(b)) a,
+      ],
+    );
+  }
 
   @override
   Future<Relatorios> relatorios() async => Relatorios.fromJson(await _ler('relatorios'));

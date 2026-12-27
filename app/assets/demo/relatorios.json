@@ -2,31 +2,31 @@
  "batalhas": [
   {
    "id": "4",
-   "em": "2026-12-06T12:00:00.000Z",
+   "em": "2026-12-06T19:10:00.000Z",
    "papel": "ataque",
    "oponente": {
-    "id": "2",
-    "nome": "Treino 20"
+    "id": "1",
+    "nome": "Treino 12"
    },
    "tipo": "saque",
    "venceu": true,
    "relatorio": {
     "elo": {
-     "atacante": 14.564127121723686,
-     "defensor": -14.564127121723686
+     "atacante": 13.836754220234525,
+     "defensor": -13.836754220234525
     },
     "tipo": "saque",
     "moral": {
-     "atacante": 3,
+     "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.714052632965657,
+    "razao": 1.2321067063213549,
     "ganhos": {
-     "ouro": 411,
+     "ouro": 742,
      "fator": 1,
-     "ferro": 41,
-     "pedra": 41,
-     "comida": 308,
+     "ferro": 251,
+     "pedra": 391,
+     "comida": 855,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -35,13 +35,13 @@
      "atacante": {
       "arqueiros": 1,
       "cavalaria": 1,
-      "infantaria": 5
+      "infantaria": 1
      },
      "defensor": {
-      "arqueiros": 1,
+      "arqueiros": 0,
       "cavalaria": 0,
-      "lanceiros": 1,
-      "infantaria": 2
+      "lanceiros": 0,
+      "infantaria": 1
      }
     },
     "muralha": {
@@ -53,23 +53,25 @@
     "enviadas": {
      "arqueiros": 10,
      "cavalaria": 14,
-     "infantaria": 77
+     "infantaria": 9
     },
     "prestigio": {
-     "atacante": 17.14052632965657,
+     "atacante": 12.32106706321355,
      "defensor": 0
     },
-    "forcaAtaque": 459.9204738359156,
-    "forcaDefesa": 268.32342542490096,
+    "forcaAtaque": 190.49940748310175,
+    "forcaDefesa": 154.61275107564927,
+    "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
     "formacaoAtaque": "mercenarios",
-    "formacaoDefesa": null
+    "formacaoDefesa": null,
+    "ouroPremioDefesa": 0
    }
   },
   {
    "id": "2",
-   "em": "2026-12-06T01:00:00.000Z",
+   "em": "2026-12-06T04:40:00.000Z",
    "papel": "defesa",
    "oponente": {
     "id": "8",
@@ -85,9 +87,9 @@
     "tipo": "saque",
     "moral": {
      "atacante": -5,
-     "defensor": 3
+     "defensor": 2
     },
-    "razao": 0.29356891458617834,
+    "razao": 0.5461086696304084,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -100,7 +102,7 @@
     },
     "perdas": {
      "atacante": {
-      "infantaria": 5
+      "infantaria": 4
      },
      "defensor": {
       "arqueiros": 0,
@@ -120,17 +122,21 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 86.4008419031317,
-    "forcaDefesa": 294.3119574663563,
+    "forcaAtaque": 86.52191524966673,
+    "forcaDefesa": 158.4335134401408,
+    "prisioneiros": {
+     "infantaria": 1
+    },
     "contraInimigo": false,
     "atacanteVenceu": false,
     "formacaoAtaque": null,
-    "formacaoDefesa": null
+    "formacaoDefesa": null,
+    "ouroPremioDefesa": 250
    }
   },
   {
    "id": "1",
-   "em": "2026-12-05T21:20:00.000Z",
+   "em": "2026-12-05T22:00:00.000Z",
    "papel": "ataque",
    "oponente": {
     "id": "1",
@@ -145,16 +151,16 @@
     },
     "tipo": "saque",
     "moral": {
-     "atacante": 3,
+     "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.1177693509576558,
+    "razao": 1.169799800075411,
     "ganhos": {
-     "ouro": 268,
+     "ouro": 705,
      "fator": 1,
-     "ferro": 26,
-     "pedra": 26,
-     "comida": 201,
+     "ferro": 236,
+     "pedra": 360,
+     "comida": 812,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -163,7 +169,7 @@
      "atacante": {
       "arqueiros": 0,
       "cavalaria": 1,
-      "infantaria": 2
+      "infantaria": 1
      },
      "defensor": {
       "arqueiros": 0,
@@ -181,18 +187,20 @@
     "enviadas": {
      "arqueiros": 5,
      "cavalaria": 15,
-     "infantaria": 30
+     "infantaria": 20
     },
     "prestigio": {
-     "atacante": 11.177693509576558,
+     "atacante": 11.697998000754112,
      "defensor": 0
     },
-    "forcaAtaque": 217.44752147166,
-    "forcaDefesa": 194.53702258463292,
+    "forcaAtaque": 203.09500347640437,
+    "forcaDefesa": 173.6151805320123,
+    "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
     "formacaoAtaque": "mercenarios",
-    "formacaoDefesa": null
+    "formacaoDefesa": null,
+    "ouroPremioDefesa": 0
    }
   }
  ],
@@ -219,14 +227,14 @@
     "margemErro": 0.12625343158503105,
     "formacaoDefesa": null,
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 260.71350040967206
+    "forcaDefesaEstimada": 244.2397139814161
    }
   }
  ],
  "espionagensSofridas": [
   {
    "id": "2",
-   "em": "2026-12-06T01:30:00.000Z",
+   "em": "2026-12-06T05:10:00.000Z",
    "espiao": {
     "id": "8",
     "nome": "Liga do Norte"
@@ -236,7 +244,7 @@
  "sabotagens": [
   {
    "id": "1",
-   "em": "2026-12-05T21:20:00.000Z",
+   "em": "2026-12-05T22:00:00.000Z",
    "alvo": {
     "id": "2",
     "nome": "Treino 20"
@@ -245,7 +253,7 @@
    "relatorio": {
     "chance": 0.7763975155279503,
     "sucesso": true,
-    "sabotadaAte": "2026-12-06T03:20:00.000Z",
+    "sabotadaAte": "2026-12-06T04:00:00.000Z",
     "duracaoHoras": 6,
     "corteProducao": 0.15,
     "espioesPerdidos": 0
@@ -255,9 +263,9 @@
  "sabotagensSofridas": [
   {
    "id": "2",
-   "em": "2026-12-06T02:50:00.000Z",
+   "em": "2026-12-06T10:00:00.000Z",
    "sucesso": true,
-   "sabotadaAte": "2026-12-06T08:50:00.000Z",
+   "sabotadaAte": "2026-12-06T16:00:00.000Z",
    "sabotador": null
   }
  ]

@@ -45,6 +45,7 @@ class Indicador extends StatelessWidget {
     this.sufixo,
     this.detalhe,
     this.detalheNegativo = false,
+    this.nota,
     this.texto = false,
     this.aoTocar,
   });
@@ -54,6 +55,9 @@ class Indicador extends StatelessWidget {
   final String? sufixo;
   final String? detalhe;
   final bool detalheNegativo;
+
+  /// Uma linha a mais, em letra suave (ex.: o teto do armazém).
+  final String? nota;
 
   /// Valor é uma palavra (ex.: terreno), não um número.
   final bool texto;
@@ -94,6 +98,11 @@ class Indicador extends StatelessWidget {
                 color: detalheNegativo ? Theme.of(context).colorScheme.error : null,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
+            ),
+          if (nota case final n?)
+            Text(
+              n,
+              style: estiloRotulo.copyWith(color: Cores.textoSuave, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
         ],
       ),
@@ -558,7 +567,7 @@ String textoTurnos(int n) => n == 1 ? '1 turno' : '${inteiro(n)} turnos';
 /// "226 ouro", "5 ferro": um item por recurso maior que zero, arredondado para baixo.
 List<String> itensRecursos(Map<String, double> valores) => [
   for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-    if ((valores[r] ?? 0).floor() > 0) '${inteiro(valores[r]!.floor())} ${rotulo(r)}',
+    if ((valores[r] ?? 0).floor() > 0) '${qtd(valores[r]!)} ${rotulo(r)}',
 ];
 
 /// Quadro de uma ação com turnos (pedido do dono, revisto): o que a ação custa (turnos e recursos), o que os turnos
@@ -576,19 +585,19 @@ QuadroCusto quadroDaAcao({
   final resultado = <(String, bool)>[
     for (final r in recursos)
       if (((producao[r] ?? 0) - (custo[r] ?? 0)).floor() case final v when v != 0)
-        ('${variacao(v)} ${rotulo(r)}', v > 0),
+        ('${variacaoQtd(v)} ${rotulo(r)}', v > 0),
   ];
   return QuadroCusto(
     custo: [textoTurnos(turnosGastos), ...itensRecursos(custo)],
     tituloGanha: 'Os ${textoTurnos(turnosGastos)} rendem',
     ganha: [
       for (final r in recursos)
-        if (rende[r]! > 0) '${variacao(rende[r]!)} ${rotulo(r)}',
+        if (rende[r]! > 0) '${variacaoQtd(rende[r]!)} ${rotulo(r)}',
     ],
     tituloPerde: 'Os ${textoTurnos(turnosGastos)} consomem',
     perde: [
       for (final r in recursos)
-        if (rende[r]! < 0) '${variacao(rende[r]!)} ${rotulo(r)}',
+        if (rende[r]! < 0) '${variacaoQtd(rende[r]!)} ${rotulo(r)}',
     ],
     resultado: resultado,
     rodape: rodape,

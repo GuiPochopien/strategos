@@ -4,47 +4,11 @@
   "dia": 6,
   "dias": 14
  },
- "total": 10,
+ "total": 4,
  "dominio": {
   "lista": [
    {
     "posicao": 1,
-    "id": "6",
-    "nome": "Treino 100",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "mongois",
-    "civilizacaoNome": "Mongóis",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1443
-   },
-   {
-    "posicao": 2,
-    "id": "5",
-    "nome": "Treino 70",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "esparta",
-    "civilizacaoNome": "Esparta",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1013
-   },
-   {
-    "posicao": 3,
-    "id": "4",
-    "nome": "Treino 45",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "cartago",
-    "civilizacaoNome": "Cartago",
-    "proprio": false,
-    "sigla": null,
-    "valor": 659
-   },
-   {
-    "posicao": 4,
     "id": "7",
     "nome": "Império do Leste",
     "dono": "Demo",
@@ -53,34 +17,10 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 517
+    "valor": 392
    },
    {
-    "posicao": 5,
-    "id": "3",
-    "nome": "Treino 30",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "persia",
-    "civilizacaoNome": "Pérsia",
-    "proprio": false,
-    "sigla": null,
-    "valor": 436
-   },
-   {
-    "posicao": 6,
-    "id": "2",
-    "nome": "Treino 20",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "egito",
-    "civilizacaoNome": "Egito",
-    "proprio": false,
-    "sigla": null,
-    "valor": 291
-   },
-   {
-    "posicao": 7,
+    "posicao": 2,
     "id": "8",
     "nome": "Liga do Norte",
     "dono": "Rival",
@@ -89,10 +29,10 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
-    "valor": 255
+    "valor": 254
    },
    {
-    "posicao": 8,
+    "posicao": 3,
     "id": "9",
     "nome": "Reino do Sul",
     "dono": "Aliado",
@@ -104,7 +44,7 @@
     "valor": 245
    },
    {
-    "posicao": 9,
+    "posicao": 4,
     "id": "10",
     "nome": "Vila Nova",
     "dono": "Novato",
@@ -114,22 +54,10 @@
     "proprio": false,
     "sigla": null,
     "valor": 245
-   },
-   {
-    "posicao": 10,
-    "id": "1",
-    "nome": "Treino 12",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "roma",
-    "civilizacaoNome": "Roma",
-    "proprio": false,
-    "sigla": null,
-    "valor": 182
    }
   ],
   "voce": {
-   "posicao": 4,
+   "posicao": 1,
    "id": "7",
    "nome": "Império do Leste",
    "dono": "Demo",
@@ -138,7 +66,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 517
+   "valor": 392
   }
  },
  "estratego": {
@@ -153,70 +81,10 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 1246
+    "valor": 1245
    },
    {
     "posicao": 2,
-    "id": "1",
-    "nome": "Treino 12",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "roma",
-    "civilizacaoNome": "Roma",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1200
-   },
-   {
-    "posicao": 3,
-    "id": "3",
-    "nome": "Treino 30",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "persia",
-    "civilizacaoNome": "Pérsia",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1200
-   },
-   {
-    "posicao": 4,
-    "id": "4",
-    "nome": "Treino 45",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "cartago",
-    "civilizacaoNome": "Cartago",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1200
-   },
-   {
-    "posicao": 5,
-    "id": "5",
-    "nome": "Treino 70",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "esparta",
-    "civilizacaoNome": "Esparta",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1200
-   },
-   {
-    "posicao": 6,
-    "id": "6",
-    "nome": "Treino 100",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "mongois",
-    "civilizacaoNome": "Mongóis",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1200
-   },
-   {
-    "posicao": 7,
     "id": "9",
     "nome": "Reino do Sul",
     "dono": "Aliado",
@@ -228,7 +96,7 @@
     "valor": 1200
    },
    {
-    "posicao": 8,
+    "posicao": 3,
     "id": "10",
     "nome": "Vila Nova",
     "dono": "Novato",
@@ -240,19 +108,7 @@
     "valor": 1200
    },
    {
-    "posicao": 9,
-    "id": "2",
-    "nome": "Treino 20",
-    "dono": null,
-    "treino": true,
-    "civilizacao": "egito",
-    "civilizacaoNome": "Egito",
-    "proprio": false,
-    "sigla": null,
-    "valor": 1185
-   },
-   {
-    "posicao": 10,
+    "posicao": 4,
     "id": "8",
     "nome": "Liga do Norte",
     "dono": "Rival",
@@ -274,7 +130,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 1246
+   "valor": 1245
   }
  },
  "arrasados": {
@@ -533,6 +389,70 @@
    "valor": 0
   }
  },
+ "abatidos": {
+  "lista": [
+   {
+    "posicao": 1,
+    "id": "7",
+    "nome": "Império do Leste",
+    "dono": "Demo",
+    "treino": false,
+    "civilizacao": "cartago",
+    "civilizacaoNome": "Cartago",
+    "proprio": true,
+    "sigla": "LEG",
+    "valor": 4
+   },
+   {
+    "posicao": 2,
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
+    "treino": false,
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "proprio": false,
+    "sigla": "HRD",
+    "valor": 1
+   },
+   {
+    "posicao": 3,
+    "id": "9",
+    "nome": "Reino do Sul",
+    "dono": "Aliado",
+    "treino": false,
+    "civilizacao": "esparta",
+    "civilizacaoNome": "Esparta",
+    "proprio": false,
+    "sigla": "LEG",
+    "valor": 0
+   },
+   {
+    "posicao": 4,
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
+    "treino": false,
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "proprio": false,
+    "sigla": null,
+    "valor": 0
+   }
+  ],
+  "voce": {
+   "posicao": 1,
+   "id": "7",
+   "nome": "Império do Leste",
+   "dono": "Demo",
+   "treino": false,
+   "civilizacao": "cartago",
+   "civilizacaoNome": "Cartago",
+   "proprio": true,
+   "sigla": "LEG",
+   "valor": 4
+  }
+ },
  "aliancas": {
   "lista": [
    {
@@ -541,7 +461,7 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 762,
+    "valor": 637,
     "eloMedio": 1223,
     "propria": true
    },
@@ -551,7 +471,7 @@
     "nome": "Horda do Norte",
     "sigla": "HRD",
     "membros": 1,
-    "valor": 255,
+    "valor": 254,
     "eloMedio": 1169,
     "propria": false
    }
@@ -562,7 +482,7 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 762,
+   "valor": 637,
    "eloMedio": 1223,
    "propria": true
   }

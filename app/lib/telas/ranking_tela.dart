@@ -13,7 +13,8 @@ enum TipoRanking {
   arrasados('Arrasados', 'Vitórias que deixaram o defensor sem soldados e quase sem recursos.'),
   defesas('Defesas', 'Ataques resistidos.'),
   saque('Saque', 'Ouro, comida, pedra e ferro levados nas vitórias, somados.'),
-  conquista('Conquista', 'Províncias tomadas em invasões.');
+  conquista('Conquista', 'Províncias tomadas em invasões.'),
+  abatidos('Abatidos', 'Soldados inimigos mortos, atacando ou defendendo.');
 
   const TipoRanking(this.rotulo, this.explicacao);
 
@@ -22,6 +23,9 @@ enum TipoRanking {
 
   /// As de batalha não contam os impérios de treino nem as batalhas contra eles.
   bool get deBatalha => index >= TipoRanking.arrasados.index;
+
+  /// Contado em recursos ou soldados: o valor aparece ×100 (números maiores).
+  bool get emQuantidade => this == saque || this == abatidos;
 }
 
 /// Aba Ranking: Domínio e Estratego do round, com o próprio império sempre visível.
@@ -68,6 +72,7 @@ class _RankingPainelState extends State<RankingPainel> {
                 .defesas => r.defesas,
                 .saque => r.saque,
                 .conquista => r.conquista,
+                .abatidos => r.abatidos,
                 .alianca => null,
               };
         return RefreshIndicator(
@@ -128,7 +133,7 @@ class _RankingPainelState extends State<RankingPainel> {
                   _LinhaAlianca(linha: r.aliancas.voce!),
                 ],
               ] else if (classificacao != null) ...[
-                for (final l in classificacao.lista) _Linha(linha: l),
+                for (final l in classificacao.lista) _Linha(linha: l, emQuantidade: _tipo.emQuantidade),
                 if (classificacao.voceForaDaLista) ...[
                   const Padding(
                     padding: .symmetric(vertical: 2),
@@ -136,7 +141,7 @@ class _RankingPainelState extends State<RankingPainel> {
                       child: Text('⋯', style: TextStyle(fontSize: 18, color: Cores.textoSuave)),
                     ),
                   ),
-                  _Linha(linha: classificacao.voce!),
+                  _Linha(linha: classificacao.voce!, emQuantidade: _tipo.emQuantidade),
                 ],
               ],
             ],
@@ -150,9 +155,12 @@ class _RankingPainelState extends State<RankingPainel> {
 /// Uma linha: posição, brasão, nome, civilização · dono e o valor.
 /// Os três primeiros em ouro; o próprio império em destaque carmim.
 class _Linha extends StatelessWidget {
-  const _Linha({required this.linha});
+  const _Linha({required this.linha, this.emQuantidade = false});
 
   final LinhaRanking linha;
+
+  /// Saque e abatidos: o valor aparece ×100.
+  final bool emQuantidade;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +207,7 @@ class _Linha extends StatelessWidget {
               ],
             ),
           ),
-          Text(inteiro(l.valor), style: estiloNumero.copyWith(fontSize: 15)),
+          Text(emQuantidade ? qtd(l.valor) : inteiro(l.valor), style: estiloNumero.copyWith(fontSize: 15)),
         ],
       ),
     );

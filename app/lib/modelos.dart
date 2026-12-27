@@ -10,12 +10,14 @@ export 'modelos_aliancas.dart';
 export 'modelos_ausencia.dart';
 export 'modelos_encerramento.dart';
 export 'modelos_combate.dart';
+export 'modelos_economia.dart';
 export 'modelos_estratagemas.dart';
 export 'modelos_noticias.dart';
 export 'modelos_ranking.dart';
 export 'modelos_tutorial.dart';
 
 import 'modelos_aliancas.dart';
+import 'modelos_economia.dart';
 import 'modelos_estratagemas.dart';
 import 'modelos_tutorial.dart';
 
@@ -165,7 +167,22 @@ class EstadoImperio {
     this.imposto,
     this.clima,
     this.producaoDetalhada = const ProducaoDetalhada(fator: 1, linhas: {}),
+    this.economia,
+    this.energia,
+    this.fracoAte,
   });
+
+  /// Economia pelo relógio (decisão 39); null num round antigo (com turnos e Governar).
+  final Economia? economia;
+
+  /// Energia (decisão 40): no round novo, [turnos] é a energia; null num round antigo.
+  final Energia? energia;
+
+  /// Até quando o império parece fraco para os espiões (decisão 42), ou null.
+  final DateTime? fracoAte;
+
+  /// Round com a economia pelo relógio: sem Governar, a produção anda sozinha.
+  bool get relogio => economia != null;
 
   final String nome;
 
@@ -346,6 +363,12 @@ class EstadoImperio {
       },
       clima: ClimaDoDia.fromJson(derivados['clima'] as Map<String, dynamic>?),
       producaoDetalhada: ProducaoDetalhada.fromJson(derivados['producaoDetalhada'] as Map<String, dynamic>?),
+      economia: Economia.fromJson(derivados['economia']),
+      energia: Energia.fromJson(derivados['energia']),
+      fracoAte: switch (derivados['fracoAte']) {
+        final String t => DateTime.parse(t),
+        _ => null,
+      },
     );
   }
 
@@ -645,6 +668,32 @@ class Construir extends PedidoAcao {
   Construir comN(int n) => Construir(tipo, n);
 }
 
+/// Demolir obras (decisão 41): devolve parte do custo e libera a província.
+class Demolir extends PedidoAcao {
+  const Demolir(this.tipo, super.n);
+
+  final String tipo;
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'demolir', 'tipo': tipo, 'n': n};
+
+  @override
+  Demolir comN(int n) => Demolir(tipo, n);
+}
+
+/// Dispensar tropas (decisão 41): na hora e sem custo; a manutenção delas acaba.
+class Dispensar extends PedidoAcao {
+  const Dispensar(this.tipo, super.n);
+
+  final String tipo;
+
+  @override
+  Map<String, Object> toJson() => {'acao': 'dispensar', 'tipo': tipo, 'n': n};
+
+  @override
+  Dispensar comN(int n) => Dispensar(tipo, n);
+}
+
 class Explorar extends PedidoAcao {
   const Explorar(super.n);
 
@@ -731,6 +780,7 @@ sealed class ResultadoAcao {
           producao: _mapaNumeros(j['producao']),
           turnosGastos: (j['turnosGastos'] as num).toInt(),
           ouroPorTurnoDepois: (j['ouroPorTurnoDepois'] as num?)?.toDouble(),
+          saldoPorTurnoDepois: j['saldoPorTurnoDepois'] == null ? null : _mapaNumeros(j['saldoPorTurnoDepois']),
         )
       : AcaoRecusada(
           motivo: j['motivo'] as String,
@@ -740,7 +790,13 @@ sealed class ResultadoAcao {
 }
 
 class AcaoAceita extends ResultadoAcao {
-  const AcaoAceita({required this.custo, required this.producao, required this.turnosGastos, this.ouroPorTurnoDepois});
+  const AcaoAceita({
+    required this.custo,
+    required this.producao,
+    required this.turnosGastos,
+    this.ouroPorTurnoDepois,
+    this.saldoPorTurnoDepois,
+  });
 
   final Map<String, double> custo;
 
@@ -750,6 +806,9 @@ class AcaoAceita extends ResultadoAcao {
 
   /// Ouro por turno depois da ação; negativo quer dizer que as tropas vão desertar.
   final double? ouroPorTurnoDepois;
+
+  /// Saldo de cada recurso por turno depois da ação (economia pelo relógio), para comparar com o de agora.
+  final Map<String, double>? saldoPorTurnoDepois;
 }
 
 class AcaoRecusada extends ResultadoAcao {

@@ -84,11 +84,13 @@ try {
 
   agora = new Date(agora.getTime() + 2 * H);
   const roteiro = [
-    { acao: "construir", tipo: "mercado", n: 6 },
-    { acao: "construir", tipo: "fazenda", n: 3 },
+    // obras pedem ferro: as minas primeiro, e o tempo produz entre um passo e outro
     { acao: "construir", tipo: "mina", n: 2 },
+    { acao: "construir", tipo: "fazenda", n: 2 },
+    { acao: "construir", tipo: "mercado", n: 3 },
     { acao: "explorar", n: 4 },
-    { acao: "treinar", tipo: "infantaria", n: 40 },
+    // o limite do exército vem da população (economia pelo relógio): poucas tropas no começo
+    // (o passo do tutorial de treinar entrega 50 infantarias sozinho, que já enchem o limite)
     { acao: "treinar", tipo: "arqueiros", n: 10 },
     { acao: "reforcar_muralha", n: 2 },
     // predefinição de defesa: a primeira salva passa a defender sozinha
@@ -97,16 +99,18 @@ try {
       posicao: 0,
       nome: "Escudos",
       papel: "defesa",
-      tropas: { infantaria: 40, arqueiros: 10 },
+      tropas: { infantaria: 20, arqueiros: 10 },
       formacao: null,
     },
   ];
-  for (const p of roteiro) await exigir(u.id, p);
+  for (const p of roteiro) {
+    await exigir(u.id, p);
+    agora = new Date(agora.getTime() + H);
+  }
   await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
   await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 20 });
 
   agora = new Date(T0.getTime() + 4 * 24 * H + 9 * H); // dia 4: há desgaste e a proteção de início acabou
-  await exigir(u.id, { acao: "governar", n: 20 }); // turnos abaixo do máximo
   // Tutorial: recebe as recompensas dos primeiros passos; os outros ficam para o app mostrar.
   // (a recompensa de um passo cumprido já vem sozinha com a ação; aqui só se recebe o que faltar)
   for (
@@ -114,7 +118,6 @@ try {
       "construir_mina",
       "construir_fazenda_e_mercado",
       "explorar",
-      "governar_em_lote_5",
     ]
   ) {
     const r = await chamar("acao", u.id, { acao: "tutorial", passo });
@@ -122,6 +125,8 @@ try {
       throw new Error(`tutorial ${passo}: ${r.mensagem}`);
     }
   }
+  // dispensar abre espaço no exército para a cavalaria (o limite vem da população)
+  await exigir(u.id, { acao: "dispensar", tipo: "infantaria", n: 30 });
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
   await exigir(u.id, {
@@ -145,13 +150,12 @@ try {
     const r = await exigir(u.id, { acao: "espionar", alvo: alvo("Treino 20") });
     if (r.relatorio.sucesso) break;
   }
-  agora = new Date(agora.getTime() + 20 * 60_000);
-  await exigir(u.id, { acao: "governar", n: 15 }); // ouro para a formação
+  agora = new Date(agora.getTime() + 60 * 60_000); // energia e ouro para o ataque (o tempo produz sozinho)
   await exigir(u.id, {
     acao: "atacar",
     alvo: alvo("Treino 12"),
     tipo: "saque",
-    tropas: { infantaria: 30, arqueiros: 5, cavalaria: 15 },
+    tropas: { infantaria: 20, arqueiros: 5, cavalaria: 15 },
     formacao: null,
   });
   // Sabotagem sorteada: tenta até dar certo, para o relatório mostrar uma de cada.
@@ -159,15 +163,10 @@ try {
     const r = await exigir(u.id, { acao: "sabotar", alvo: alvo("Treino 20") });
     if (r.relatorio.sucesso) break;
   }
-  agora = new Date(agora.getTime() + 3 * H); // turnos para o resto (a sabotagem sorteada gasta até 15)
-  await exigir(u.id, { acao: "governar", n: 40 }); // ouro para a prévia da trégua
-  // um estratagema comprado com prestígio (o do tutorial só vem no último passo, e o tutorial segue em ordem):
-  // explorar rende o prestígio que falta
-  // (explora aos poucos até o prestígio bastar: o que já veio das batalhas é sorteado)
-  for (let i = 0; i < 15; i++) {
-    if ((await chamar("previa", u.id, { acao: "comprar_estratagema", n: 1 })).ok) break;
-    await exigir(u.id, { acao: "explorar", n: 1 });
-  }
+  agora = new Date(agora.getTime() + 6 * H); // energia e ouro para o resto (a sabotagem sorteada gasta muita energia)
+  // um estratagema comprado com prestígio (o do tutorial só vem no último passo, e o tutorial segue em ordem).
+  // Só neste banco local: o prestígio que falta, sem explorar demais (o império ficaria grande para os alvos de treino)
+  await sql`update imperios set prestigio = prestigio + 60 where jogador_id = ${u.id}`;
   await exigir(u.id, { acao: "comprar_estratagema", n: 1 });
   // Daqui em diante o demo fica "fora": o relatório de ausência mostra o que o rival fez.
   agora = new Date(agora.getTime() + 40 * 60_000);
@@ -192,14 +191,14 @@ try {
     if (!r.relatorio.sucesso) break;
   }
   agora = new Date(agora.getTime() + 50 * 60_000);
+  // (um ataque por alvo por dia: o rival vai a outro império de treino)
   await exigir(rival.id, {
     acao: "atacar",
-    alvo: alvo("Treino 12"),
+    alvo: alvo("Treino 30"),
     tipo: "saque",
     tropas: { infantaria: 25 },
   });
-  agora = new Date(agora.getTime() + 30 * 60_000);
-  await exigir(rival.id, { acao: "governar", n: 30 });
+  agora = new Date(agora.getTime() + 4 * H); // energia do rival para a sabotagem
   // o rival sabota o demo (até dar certo): a produção aparece cortada e a ausência avisa
   for (let i = 0; i < 20; i++) {
     const r = await exigir(rival.id, { acao: "sabotar", alvo: imperioDemo.id });
@@ -236,8 +235,8 @@ try {
   await al(u.id, { op: "mural", texto: "Combinado. Eu espiono antes e divido o relatório." });
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
   salvar("ausencia", await chamar("ausencia", u.id));
-  // de volta ao jogo: governa um pouco (ouro de sobra para a prévia da trégua, que depende do sorteio das batalhas)
-  await exigir(u.id, { acao: "governar", n: 15 });
+  // de volta ao jogo: o parecer fraco aparece na aba Atacar
+  await exigir(u.id, { acao: "parecer_fraco" });
   // um saque a um império de treino deixa um exército em marcha para a aba Exército mostrar
   const emCasa = (await chamar("estado", u.id)).estado.tropas as Record<
     string,
@@ -245,9 +244,10 @@ try {
   >;
   const { espioes: _espioes, ...soldados } = emCasa;
   soldados.infantaria -= 10; // dez ficam em casa (a prévia do ataque do demo usa 10)
+  // o mais fraco dos impérios de treino, para o saque voltar com recursos
   await exigir(u.id, {
     acao: "atacar",
-    alvo: alvo("Treino 20"),
+    alvo: alvo("Treino 12"),
     tipo: "saque",
     tropas: soldados,
     formacao: null,
@@ -257,7 +257,7 @@ try {
   await sql`alter table imperio_tutorial disable trigger imperio_tutorial_so_inclusao`;
   await sql`
     delete from imperio_tutorial where imperio_id = ${imperioDemo.id}
-    and passo not in ('construir_mina', 'construir_fazenda_e_mercado', 'explorar', 'governar_em_lote_5')`;
+    and passo not in ('construir_mina', 'construir_fazenda_e_mercado', 'explorar')`;
   await sql`alter table imperio_tutorial enable trigger imperio_tutorial_so_inclusao`;
   salvar("alianca", await chamar("alianca", u.id));
   salvar("round", await chamar("round", u.id));
@@ -274,8 +274,11 @@ try {
 
   // Uma prévia de exemplo por ação; o app de demonstração só tem estas.
   const previas = [
-    { acao: "governar", n: 5 },
     { acao: "construir", tipo: "mercado", n: 5 },
+    { acao: "construir", tipo: "mercado", n: 1 },
+    { acao: "demolir", tipo: "mercado", n: 1 },
+    { acao: "dispensar", tipo: "infantaria", n: 1 },
+    { acao: "parecer_fraco" },
     { acao: "explorar", n: 1 },
     { acao: "treinar", tipo: "infantaria", n: 10 },
     { acao: "treinar", tropas: { infantaria: 1 } },
@@ -287,7 +290,7 @@ try {
     ...[5, 10, 15, 20, 25, 30, 35, 40].map((n) => ({ acao: "imposto", n })),
     {
       acao: "atacar",
-      alvo: alvo("Treino 20"),
+      alvo: alvo("Treino 45"), // um alvo que ninguém atacou hoje (um ataque por alvo por dia)
       tipo: "invasao",
       tropas: { infantaria: 10 },
       formacao: null,

@@ -13,17 +13,22 @@ class RecompensaTutorial {
     this.tropas = const {},
     this.construcoes = const {},
     this.estratagemas = 0,
+    this.energia = false,
   });
 
   final Map<String, int> recursos;
   final int turnos;
+
+  /// Economia pelo relógio: os [turnos] da recompensa são energia.
+  final bool energia;
   final Map<String, int> tropas;
   final Map<String, int> construcoes;
   final int estratagemas;
 
   bool get vazia => recursos.isEmpty && turnos == 0 && tropas.isEmpty && construcoes.isEmpty && estratagemas == 0;
 
-  factory RecompensaTutorial.fromJson(Map<String, dynamic> j) => RecompensaTutorial(
+  factory RecompensaTutorial.fromJson(Map<String, dynamic> j, {bool energia = false}) => RecompensaTutorial(
+    energia: energia,
     recursos: _inteiros(j['recursos']),
     turnos: _i(j['turnos']),
     tropas: _inteiros(j['tropas']),
@@ -83,11 +88,11 @@ class PassoTutorial {
   /// Cumprido e com a recompensa ainda por receber.
   bool get aReceber => cumprido && !recebido;
 
-  factory PassoTutorial.fromJson(Map<String, dynamic> j) => PassoTutorial(
+  factory PassoTutorial.fromJson(Map<String, dynamic> j, {bool energia = false}) => PassoTutorial(
     passo: j['passo'] as String,
     etapa: _i(j['etapa']),
     requisito: RequisitoTutorial.fromJson(j['requisito'] as Map<String, dynamic>),
-    recompensa: RecompensaTutorial.fromJson(j['recompensa'] as Map<String, dynamic>),
+    recompensa: RecompensaTutorial.fromJson(j['recompensa'] as Map<String, dynamic>, energia: energia),
     cumprido: j['cumprido'] as bool? ?? false,
     recebido: j['recebido'] as bool? ?? false,
   );
@@ -134,7 +139,10 @@ class Tutorial {
   }
 
   factory Tutorial.fromJson(Map<String, dynamic>? j) => Tutorial(
-    passos: [for (final p in (j?['passos'] as List? ?? const [])) PassoTutorial.fromJson(p as Map<String, dynamic>)],
+    passos: [
+      for (final p in (j?['passos'] as List? ?? const []))
+        PassoTutorial.fromJson(p as Map<String, dynamic>, energia: j?['energia'] as bool? ?? false),
+    ],
     estratagemas: _i(j?['estratagemas']),
     obrigatorio: j?['obrigatorio'] as bool? ?? false,
   );

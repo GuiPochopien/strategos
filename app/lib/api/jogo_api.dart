@@ -47,7 +47,8 @@ abstract interface class JogoApi {
   Future<ResultadoEstratagema> acaoEstratagema(PedidoEstratagema pedido);
 
   /// Impérios que dá para espionar ou atacar, com o que é público.
-  Future<ListaAlvos> alvos();
+  /// Sem [busca]: os mais perto no Domínio, no alcance, e os impérios de treino. Com [busca]: pelo nome, no round todo.
+  Future<ListaAlvos> alvos({String? busca});
 
   /// Batalhas e espionagens recentes do jogador.
   Future<Relatorios> relatorios();

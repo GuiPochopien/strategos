@@ -6,7 +6,7 @@ import 'modelos_ranking.dart';
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
 /// Os rankings que dão medalha, na ordem do servidor e da tela.
-const rankingsDoRound = ['dominio', 'estratego', 'alianca', 'arrasados', 'defesas', 'saque', 'conquista'];
+const rankingsDoRound = ['dominio', 'estratego', 'alianca', 'arrasados', 'defesas', 'saque', 'conquista', 'abatidos'];
 
 class MedalhaRound {
   const MedalhaRound({
@@ -135,3 +135,6 @@ class Encerramento {
     );
   }
 }
+
+/// Rankings contados em recursos ou soldados: o valor aparece ×100, como as outras quantidades (Pacote B).
+const rankingsEmQuantidade = {'saque', 'abatidos'};

@@ -46,7 +46,8 @@ class _FolhaTreinoState extends State<FolhaTreino> {
   static const _espera = Duration(milliseconds: 300);
 
   late final Map<String, TextEditingController> _campos = {
-    for (final t in widget.estado.militar.tiposTropa) t: TextEditingController(text: '${widget.inicial[t] ?? 0}'),
+    for (final t in widget.estado.militar.tiposTropa)
+      t: TextEditingController(text: campoDeUnidades(widget.inicial[t] ?? 0)),
   };
   (TreinarTropas, ResultadoAcao)? _previa;
   bool _calculando = false;
@@ -71,7 +72,7 @@ class _FolhaTreinoState extends State<FolhaTreino> {
   }
 
   Map<String, int> get _tropas => {
-    for (final MapEntry(:key, :value) in _campos.entries) key: (int.tryParse(value.text) ?? 0).clamp(0, 1 << 30),
+    for (final MapEntry(:key, :value) in _campos.entries) key: unidadesDoCampo(value.text),
   };
 
   int get _total => _tropas.values.fold(0, (s, q) => s + q);
@@ -86,8 +87,8 @@ class _FolhaTreinoState extends State<FolhaTreino> {
   }
 
   void _somar(String tipo, int delta) {
-    final atual = int.tryParse(_campos[tipo]!.text) ?? 0;
-    _campos[tipo]!.text = '${(atual + delta).clamp(0, 1 << 30)}';
+    final atual = unidadesDoCampo(_campos[tipo]!.text);
+    _campos[tipo]!.text = campoDeUnidades((atual + delta).clamp(0, 1 << 30));
     _mudou();
   }
 
@@ -143,17 +144,17 @@ class _FolhaTreinoState extends State<FolhaTreino> {
           children: [
             const TituloTela('TREINAR TROPAS'),
             const SizedBox(height: 4),
-            LinhaValor(rotulo: 'Exército', valor: '${inteiro(m.soldados)} / ${inteiro(m.limiteExercito)} soldados'),
+            LinhaValor(rotulo: 'Exército', valor: '${qtd(m.soldados)} / ${qtd(m.limiteExercito)} soldados'),
             LinhaValor(
               rotulo: 'Treino',
-              valor: '${inteiro(m.treinoPorLote)} por ${m.turnosPorLote == 1 ? 'turno' : '${m.turnosPorLote} turnos'}',
+              valor: '${qtd(m.treinoPorLote)} por ${m.turnosPorLote == 1 ? 'turno' : '${m.turnosPorLote} turnos'}',
             ),
             const SizedBox(height: 10),
             for (final tipo in m.tiposTropa) ...[
               LinhaQuantidade(
                 chave: Key('treinar_$tipo'),
                 tipo: tipo,
-                tituloLinhas: 'Custo',
+                tituloLinhas: 'Custo de 100',
                 linhas: itensRecursos(m.custoTreino[tipo] ?? const {}),
                 campo: _campos[tipo]!,
                 aoMudar: _mudou,
@@ -265,7 +266,7 @@ class LinhaQuantidade extends StatelessWidget {
             ],
           ),
         ),
-        _botao('−', 'Menos um ${rotulo(tipo)}', () => somar(-1)),
+        _botao('−', 'Menos 100 ${rotulo(tipo)}', () => somar(-1)),
         SizedBox(
           width: 60,
           child: TextField(
@@ -279,7 +280,7 @@ class LinhaQuantidade extends StatelessWidget {
             onChanged: (_) => aoMudar(),
           ),
         ),
-        _botao('+', 'Mais um ${rotulo(tipo)}', () => somar(1)),
+        _botao('+', 'Mais 100 ${rotulo(tipo)}', () => somar(1)),
       ],
     ),
   );

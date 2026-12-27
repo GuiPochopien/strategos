@@ -65,12 +65,16 @@ void main() {
   testWidgets('tela do império mostra os números do servidor', (tester) async {
     await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    expect(find.text('${e.turnos}/${e.turnosMaximo}', findRichText: true), findsOneWidget);
-    expect(find.textContaining('+1 em'), findsOneWidget);
-    expect(find.text(inteiro(e.recursos['ouro']!)), findsOneWidget); // ouro arredondado para baixo, com milhar
-    expect(inteiro(1680), '1.680');
+    // economia pelo relógio: a energia no lugar dos turnos, com a barra e quando enche
+    expect(find.text('${e.turnos}/${e.energia!.maximo}', findRichText: true), findsOneWidget);
+    expect(find.textContaining('cheia'), findsOneWidget);
+    // números maiores: recursos ×100, arredondados para baixo, com milhar
+    expect(find.text(qtd(e.recursos['ouro']!)), findsOneWidget);
+    expect(qtd(16.809), '1.680');
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
-    expect(find.text(inteiro(e.riquezaPorTurno)), findsOneWidget);
+    expect(find.text(qtd(e.riquezaPorTurno)), findsOneWidget);
+    expect(find.text('Trabalhadores'), findsOneWidget);
+    expect(find.text('Governar'), findsNothing); // a economia anda sozinha
     expect(
       find.textContaining(RegExp('${e.civilizacao.toUpperCase()} · .* (Round acaba em|Último dia|Round encerrado)')),
       findsOneWidget,
@@ -82,11 +86,14 @@ void main() {
   ) async {
     final api = await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    await tester.tap(find.text(inteiro(e.recursos['ouro']!))); // o quadro do ouro
+    await tester.tap(find.text(qtd(e.recursos['ouro']!))); // o quadro do ouro
     await tester.pumpAndSettle();
     expect(find.text('A moeda do império.'), findsOneWidget);
     expect(find.text('Ganha com'), findsOneWidget);
     expect(find.text('Perde com'), findsOneWidget);
+    // a conta do recurso: quem produz, quem gasta, o saldo e o teto do armazém
+    expect(find.text('Saldo por turno'), findsOneWidget);
+    expect(find.text('Armazém (teto)'), findsOneWidget);
     expect(find.text('Ajustar'), findsNothing); // o imposto saiu da folha do ouro
     Navigator.of(tester.element(find.text('Ganha com'))).pop(); // fecha a folha
     await tester.pumpAndSettle();
@@ -221,14 +228,12 @@ void main() {
     await esperar(tester);
     expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
     // quadro: o custo (turnos e recursos), o que os turnos rendem e o saldo de cada recurso
+    // economia pelo relógio: construir não gasta turnos; o quadro mostra o custo e o saldo por turno antes e depois
     final p = previaDemo('construir') as AcaoAceita;
     expect(find.text('Custo'), findsOneWidget);
-    expect(find.text('•  5 turnos'), findsOneWidget);
-    expect(find.text('•  ${inteiro(p.custo['ouro']!.floor())} ouro'), findsOneWidget);
-    expect(find.text('Os 5 turnos rendem'), findsOneWidget);
-    expect(find.text('Saldo'), findsOneWidget);
-    final ouro = ((p.producao['ouro'] ?? 0) - (p.custo['ouro'] ?? 0)).floor();
-    expect(find.text('•  ${variacao(ouro)} ouro'), findsWidgets);
+    expect(find.text('•  ${qtd(p.custo['pedra']!)} pedra'), findsOneWidget);
+    expect(find.textContaining('turnos rendem'), findsNothing);
+    expect(find.text('Por turno'), findsOneWidget);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);
@@ -240,7 +245,7 @@ void main() {
     ]);
     expect(api.leiturasEstado, greaterThan(leituras));
     expect(find.byKey(const Key('quantidade')), findsNothing); // a folha fechou
-    expect(find.text('Feito: 5 mercados construídos (5 turnos).'), findsOneWidget);
+    expect(find.textContaining('Feito: 5 mercados construídos'), findsOneWidget);
   });
 
   testWidgets('lote recusado oferece o máximo possível; Máx. pergunta ao servidor', (tester) async {
@@ -254,7 +259,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('quantidade')), '10');
     await esperar(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    expect(find.text('Falta ouro. Você tem ${inteiro(e.recursos['ouro']!)}.'), findsOneWidget);
+    expect(find.text('Falta ouro. Você tem ${qtd(e.recursos['ouro']!)}.'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Explorar 10 províncias')).onPressed, isNull);
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Explorar 3 províncias'));
@@ -289,7 +294,8 @@ void main() {
 
     await tester.tap(find.text('Exército').last); // aba
     await tester.pump();
-    expect(find.textContaining('${e.soldados} / ${inteiro(e.militar.limiteExercito)} soldados'), findsOneWidget);
+    expect(find.textContaining('${qtd(e.soldados)} / ${qtd(e.militar.limiteExercito)} soldados'), findsOneWidget);
+    expect(find.text('Dispensar tropas'), findsOneWidget);
     expect(find.text('Infantaria'), findsWidgets);
     // a parte de cada tropa no exército, arredondada para baixo
     final parte = ((e.tropas['infantaria']! + (e.tropasFora['infantaria'] ?? 0)) * 100 / e.soldados + 1e-9).floor();
@@ -309,28 +315,29 @@ void main() {
     await tester.tap(find.text('Treinar tropas'));
     await esperar(tester);
     expect(find.text('TREINAR TROPAS'), findsOneWidget);
-    // custo de uma unidade, um recurso por linha (Cartago: 30 × 1,1 = 33)
-    expect(find.text('33 ouro'), findsWidgets);
-    expect(find.text('5 ferro'), findsWidgets);
+    // custo de 100 na tela (uma unidade do servidor), um recurso por linha (Cartago: 30 × 1,1 = 33 → 3.300)
+    expect(find.text('3.300 ouro'), findsWidgets);
+    expect(find.text('500 ferro'), findsWidgets);
     expect(find.textContaining('tem '), findsNothing);
     expect(api.previas, isNot(contains(containsPair('acao', 'treinar')))); // nada escolhido ainda
-    await tester.enterText(find.byKey(const Key('treinar_infantaria')), '10');
+    // de 100 em 100 na tela; o pedido vai em unidades do servidor (1.000 → 10)
+    await tester.enterText(find.byKey(const Key('treinar_infantaria')), '1000');
     await esperar(tester);
-    await tester.tap(find.bySemanticsLabel('Mais um arqueiros'));
+    await tester.tap(find.bySemanticsLabel('Mais 100 arqueiros'));
     await esperar(tester);
     expect(api.previas.last, {
       'acao': 'treinar',
       'tropas': {'infantaria': 10, 'arqueiros': 1},
     });
     expect(find.text('Custo'), findsWidgets);
-    await tester.tap(find.text('Treinar 11 tropas'));
+    await tester.tap(find.text('Treinar 1.100 tropas'));
     await esperar(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(api.acoes.last, {
       'acao': 'treinar',
       'tropas': {'infantaria': 10, 'arqueiros': 1},
     });
-    expect(find.textContaining('Feito: treino de 10 infantaria, 1 arqueiros concluído'), findsOneWidget);
+    expect(find.textContaining('Feito: treino de 1.000 infantaria, 100 arqueiros concluído'), findsOneWidget);
 
     // um exercício por dia: um toque faz, sem folha de quantidade
     await tester.tap(find.text('Fazer exercício'));
@@ -356,7 +363,7 @@ void main() {
     expect(find.text('Muralha de escudos'), findsNothing);
 
     final salvar = find.widgetWithText(FilledButton, 'Salvar Escudos');
-    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '30');
+    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '3000');
     await tester.pump();
     await tester.ensureVisible(salvar);
     await tester.tap(salvar);
@@ -393,9 +400,9 @@ void main() {
     expect(find.text('chega em 15 min'), findsOneWidget);
     expect(find.text('Saque a caminho'), findsOneWidget);
     // uma linha por recurso do saque
-    expect(find.text('+${inteiro(m.saque['ouro']!.floor())}'), findsOneWidget);
+    expect(find.text('+${qtd(m.saque['ouro']!)}'), findsOneWidget);
     // na linha da tropa, as que estão fora
-    expect(find.text('+${inteiro(e.tropasFora['infantaria']!)} em marcha'), findsOneWidget);
+    expect(find.text('+${qtd(e.tropasFora['infantaria']!)} em marcha'), findsOneWidget);
   });
 
   testWidgets('aba Exército: estratagemas (comprar e usar com prévia)', (tester) async {

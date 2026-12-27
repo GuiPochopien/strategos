@@ -137,6 +137,7 @@ class Ranking {
     this.defesas = Classificacao.vazia,
     this.saque = Classificacao.vazia,
     this.conquista = Classificacao.vazia,
+    this.abatidos = Classificacao.vazia,
     this.aliancas = const RankingAliancas(lista: [], voce: null),
   });
 
@@ -155,6 +156,9 @@ class Ranking {
   final Classificacao defesas;
   final Classificacao saque;
   final Classificacao conquista;
+
+  /// Soldados inimigos mortos, atacando ou defendendo (Pacote B).
+  final Classificacao abatidos;
   final RankingAliancas aliancas;
 
   factory Ranking.fromJson(Map<String, dynamic> j) {
@@ -170,6 +174,7 @@ class Ranking {
       defesas: Classificacao.doJson(j['defesas']),
       saque: Classificacao.doJson(j['saque']),
       conquista: Classificacao.doJson(j['conquista']),
+      abatidos: Classificacao.doJson(j['abatidos']),
       aliancas: RankingAliancas.doJson(j['aliancas']),
     );
   }

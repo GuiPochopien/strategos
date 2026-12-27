@@ -64,7 +64,7 @@ class ExercitoPainel extends StatelessWidget {
       children: [
         const TituloTela('EXÉRCITO'),
         Text(
-          '${inteiro(m.soldados)} / ${inteiro(m.limiteExercito)} soldados · ${inteiro(espioes)} espiões',
+          '${qtd(m.soldados)} / ${qtd(m.limiteExercito)} soldados · ${qtd(espioes)} espiões',
           style: const TextStyle(fontSize: 13, color: Cores.textoSuave),
         ),
         const SizedBox(height: 16),
@@ -90,11 +90,17 @@ class ExercitoPainel extends StatelessWidget {
           texto: 'Toque em Treinar tropas e escolha quantas de cada tipo.',
           child: BotaoAcao(
             titulo: 'Treinar tropas',
-            itens: ['${inteiro(m.treinoPorLote)} por turno'],
+            // economia pelo relógio: treinar não gasta turnos (o limite é o do exército)
+            itens: e.relogio ? const [] : ['${qtd(m.treinoPorLote)} por turno'],
             destaque: true,
             aoTocar: treinar,
           ),
         ),
+        // decisão 41: dispensar tropas, na hora e sem custo
+        if (e.relogio && m.soldados + espioes > 0) ...[
+          const SizedBox(height: 8),
+          BotaoAcao(titulo: 'Dispensar tropas', aoTocar: () => abrirAcao(.dispensar)),
+        ],
         const SizedBox(height: 8),
         UltimaAcao(ultimaAcao),
         const SizedBox(height: 16),
@@ -106,8 +112,8 @@ class ExercitoPainel extends StatelessWidget {
           itens: [
             if (restantes > 0) ...[
               '${variacao(m.moralExercicio, casas: 0)} moral',
-              '${inteiro((m.custoExercicio['ouro'] ?? 0).floor())} ouro',
-              textoTurnos((m.custoExercicio['turnos'] ?? 0).toInt()),
+              '${qtd(m.custoExercicio['ouro'] ?? 0)} ouro',
+              if ((m.custoExercicio['turnos'] ?? 0) > 0) textoTurnos((m.custoExercicio['turnos'] ?? 0).toInt()),
             ],
           ],
           aoTocar: restantes > 0 ? fazerExercicio : null,
@@ -161,11 +167,11 @@ class _LinhaTropa extends StatelessWidget {
                 child: Text(rotuloRecurso(tipo), style: const TextStyle(fontWeight: .w600, fontSize: 14)),
               ),
               if (fora > 0) ...[
-                Text('+${inteiro(fora)} em marcha', style: const TextStyle(fontSize: 12, color: Cores.ouroVelho)),
+                Text('+${qtd(fora)} em marcha', style: const TextStyle(fontSize: 12, color: Cores.ouroVelho)),
                 const SizedBox(width: 10),
               ],
               Text(
-                inteiro(quantidade),
+                qtd(quantidade),
                 style: const TextStyle(fontSize: 15, fontWeight: .w700, fontFeatures: [FontFeature.tabularFigures()]),
               ),
               // parte do exército (sem espiões), arredondada para baixo

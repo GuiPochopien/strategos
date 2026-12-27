@@ -35,12 +35,36 @@ void main() {
       expect(find.text(a.nomeComSigla), findsOneWidget);
     }
     expect(find.text('Espionado'), findsOneWidget); // etiquetas curtas, de largura fixa
-    expect(find.text('Fora'), findsWidgets);
+    // Pacote B: só os mais perto no Domínio, no alcance; a força só como comparação; busca por nome
+    expect(find.textContaining(RegExp('mais fraco|parecido|mais forte')), findsWidgets);
+    expect(find.byKey(const Key('buscaAlvo')), findsOneWidget);
     expect(find.text('Seus ataques'), findsOneWidget); // os ataques montados também na aba Atacar
     expect(find.byKey(const Key('ataque_todas')), findsOneWidget);
     expect(find.text('Escudos'), findsOneWidget); // a predefinição de defesa em uso
-    expect(find.textContaining('40 infantaria · 10 arqueiros'), findsOneWidget); // as tropas da defesa montada
+    // as tropas da defesa montada (números maiores: ×100)
+    expect(find.textContaining('2.000 infantaria · 1.000 arqueiros'), findsOneWidget);
     expect(find.text('Pedir trégua'), findsOneWidget);
+  });
+
+  testWidgets('alvos: busca por nome no round todo', (tester) async {
+    final api = await abrirAtacar(tester);
+    expect(api.buscas.last, isNull); // ao abrir: os mais perto no Domínio
+    await tester.enterText(find.byKey(const Key('buscaAlvo')), 'Liga');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await esperar(tester);
+    expect(api.buscas.last, 'Liga');
+  });
+
+  testWidgets('parecer fraco: na aba Atacar, com o custo em energia ou até quando vale', (tester) async {
+    await abrirAtacar(tester);
+    final e = EstadoImperio.fromJson(respostaDemo('estado'));
+    await tester.scrollUntilVisible(find.text('Pedir trégua'), 200, scrollable: find.byType(Scrollable).first);
+    if (e.fracoAte != null && DateTime.now().isBefore(e.fracoAte!)) {
+      expect(find.textContaining('Você parece fraco para os espiões até'), findsOneWidget);
+    } else {
+      expect(find.text('Parecer fraco'), findsOneWidget);
+      expect(find.text('${numeroCurto(e.energia!.acoes['parecer_fraco']!)}\u00A0energia'), findsOneWidget);
+    }
   });
 
   testWidgets('defesa em uso: um toque troca para todas as tropas, grava no servidor e recarrega', (tester) async {
@@ -75,7 +99,7 @@ void main() {
     expect(api.pedidosCombate.last, {'rota': 'previa', 'acao': 'tregua'});
     // quadro de custo: um item por recurso, inteiro
     expect(find.text('Custo'), findsOneWidget);
-    expect(find.text('•  ${inteiro(previa.custo['ouro']!.floor())} ouro'), findsOneWidget);
+    expect(find.text('•  ${qtd(previa.custo['ouro']!)} ouro'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Pedir trégua'));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'tregua'});
@@ -126,7 +150,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Espionar ${espionado.nome}'));
     await navegar(tester);
     expect(find.text('A ESPIONAGEM FALHOU'), findsOneWidget);
-    expect(find.textContaining('você perdeu 2 espiões'), findsOneWidget);
+    expect(find.textContaining('você perdeu 200 espiões'), findsOneWidget);
     expect(find.text('Espiões perdidos'), findsOneWidget);
     await tester.tap(find.text('Voltar para ${espionado.nome}'));
     await navegar(tester);
@@ -174,18 +198,18 @@ void main() {
 
     // ataque salvo (só cavalaria, que está em marcha no modo demonstração): um toque preenche as tropas,
     // limitadas ao que o império tem em casa
-    await tester.tap(find.textContaining('Cavalaria · 10'));
+    await tester.tap(find.textContaining('Cavalaria · 1.000'));
     await tester.pump();
     expect(tester.widget<TextField>(find.byKey(const Key('tropa_infantaria'))).controller!.text, '0');
     if ((e.tropas['cavalaria'] ?? 0) > 0) {
       final campo = tester.widget<TextField>(find.byKey(const Key('tropa_cavalaria')));
-      expect(campo.controller!.text, '${e.tropas['cavalaria']!.clamp(0, 10)}');
+      expect(campo.controller!.text, campoDeUnidades(e.tropas['cavalaria']!.clamp(0, 10)));
     }
     await tester.tap(find.text('Mandar todas'));
     await tester.pump();
 
     await tester.tap(find.text('Saque'));
-    await tester.enterText(find.byKey(const Key('tropa_infantaria')), '10');
+    await tester.enterText(find.byKey(const Key('tropa_infantaria')), '1000'); // 10 unidades do servidor
     await tester.pump();
     final tropas = {
       for (final t in ['infantaria', 'lanceiros', 'arqueiros', 'cavalaria', 'cerco'])
@@ -215,7 +239,7 @@ void main() {
     expect(find.textContaining('as tropas voltam em ${minutos(volta)}'), findsOneWidget);
 
     final total = tropas.values.fold(0, (a, b) => a + b);
-    await tester.tap(find.text('Atacar com ${inteiro(total)}'));
+    await tester.tap(find.text('Atacar com ${qtd(total)}'));
     await navegar(tester);
     expect(api.pedidosCombate.last['rota'], 'acao');
     expect(find.text(batalha.venceu ? 'Vitória' : 'Derrota'), findsOneWidget);
@@ -246,7 +270,8 @@ void main() {
     final historico = noticiasDoJson(
       (respostaDemo('noticias_imperios')['porImperio'] as Map<String, dynamic>)[rival.id] as Map<String, dynamic>,
     );
-    await tester.scrollUntilVisible(find.text(rival.nomeComSigla), 200);
+    // (o campo de busca também rola: a lista é o primeiro Scrollable)
+    await tester.scrollUntilVisible(find.text(rival.nomeComSigla), 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text(rival.nomeComSigla));
     await navegar(tester);
     await tester.scrollUntilVisible(find.text('Histórico público'), 200);

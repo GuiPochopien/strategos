@@ -32,7 +32,7 @@ String descreverEfeitos(Map<String, double> efeitos) => [
 String detalheFormacao(Formacao f) => [
   descreverEfeitos(f.efeitos),
   if (textoRequisitos(f) case final r when r.isNotEmpty) r,
-  if (f.custoOuroPorSoldado > 0) '${inteiro(f.custoOuroPorSoldado.floor())} ouro por soldado',
+  if (f.custoOuroPorSoldado > 0) '${qtd(f.custoOuroPorSoldado)} ouro por 100 soldados',
   if (f.civilizacao != null) 'exclusiva',
 ].join(' · ');
 
@@ -51,13 +51,13 @@ String descreverComposicao(Map<String, double> composicao) {
 /// "20 infantaria · 10 arqueiros" (só os tipos com tropas, do maior para o menor).
 String descreverTropas(Map<String, int> tropas) {
   final itens = tropas.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
-  return itens.isEmpty ? 'nenhuma tropa' : [for (final e in itens) '${inteiro(e.value)} ${rotulo(e.key)}'].join(' · ');
+  return itens.isEmpty ? 'nenhuma tropa' : [for (final e in itens) '${qtd(e.value)} ${rotulo(e.key)}'].join(' · ');
 }
 
 /// O que um relatório de espionagem diz, em uma ou duas frases.
 String descreverEspionagem(RelatorioEspionagem r) {
   if (!r.sucesso) {
-    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${inteiro(r.espioesPerdidos)}.' : '';
+    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${qtd(r.espioesPerdidos)}.' : '';
     return 'A espionagem falhou (a chance era ${percentual(r.chance)}).$perdidos';
   }
   final forca = r.forcaDefesaEstimada == null ? '?' : inteiro(r.forcaDefesaEstimada!.round());
@@ -69,7 +69,7 @@ String descreverEspionagem(RelatorioEspionagem r) {
 
 String descreverSabotagem(RelatorioSabotagem r) {
   if (!r.sucesso) {
-    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${inteiro(r.espioesPerdidos)}.' : '';
+    final perdidos = r.espioesPerdidos > 0 ? ' Espiões perdidos: ${qtd(r.espioesPerdidos)}.' : '';
     return 'A sabotagem falhou e o alvo ficou sabendo (a chance era ${percentual(r.chance)}).$perdidos';
   }
   final corte = r.corteProducao == null ? '' : ' −${percentual(r.corteProducao!)}';
@@ -80,11 +80,7 @@ String descreverSabotagem(RelatorioSabotagem r) {
 /// O relatório de espionagem em linhas "rótulo … valor", uma informação por linha.
 List<(String, String)> linhasEspionagem(RelatorioEspionagem r) {
   if (!r.sucesso) {
-    return [
-      ('Resultado', 'Falhou'),
-      ('Chance', percentual(r.chance)),
-      ('Espiões perdidos', inteiro(r.espioesPerdidos)),
-    ];
+    return [('Resultado', 'Falhou'), ('Chance', percentual(r.chance)), ('Espiões perdidos', qtd(r.espioesPerdidos))];
   }
   final itens = r.composicao.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
   return [
@@ -107,7 +103,7 @@ List<(String, String)> linhasSabotagem(RelatorioSabotagem r) => [
   if (r.sucesso && r.corteProducao != null) ('Corte', '−${percentual(r.corteProducao!)}'),
   if (r.sucesso && r.sabotadaAte != null) ('Até', dataHora(r.sabotadaAte!)),
   ('Chance', percentual(r.chance)),
-  if (r.espioesPerdidos > 0) ('Espiões perdidos', inteiro(r.espioesPerdidos)),
+  if (r.espioesPerdidos > 0) ('Espiões perdidos', qtd(r.espioesPerdidos)),
 ];
 
 /// "agora", "há 25 min", "há 3 h", ou a data.
@@ -118,3 +114,55 @@ String haQuanto(DateTime em, DateTime agora) {
   if (d.inHours < 24) return 'há ${d.inHours} h';
   return dataHora(em);
 }
+
+/// As três linhas do topo do relatório (Pacote B): o que aconteceu, por quê (o fator que mais pesou) e o que fazer
+/// agora, do ponto de vista de quem lê ([ataque] true: quem atacou).
+({String aconteceu, String porque, String fazer}) resumoBatalha(RelatorioBatalha r, {required bool ataque}) {
+  final venceu = ataque == r.atacanteVenceu;
+  int soma(Map<String, int> m) => m.entries.where((e) => e.key != 'espioes').fold(0, (s, e) => s + e.value);
+  final perdi = soma(ataque ? r.perdasAtacante : r.perdasDefensor);
+  final matei = soma(ataque ? r.perdasDefensor : r.perdasAtacante);
+  final presos = soma(r.prisioneiros);
+  final provincias = r.ganhos.provincias;
+  final soldados = '${qtd(perdi)} ${perdi == 1 ? 'soldado' : 'soldados'}';
+
+  final aconteceu = switch ((ataque, venceu)) {
+    (true, true) when provincias > 0 => 'Você tomou $provincias ${_prov(provincias)} e perdeu $soldados.',
+    (true, true) => 'Você venceu o saque e perdeu $soldados.',
+    (true, false) =>
+      'Você perdeu $soldados${presos > 0 ? ' e ${qtd(presos)} viraram prisioneiros' : ''}, sem tomar nada.',
+    (false, false) when provincias > 0 => 'Você perdeu $provincias ${_prov(provincias)} e $soldados.',
+    (false, false) => 'Você foi saqueado e perdeu $soldados.',
+    (false, true) =>
+      'Você resistiu, matou ${qtd(matei)} inimigos${presos > 0 ? ' e fez ${qtd(presos)} prisioneiros' : ''}.',
+  };
+
+  final muralha = r.muralha;
+  final porque = r.enganoFuncionou
+      ? (ataque
+            ? 'Por quê: informação falsa. O defensor parecia fraco para o seu espião, e não era.'
+            : 'Por quê: o seu truque de parecer fraco enganou o espião dele.')
+      : (r.razao >= 0.9 && r.razao <= 1.1)
+      ? 'Por quê: as forças estavam parecidas, e a sorte decidiu.'
+      : (!r.atacanteVenceu && muralha != null && muralha.antes > 0 && r.razao > 0.75)
+      ? 'Por quê: a muralha nível ${muralha.antes} segurou o ataque.'
+      : (!r.atacanteVenceu && r.formacaoDefesa != null)
+      ? 'Por quê: a formação ${nomeFormacao(r.formacaoDefesa)} reforçou a defesa.'
+      : r.atacanteVenceu
+      ? 'Por quê: o ataque foi ${decimal(r.razao, casas: 1)} vezes mais forte que a defesa.'
+      : 'Por quê: a defesa foi ${decimal(1 / r.razao, casas: 1)} vezes mais forte que o ataque.';
+
+  final fazer = switch ((ataque, venceu)) {
+    (true, true) when provincias > 0 => 'Agora: construa nas províncias novas.',
+    (true, true) => 'Agora: use o saque para construir ou treinar.',
+    (true, false) => 'Agora: espione de novo e mande mais tropas, ou escolha um alvo mais fraco.',
+    (false, false) => 'Agora: treine tropas, reforce a muralha ou peça trégua.',
+    (false, true) =>
+      presos > 0
+          ? 'Agora: os prisioneiros já lutam por você. Mantenha a defesa.'
+          : 'Agora: mantenha a defesa e espione quem atacou.',
+  };
+  return (aconteceu: aconteceu, porque: porque, fazer: fazer);
+}
+
+String _prov(int n) => n == 1 ? 'província' : 'províncias';

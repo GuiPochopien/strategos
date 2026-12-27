@@ -70,7 +70,7 @@ String numeroCurto(num v) => (v - v.round()).abs() < 0.005 ? inteiro(v.round()) 
 /// "33 ouro · 5 ferro" (omite recursos zerados); numa frase, com [separador] ', '.
 String listaCusto(Map<String, double> custo, {String separador = ' · '}) => [
   for (final r in const ['ouro', 'comida', 'pedra', 'ferro'])
-    if ((custo[r] ?? 0).floor() > 0) '${inteiro(custo[r]!.floor())} $r',
+    if ((custo[r] ?? 0).floor() > 0) '${qtd(custo[r]!)} $r',
 ].join(separador);
 
 /// "05/12 às 18:00" no horário local.
@@ -82,3 +82,23 @@ String dataHora(DateTime d) {
 
 /// Nome de civilização como aparece nas telas: em maiúsculas (ROMA, CHINA HAN).
 String civilizacaoExibida(String nome) => nome.toUpperCase();
+
+/// Números maiores (Pacote B): recursos, população, tropas, custos e mortes aparecem multiplicados por este fator, só
+/// na exibição (o servidor e o equilíbrio testado não mudam). Províncias, obras, níveis, moral, energia e percentuais
+/// ficam como estão.
+const fatorExibicao = 100;
+
+/// Quantidade para exibir (×[fatorExibicao], arredondada para baixo): 40,23 de ouro → "4.023".
+/// (a folga de 1e-6 evita que 40,23 × 100 = 4022,9999… caia para 4.022)
+String qtd(num v) => inteiro((v * fatorExibicao + 1e-6).floor());
+
+/// Variação de quantidade com sinal (×[fatorExibicao]): "+4.023", "-300".
+String variacaoQtd(num v) => '${v >= 0 ? '+' : ''}${qtd(v)}';
+
+/// Campo de quantidade de tropas: o jogador digita o número da tela (100 em 100) e o pedido leva as unidades do
+/// servidor (dividido por [fatorExibicao], para baixo). "250" → 2.
+int unidadesDoCampo(String texto) =>
+    ((int.tryParse(texto.replaceAll('.', '')) ?? 0) ~/ fatorExibicao).clamp(0, 1 << 30);
+
+/// O texto do campo para [n] unidades do servidor: 2 → "200".
+String campoDeUnidades(int n) => '${n * fatorExibicao}';

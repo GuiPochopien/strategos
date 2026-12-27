@@ -116,6 +116,8 @@ export async function estadoTutorial(sql: Sql, config: Config, imperioId: string
   return {
     estratagemas,
     obrigatorio: config.tutorialObrigatorio,
+    // economia pelo relógio: a recompensa de "turnos" é energia
+    energia: config.energia !== null,
     passos: config.tutorial.map((p) => ({
       passo: p.passo,
       etapa: p.etapa,

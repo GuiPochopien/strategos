@@ -119,7 +119,20 @@ class Alvo {
     this.sigla,
     this.aliado = false,
     this.espioesAlcancam = true,
+    this.forca,
   });
+
+  /// A força do exército dele comparada com a sua: "mais_fraco", "parecido" ou "mais_forte" (o número é trabalho do
+  /// espião); null num servidor de outra versão.
+  final String? forca;
+
+  /// "Mais fraco", "Parecido", "Mais forte".
+  String? get forcaTexto => switch (forca) {
+    'mais_fraco' => 'mais fraco',
+    'parecido' => 'parecido',
+    'mais_forte' => 'mais forte',
+    _ => null,
+  };
 
   final String id;
   final String nome;
@@ -189,6 +202,7 @@ class Alvo {
     emTregua: j['emTregua'] as bool,
     sigla: j['sigla'] as String?,
     aliado: j['aliado'] as bool? ?? false,
+    forca: j['forca'] as String?,
     espioesAlcancam: !soNoAlcance || (j['noAlcance'] as bool? ?? false),
     espionagem: switch (j['espionagem']) {
       final Map<String, dynamic> e => EspionagemValida.fromJson(e),
@@ -216,17 +230,21 @@ class EspionagemValida {
 }
 
 class ListaAlvos {
-  const ListaAlvos({required this.alcanceMin, required this.alcanceMax, required this.alvos});
+  const ListaAlvos({required this.alcanceMin, required this.alcanceMax, required this.alvos, this.busca});
 
   final int alcanceMin;
   final int alcanceMax;
   final List<Alvo> alvos;
+
+  /// O pedaço de nome buscado (a lista é do round todo), ou null (os mais perto no Domínio, no alcance).
+  final String? busca;
 
   factory ListaAlvos.fromJson(Map<String, dynamic> j) {
     final alcance = j['alcance'] as Map<String, dynamic>;
     return ListaAlvos(
       alcanceMin: _i(alcance['min']),
       alcanceMax: _i(alcance['max']),
+      busca: j['busca'] as String?,
       alvos: [
         for (final a in j['alvos'] as List)
           Alvo.fromJson(a as Map<String, dynamic>, soNoAlcance: j['espionagemSoNoAlcance'] as bool? ?? false),
@@ -303,7 +321,19 @@ class RelatorioBatalha {
     required this.prestigio,
     required this.elo,
     this.muralha,
+    this.prisioneiros = const {},
+    this.ouroPremioDefesa = 0,
+    this.enganoFuncionou = false,
   });
+
+  /// Defesa vencida (decisão 41): tropas do atacante que viraram prisioneiras do defensor.
+  final Map<String, int> prisioneiros;
+
+  /// Defesa vencida: ouro que o atacante deixou para o defensor.
+  final double ouroPremioDefesa;
+
+  /// O atacante atacou com um relatório enganado pelo "parecer fraco" do defensor (decisão 42).
+  final bool enganoFuncionou;
 
   final String tipo;
   final String? formacaoAtaque;
@@ -353,6 +383,9 @@ class RelatorioBatalha {
         ),
         _ => null,
       },
+      prisioneiros: _inteiros(j['prisioneiros']),
+      ouroPremioDefesa: _d(j['ouroPremioDefesa']),
+      enganoFuncionou: j['enganoFuncionou'] as bool? ?? false,
     );
   }
 }
@@ -609,6 +642,14 @@ class IniciarTregua extends PedidoCombate {
   Map<String, Object?> toJson() => {'acao': 'tregua'};
 }
 
+/// Parecer fraco (decisão 42): por algumas horas, quem espiona vê metade da sua força. Gasta energia.
+class ParecerFraco extends PedidoCombate {
+  const ParecerFraco();
+
+  @override
+  Map<String, Object?> toJson() => {'acao': 'parecer_fraco'};
+}
+
 /// Predefinição salva pelo jogador (ataque ou defesa): tropas por tipo e formação.
 class Predefinicao {
   const Predefinicao({required this.nome, required this.tropas, required this.formacao, this.defesa = false});
@@ -704,6 +745,7 @@ sealed class ResultadoCombate {
           duracaoTreguaHoras: (j['duracaoHoras'] as num?)?.toDouble(),
           minutosRetorno: (j['minutosRetorno'] as num?)?.toDouble(),
           voltaEm: _data(j['voltaEm']),
+          fracoAte: _data(j['fracoAte']),
         )
       : CombateRecusado(motivo: j['motivo'] as String, mensagem: j['mensagem'] as String);
 }
@@ -723,7 +765,11 @@ class CombateAceito extends ResultadoCombate {
     this.duracaoTreguaHoras,
     this.minutosRetorno,
     this.voltaEm,
+    this.fracoAte,
   });
+
+  /// Só no parecer fraco: até quando.
+  final DateTime? fracoAte;
 
   final Map<String, double> custo;
 

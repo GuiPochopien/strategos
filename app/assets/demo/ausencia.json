@@ -1,20 +1,20 @@
 {
- "desde": "2026-12-06T00:20:00.000Z",
- "horas": 11.666666666666666,
+ "desde": "2026-12-06T04:00:00.000Z",
+ "horas": 15.166666666666666,
  "turnos": {
-  "ganhos": 35,
-  "perdidos": 0
+  "ganhos": 0,
+  "perdidos": 227
  },
  "desgaste": {
   "dias": 1,
-  "prestigio": -0.03164380528729671,
+  "prestigio": -1.134344940022622,
   "muralha": 0,
   "moral": 0
  },
  "ataques": [
   {
    "id": "2",
-   "em": "2026-12-06T01:00:00.000Z",
+   "em": "2026-12-06T04:40:00.000Z",
    "atacante": {
     "id": "8",
     "nome": "Liga do Norte"
@@ -38,7 +38,7 @@
  "espionagensSofridas": [
   {
    "id": "2",
-   "em": "2026-12-06T01:30:00.000Z",
+   "em": "2026-12-06T05:10:00.000Z",
    "espiao": {
     "id": "8",
     "nome": "Liga do Norte"
@@ -48,9 +48,9 @@
  "sabotagensSofridas": [
   {
    "id": "2",
-   "em": "2026-12-06T02:50:00.000Z",
+   "em": "2026-12-06T10:00:00.000Z",
    "sucesso": true,
-   "sabotadaAte": "2026-12-06T08:50:00.000Z",
+   "sabotadaAte": "2026-12-06T16:00:00.000Z",
    "sabotador": null
   }
  ],
