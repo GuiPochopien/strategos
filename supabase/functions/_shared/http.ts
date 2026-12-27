@@ -122,7 +122,7 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           return json(200, resposta);
         }
         case "alvos":
-          return json(200, await listarAlvos(deps.sql, jogadorId, agora()));
+          return json(200, await listarAlvos(deps.sql, jogadorId, agora(), corpo));
         case "relatorios":
           return json(200, await listarRelatorios(deps.sql, jogadorId, agora()));
         case "ranking":

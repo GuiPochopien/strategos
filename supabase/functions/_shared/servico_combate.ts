@@ -10,9 +10,12 @@ import {
   alcance,
   type Config,
   criarSorteio,
+  dominio,
   encerraAoEspionar,
   espionar,
+  type EstadoImperio,
   forcaAtaqueEstimada,
+  forcaExercito,
   formacaoAutomatica,
   formacaoDaCivilizacao,
   iniciarTregua,
@@ -43,6 +46,7 @@ import {
   travarImperios,
 } from "./repositorio.ts";
 import { prepararImperio } from "./servico.ts";
+import { estadoAgora } from "./servico_ranking.ts";
 import { ehInimigo, imperiosDaAlianca, saoAliados, siglasDe } from "./servico_aliancas.ts";
 
 const MS_POR_HORA = 3_600_000;
@@ -682,21 +686,64 @@ async function predefinicao(
 }
 
 /**
- * Impérios do round que o jogador pode espionar ou atacar, com o que é público (nome,
- * civilização, províncias, prestígio) e o relatório de espionagem dele, se ainda valer.
+ * Impérios do round que o jogador pode espionar ou atacar, com o que é público (nome, civilização, províncias,
+ * prestígio), a força só como comparação (mais fraco, parecido, mais forte) e o relatório de espionagem dele, se ainda
+ * valer. Sem busca: no alcance, os mais perto no Domínio (`alvos.acima` acima e `alvos.abaixo` abaixo) e os impérios
+ * de treino. Com `corpo.busca`: os impérios do round todo com esse pedaço no nome (fora do alcance, sem atacar).
  */
-export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
+export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date, corpo?: unknown) {
   const imp = await imperioDoJogador(sql, jogadorId, false);
   if (!imp) throw semImperio();
   const config = await configPorId(sql, imp.configId);
-  const { min, max } = alcance(config, imp.estado.provincias);
-  const linhas = await sql`
+  const busca =
+    typeof corpo === "object" && corpo !== null && typeof (corpo as Record<string, unknown>).busca === "string"
+      ? ((corpo as Record<string, unknown>).busca as string).trim().slice(0, 30)
+      : "";
+  const proprio = estadoAgora(config, imp, agora);
+  const { min, max } = alcance(config, proprio.provincias);
+  const todas = await sql`
     select i.id::text as id, i.nome, i.civilizacao, i.provincias, i.prestigio, i.treino,
            i.protegido_ate, i.tregua_ate, j.nome_exibicao
     from imperios i left join jogadores j on j.id = i.jogador_id
     where i.round_id = ${imp.roundId} and i.id <> ${imp.id} and i.entrada_em <= ${agora}
-    order by abs(i.provincias - ${imp.estado.provincias}), i.id
-    limit 50`;
+      and (${busca} = '' or i.nome ilike ${"%" + busca.replace(/[%_\\]/g, "\\$&") + "%"})
+    order by i.id`;
+  // o estado de cada um até agora (províncias, Domínio e força como o dono veria)
+  const estados = new Map<string, EstadoImperio>();
+  for (const l of todas) estados.set(l.id, estadoAgora(config, (await imperioPorId(sql, l.id, false))!, agora));
+  const noAlcance = (id: string) => {
+    const p = estados.get(id)!.provincias;
+    return p >= min && p <= max;
+  };
+  let linhas;
+  if (busca !== "") {
+    linhas = todas.slice(0, config.alvos.buscaMaximo);
+  } else {
+    const meu = dominio(config, proprio);
+    const d = (id: string) => dominio(config, estados.get(id)!);
+    const jogadores = todas.filter((l) => !l.treino && noAlcance(l.id));
+    const acima = jogadores.filter((l) => d(l.id) >= meu).sort((a, b) => d(a.id) - d(b.id)).slice(
+      0,
+      config.alvos.acima,
+    );
+    const abaixo = jogadores.filter((l) => d(l.id) < meu).sort((a, b) => d(b.id) - d(a.id)).slice(
+      0,
+      config.alvos.abaixo,
+    );
+    const treino = todas.filter((l) => l.treino && noAlcance(l.id));
+    linhas = [...acima.reverse(), ...abaixo, ...treino];
+  }
+  const minhaForca = forcaExercito(config, proprio);
+  const comparar = (e: EstadoImperio) => {
+    const r = forcaExercito(config, e) / Math.max(minhaForca, 1e-9);
+    return minhaForca <= 0
+      ? (forcaExercito(config, e) > 0 ? "mais_forte" : "parecido")
+      : r < config.alvos.parecidoDe
+      ? "mais_fraco"
+      : r > config.alvos.parecidoAte
+      ? "mais_forte"
+      : "parecido";
+  };
   const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
   // decisão 35: as espionagens da aliança valem para todos os membros (a mais recente de cada alvo)
   const equipe = await imperiosDaAlianca(sql, imp.id);
@@ -720,6 +767,7 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
   const minhaAlianca = siglas.get(imp.id)?.id ?? null;
   return {
     alcance: { min: Math.ceil(min), max: Math.floor(max) },
+    busca: busca === "" ? null : busca,
     // espionar e sabotar também só no alcance (o app apaga os botões dos outros)
     espionagemSoNoAlcance: config.espionagem.soNoAlcance,
     alvos: linhas.map((l) => {
@@ -731,9 +779,11 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date) {
         treino: l.treino,
         civilizacao: l.civilizacao,
         civilizacaoNome: config.civilizacoes[l.civilizacao]?.nome ?? l.civilizacao,
-        provincias: l.provincias,
-        prestigio: Math.floor(l.prestigio),
-        noAlcance: l.provincias >= min && l.provincias <= max,
+        provincias: estados.get(l.id)!.provincias,
+        prestigio: Math.floor(estados.get(l.id)!.prestigio),
+        noAlcance: noAlcance(l.id),
+        /** A força do exército dele comparada com a sua (nunca o número). */
+        forca: comparar(estados.get(l.id)!),
         protegido: agora < l.protegido_ate,
         emTregua: l.tregua_ate !== null && agora < l.tregua_ate,
         sigla: siglas.get(l.id)?.sigla ?? null,

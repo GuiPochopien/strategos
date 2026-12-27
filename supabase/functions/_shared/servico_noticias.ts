@@ -48,6 +48,8 @@ export type Noticia =
       /** Só nas batalhas do próprio império. */
       papel: "ataque" | "defesa" | null;
       prestigio: number | null;
+      /** Só nas batalhas do próprio império: o atacante atacou enganado pelo "parecer fraco" do defensor. */
+      enganoFuncionou: boolean;
     }
     | { tipo: "espionagem_sofrida"; espiao: Participante }
     /** Só para quem espionou: a própria espionagem que falhou (alvo, chance e espiões perdidos). */
@@ -122,6 +124,8 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
       entreInimigos: b.relatorio?.contraInimigo === true,
       papel,
       prestigio,
+      // decisão 42: só os dois lados sabem que o atacante foi enganado pelo "parecer fraco" do defensor
+      enganoFuncionou: papel !== null && b.relatorio?.enganoFuncionou === true,
     });
   }
 

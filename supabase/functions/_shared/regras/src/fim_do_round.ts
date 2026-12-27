@@ -13,6 +13,8 @@ export const RANKINGS_DO_ROUND = [
   "defesas",
   "saque",
   "conquista",
+  // inimigos abatidos: soldados inimigos mortos atacando ou defendendo (título provisório, a confirmar com o dono)
+  "abatidos",
 ] as const;
 export type RankingDoRound = typeof RANKINGS_DO_ROUND[number];
 

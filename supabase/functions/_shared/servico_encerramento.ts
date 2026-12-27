@@ -31,6 +31,7 @@ export async function encerramento(sql: Sql, jogadorId: string, agora: Date) {
     defesas: r.defesas,
     saque: r.saque,
     conquista: r.conquista,
+    abatidos: r.abatidos,
   };
   const nomes = new Map<string, { nome: string; sigla: string | null }>();
   for (const k of RANKINGS_DO_ROUND) {
@@ -70,6 +71,7 @@ export async function encerramento(sql: Sql, jogadorId: string, agora: Date) {
         defesas: corta(r.defesas),
         saque: corta(r.saque),
         conquista: corta(r.conquista),
+        abatidos: corta(r.abatidos),
       },
       medalhas,
       minhas,

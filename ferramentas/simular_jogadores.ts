@@ -18,23 +18,27 @@
  * O primeiro império da lista é o "seu"; o relatório mostra a evolução dele dia a dia e o ranking final.
  */
 import { parseArgs } from "jsr:@std/cli@1/parse-args";
-import { criarBancoDeTeste } from "../supabase/testes/banco.ts";
+import { criarBancoDeTeste, jsonModoAntigo } from "../supabase/testes/banco.ts";
 import { criarHandler } from "../supabase/functions/_shared/http.ts";
 import { criarImperiosDeTreino } from "./criar_treino.ts";
 
 const args = parseArgs(Deno.args, {
-  string: ["dias", "sessoes", "civs", "saida"],
+  string: ["dias", "sessoes", "civs", "saida", "jogadores", "modo"],
 });
 const DIAS = Number(args.dias ?? 14);
 const SESSOES = (args.sessoes ?? "8,13,19,23").split(",").map(Number);
 const CIVS = (args.civs ?? "cartago,roma,egito,mongois").split(",");
 const SAIDA = args.saida ?? "relatorio_simulacao.md";
+/** Quantos jogadores automáticos (as civilizações se repetem em ordem). */
+const N_JOGADORES = Number(args.jogadores ?? CIVS.length);
+/** "relogio" (padrão: economia pelo relógio, decisões 39 a 42) ou "antigo" (turnos e governar, rounds de antes). */
+const MODO = args.modo ?? "relogio";
 
 const RAIZ = new URL("../", import.meta.url);
 // tutorial obrigatório desligado: os jogadores automáticos medem o equilíbrio do jogo, não o tutorial
 // (recebem as recompensas dos passos que cumprirem, em ordem)
 const CONFIG = {
-  ...JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ))),
+  ...(MODO === "antigo" ? jsonModoAntigo() : JSON.parse(Deno.readTextFileSync(new URL("game_config.json", RAIZ)))),
   tutorial_obrigatorio: false,
 };
 const H = 3_600_000;
@@ -219,36 +223,43 @@ async function sessao(j: Jogador, diaDoRound: number) {
   for (let guarda = 0; guarda < 200; guarda++) {
     await recarregar();
     const est = e.estado, d = e.derivados;
-    if (est.turnos < 1) break;
+    const relogio = d.economia !== null && d.economia !== undefined;
+    if (!relogio && est.turnos < 1) break;
     const c = est.construcoes as Record<string, number>;
-    const custo = d.custoConstruir;
+    let tipo = "mercado";
+    if (d.producaoPorTurno.comida < 0 || est.recursos.comida < 400) {
+      tipo = "fazenda";
+    } // diferente do simulador: com pouca renda de ouro, mercado antes de tudo (senão a manutenção
+    // das tropas do tutorial pode deixar o ouro negativo para sempre)
+    else if (d.producaoPorTurno.ouro < 10 + 0.5 * est.provincias) {
+      tipo = "mercado";
+    } else if ((c.mina ?? 0) < Math.max(2, 0.12 * est.provincias)) {
+      tipo = "mina";
+    } else if (
+      est.populacao > d.capacidadePopulacao * 0.9 &&
+      (c.casa ?? 0) < 0.3 * est.provincias
+    ) tipo = "casa";
+    // economia pelo relógio: cada obra tem o seu custo, em qualquer recurso, e não gasta turnos
+    const custo: Record<string, number> = relogio ? d.economia.obras[tipo].custo : d.custoConstruir;
     const podeConstruir = Math.min(
       d.provinciasLivres,
-      Math.floor(est.recursos.ouro / custo.ouro),
-      Math.floor(est.recursos.pedra / custo.pedra),
-      est.turnos,
+      ...Object.entries(custo).filter(([, v]) => v > 0).map(([r, v]) => Math.floor(est.recursos[r] / v)),
+      relogio ? Infinity : est.turnos,
     );
     if (podeConstruir >= 1) {
-      let tipo = "mercado";
-      if (d.producaoPorTurno.comida < 0 || est.recursos.comida < 400) {
-        tipo = "fazenda";
-      } // diferente do simulador: com pouca renda de ouro, mercado antes de tudo (senão a manutenção
-      // das tropas do tutorial pode deixar o ouro negativo para sempre)
-      else if (d.producaoPorTurno.ouro < 10 + 0.5 * est.provincias) {
-        tipo = "mercado";
-      } else if ((c.mina ?? 0) < Math.max(2, 0.12 * est.provincias)) {
-        tipo = "mina";
-      } else if (
-        est.populacao > d.capacidadePopulacao * 0.9 &&
-        (c.casa ?? 0) < 0.3 * est.provincias
-      ) tipo = "casa";
       if (
         await emLote(j, { acao: "construir", tipo }, Math.min(podeConstruir, 5))
       ) continue;
     }
-    if (est.turnos >= 2 && est.recursos.ouro >= d.custoExplorar.ouro) {
+    const explorar = d.custoExplorar;
+    if (
+      (relogio || est.turnos >= 2) && est.recursos.ouro >= explorar.ouro &&
+      est.recursos.comida >= (explorar.comida ?? 0)
+    ) {
       if (await emLote(j, { acao: "explorar" }, 1)) continue;
     }
+    // economia pelo relógio: a produção anda sozinha, é só esperar a próxima sessão
+    if (relogio) break;
     // governa em lotes pequenos, para voltar a construir assim que o dinheiro der
     if (!(await emLote(j, { acao: "governar" }, Math.min(est.turnos, 6)))) {
       break;
@@ -284,9 +295,7 @@ async function foto(j: Jogador, dia: number, ranking: Json) {
 
 try {
   const [cfg] = await sql`
-    insert into config_regras (versao, conteudo) values ('v0.3', ${
-    sql.json(CONFIG)
-  }) returning id`;
+    insert into config_regras (versao, conteudo) values ('v0.3', ${sql.json(CONFIG)}) returning id`;
   const [round] = await sql`
     insert into rounds (nome, config_id, inicio, fim, estado)
     values ('Simulação', ${cfg.id}, ${T0}, ${new Date(
@@ -297,9 +306,9 @@ try {
 
   agora = new Date(T0.getTime() + 1 * H);
   const jogadores: Jogador[] = [];
-  for (const [k, civ] of CIVS.entries()) {
-    const [u] =
-      await sql`insert into auth.users (email) values (${`bot${k}@teste`}) returning id`;
+  for (let k = 0; k < N_JOGADORES; k++) {
+    const civ = CIVS[k % CIVS.length];
+    const [u] = await sql`insert into auth.users (email) values (${`bot${k}@teste`}) returning id`;
     const nome = k === 0 ? `Você (${civ})` : `Bot ${k} (${civ})`;
     const r = await chamar("entrar", u.id, {
       nomeExibicao: nome,
@@ -319,13 +328,13 @@ try {
       }
     }
     agora = new Date(T0.getTime() + (dia * 24 + 23.9) * H);
-    for (const j of jogadores) {
-      await foto(j, dia + 1, await chamar("ranking", j.usuario));
+    // o ranking calcula todos os impérios: com muitos jogadores, só a foto do primeiro leva a posição
+    const rankingDoDia = await chamar("ranking", jogadores[0].usuario);
+    for (const [k, j] of jogadores.entries()) {
+      await foto(j, dia + 1, k === 0 ? rankingDoDia : {});
     }
     console.log(
-      `dia ${dia + 1} de ${DIAS} (${
-        ((performance.now() - inicio) / 1000).toFixed(0)
-      } s)`,
+      `dia ${dia + 1} de ${DIAS} (${((performance.now() - inicio) / 1000).toFixed(0)} s)`,
     );
   }
 
@@ -356,11 +365,11 @@ try {
     ].join("\n");
   const ranking = await chamar("ranking", voce.usuario);
   const linhas = [
-    `# Simulação: ${DIAS} dias, ${CIVS.length} jogadores automáticos`,
+    `# Simulação: ${DIAS} dias, ${N_JOGADORES} jogadores automáticos (${
+      MODO === "antigo" ? "regras antigas" : "economia pelo relógio"
+    })`,
     "",
-    `Sessões por dia às ${
-      SESSOES.map((h) => `${h}h`).join(", ")
-    }. Estratégia "equilibrado" do simulador, jogando`,
+    `Sessões por dia às ${SESSOES.map((h) => `${h}h`).join(", ")}. Estratégia "equilibrado" do simulador, jogando`,
     "pelas rotas do servidor real (Postgres local). Alvos: os impérios de treino e os outros jogadores.",
     "",
     `## ${voce.nome}: fim de cada dia`,
@@ -379,18 +388,16 @@ try {
     "",
     "| Jogador | Prov. | Constr. | Soldados | Prestígio | Riqueza/turno |",
     "|---|---:|---:|---:|---:|---:|",
-    ...jogadores.map((j) => {
+    ...jogadores.slice(0, 20).map((j) => {
       const d = j.dias.at(-1);
       return `| ${j.nome} | ${d.provincias} | ${d.construcoes} | ${d.soldados} | ${d.prestigio} | ${d.riqueza} |`;
     }),
     "",
     "## Ações aceitas e recusadas (todos os dias)",
     "",
-    ...jogadores.map((j) =>
+    ...jogadores.slice(0, 20).map((j) =>
       `- **${j.nome}**: ${
-        Object.entries(j.contagem).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
-          `${k} ${n}`
-        ).join(", ")
+        Object.entries(j.contagem).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")
       }`
     ),
     "",

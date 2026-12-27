@@ -4,10 +4,18 @@
  * média do Estratego). Os números vêm das regras (`dominio`, `deixouArrasado`); o prestígio já com o desgaste dos
  * dias que acabaram, como cada jogador o vê na própria tela. Só valores totais, nunca as parcelas.
  */
-import { aplicarDesgaste, deixouArrasado, diaDoRound, dominio, type EstadoImperio, type Sql } from "./deps.ts";
+import {
+  aplicarDesgaste,
+  type Config,
+  deixouArrasado,
+  diaDoRound,
+  dominio,
+  type EstadoImperio,
+  type Sql,
+} from "./deps.ts";
 import { siglasDe } from "./servico_aliancas.ts";
 import { semImperio } from "./erros.ts";
-import { aplicarMarchas, configPorId, imperioDoJogador, imperioPorId } from "./repositorio.ts";
+import { aplicarMarchas, configPorId, type Imperio, imperioDoJogador, imperioPorId } from "./repositorio.ts";
 import { economiaAte } from "./servico.ts";
 
 const MS_POR_HORA = 3_600_000;
@@ -34,6 +42,18 @@ interface Batalhas {
   defesas: number;
   saque: number;
   conquista: number;
+  /** Soldados inimigos mortos, atacando ou defendendo (espiões e prisioneiros não contam). */
+  abatidos: number;
+}
+
+/**
+ * O estado de outro império em `agora`, como o dono o veria: com a economia pelo relógio, a produção e a falta de
+ * recursos até agora; no modo antigo, o desgaste dos dias. As tropas em marcha continuam contando na força.
+ */
+export function estadoAgora(config: Config, imp: Imperio, agora: Date): EstadoImperio {
+  if (config.economiaRelogio) return economiaAte(config, imp, agora.getTime(), 0).estado;
+  const dia = diaDoRound((agora.getTime() - imp.roundInicio.getTime()) / MS_POR_HORA);
+  return aplicarDesgaste(config, aplicarMarchas(imp.estado, imp.marchas, agora).estado, dia);
 }
 
 export async function listarRanking(sql: Sql, jogadorId: string, agora: Date) {
@@ -74,11 +94,7 @@ export async function calcularRanking(
   const totais = await totaisDeBatalha(sql, config, round.id, agora);
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
-    // as tropas em marcha continuam contando na força do exército; com a economia pelo relógio, o estado de cada um
-    // é calculado até agora (produção, falta de recursos), como o próprio jogador o vê
-    const estado = config.economiaRelogio
-      ? economiaAte(config, imp, agora.getTime(), 0).estado
-      : aplicarDesgaste(config, aplicarMarchas(imp.estado, imp.marchas, agora).estado, dia);
+    const estado = estadoAgora(config, imp, agora);
     base.push({
       id: imp.id,
       nome: imp.nome,
@@ -90,7 +106,7 @@ export async function calcularRanking(
       sigla: siglas.get(imp.id)?.sigla ?? null,
       dominio: Math.floor(dominio(config, estado)),
       elo: Math.round(imp.elo),
-      ...(totais.get(imp.id) ?? { arrasados: 0, defesas: 0, saque: 0, conquista: 0 }),
+      ...(totais.get(imp.id) ?? { arrasados: 0, defesas: 0, saque: 0, conquista: 0, abatidos: 0 }),
     });
   }
 
@@ -153,6 +169,7 @@ export async function calcularRanking(
     defesas: classificar((b) => b.defesas, true),
     saque: classificar((b) => b.saque, true),
     conquista: classificar((b) => b.conquista, true),
+    abatidos: classificar((b) => b.abatidos, true),
     aliancas: {
       lista: aliancas.slice(0, TAMANHO_LISTA),
       voce: aliancas.find((a) => a.propria) ?? null,
@@ -163,7 +180,8 @@ export async function calcularRanking(
 /**
  * Arrasados (vitórias que deixam o defensor sem soldados e quase sem recursos), Defesas (ataques resistidos), Saque
  * (ouro, comida, pedra e ferro levados nas vitórias) e Conquista (províncias tomadas), por império, nas batalhas do
- * round. Batalhas contra impérios de treino só contam se `ranking.batalhas_contra_treino_contam`.
+ * round, e Inimigos Abatidos (soldados inimigos mortos atacando ou defendendo). Batalhas contra impérios de treino só
+ * contam se `ranking.batalhas_contra_treino_contam`.
  */
 async function totaisDeBatalha(
   sql: Sql,
@@ -174,16 +192,20 @@ async function totaisDeBatalha(
   const totais = new Map<string, Batalhas>();
   const de = (id: string) => {
     let t = totais.get(id);
-    if (!t) totais.set(id, t = { arrasados: 0, defesas: 0, saque: 0, conquista: 0 });
+    if (!t) totais.set(id, t = { arrasados: 0, defesas: 0, saque: 0, conquista: 0, abatidos: 0 });
     return t;
   };
   const batalhas = await sql`
     select b.atacante_id::text as atacante, b.defensor_id::text as defensor, b.atacante_venceu, b.ganhos,
-           b.defensor_depois
+           b.defensor_depois, b.perdas
     from batalhas b join imperios d on d.id = b.defensor_id
     where b.round_id = ${roundId} and b.criado_em <= ${agora}
       and (${config.rankingBatalhas.contraTreinoContam} or not d.treino)`;
+  const mortos = (p: Record<string, number> | undefined) =>
+    Object.entries(p ?? {}).reduce((s, [tipo, n]) => s + (tipo === "espioes" ? 0 : Number(n)), 0);
   for (const b of batalhas) {
+    de(b.atacante).abatidos += mortos(b.perdas?.defensor);
+    de(b.defensor).abatidos += mortos(b.perdas?.atacante);
     if (!b.atacante_venceu) {
       de(b.defensor).defesas++;
       continue;

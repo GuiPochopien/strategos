@@ -188,9 +188,11 @@
       "arrasados": "Flagelo dos Reinos",
       "defesas": "Muralha Inquebrável",
       "saque": "Rei dos Saqueadores",
-      "conquista": "Conquistador"
+      "conquista": "Conquistador", "abatidos": "Terror dos Exércitos"
     }
   },
+  "_alvos": "Lista de alvos (Pacote B): os impérios no alcance mais perto no Domínio (tantos acima e tantos abaixo), os de treino no alcance e a busca por nome no round todo. A força aparece só como comparação: abaixo de parecido_de = mais fraco, acima de parecido_ate = mais forte (força do exército do ranking).",
+  "alvos": { "acima": 7, "abaixo": 7, "busca_maximo": 20, "parecido_de": 0.8, "parecido_ate": 1.25 },
   "entrada_tardia": {
     "turnos": { "base": 36, "por_dia_passado": 24, "max": 300 },
     "ouro": { "base": 2000, "por_dia_passado": 500 },

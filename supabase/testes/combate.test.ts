@@ -84,7 +84,8 @@ Deno.test("combate no servidor", async (t) => {
     await t.step("alvos: só dados públicos, alcance e impérios de treino", async () => {
       const r = await chamar("alvos", ana);
       assertEquals(r.alcance, { min: 10, max: 40 });
-      assertEquals(r.alvos.length, 4);
+      // no alcance: os mais perto no Domínio e os impérios de treino; o de 45 províncias fica de fora
+      assertEquals(r.alvos.length, 3);
       const porId = Object.fromEntries(r.alvos.map((a: Json) => [a.id, a]));
       assertEquals(
         Object.keys(porId[t12]).sort(),
@@ -94,6 +95,7 @@ Deno.test("combate no servidor", async (t) => {
           "dono",
           "emTregua",
           "espionagem",
+          "forca",
           "id",
           "noAlcance",
           "nome",
@@ -107,8 +109,14 @@ Deno.test("combate no servidor", async (t) => {
       );
       assertEquals([porId[t12].treino, porId[t12].dono, porId[t12].protegido], [true, null, false]);
       assertEquals([porId[biaId].dono, porId[biaId].protegido], ["Bia", true]);
-      assertEquals(porId[t45].noAlcance, false);
+      assertEquals(porId[t45], undefined);
       assertEquals(porId[t12].noAlcance, true);
+      // a força só como comparação, nunca o número
+      assert(["mais_fraco", "parecido", "mais_forte"].includes(porId[t12].forca));
+      // a busca acha pelo nome no round todo, também fora do alcance
+      const busca = await chamar("alvos", ana, { busca: "treino 4" });
+      assertEquals(busca.busca, "treino 4");
+      assertEquals(busca.alvos.map((a: Json) => [a.id, a.noAlcance]), [[t45, false]]);
     });
 
     await t.step("predefinições: ataque e defesa separados, a da civilização; só a defesa em uso defende", async () => {
@@ -427,7 +435,7 @@ Deno.test("combate no servidor", async (t) => {
         "valor",
       ]);
       // rankings de batalha: os impérios de treino ficam de fora (e as batalhas contra eles não contam)
-      for (const aba of [r.arrasados, r.defesas, r.saque, r.conquista]) {
+      for (const aba of [r.arrasados, r.defesas, r.saque, r.conquista, r.abatidos]) {
         assertFalse(aba.lista.some((l: Json) => l.treino));
       }
       assertEquals(r.saque.voce.valor, 0); // Ana só atacou impérios de treino

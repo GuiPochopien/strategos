@@ -292,6 +292,8 @@ export interface Config {
   dominio: { provincias: number; riquezaBruta: number; forcaExercito: number; prestigio: number };
   /** Fim do round: medalhas dos primeiros de cada ranking e o título de cada um. */
   fimDoRound: { medalhas: string[]; mostradosPorRanking: number; titulos: Record<string, string> };
+  /** Lista de alvos: tantos acima e abaixo no Domínio, o máximo da busca e a faixa de força "parecida". */
+  alvos: { acima: number; abaixo: number; buscaMaximo: number; parecidoDe: number; parecidoAte: number };
   /** Rankings de batalha: o que conta como vitória arrasadora e se batalhas contra treino contam. */
   rankingBatalhas: { arrasadoSoldadosMax: number; arrasadoRecursosMax: number; contraTreinoContam: boolean };
   inicio: {
@@ -454,6 +456,12 @@ function pegar(raiz: unknown, caminho: string): unknown {
 function num(raiz: unknown, caminho: string): number {
   const v = pegar(raiz, caminho);
   if (typeof v !== "number" || !Number.isFinite(v)) throw new ErroConfig(caminho, "deveria ser um número");
+  return v;
+}
+
+function inteiroPositivo(raiz: unknown, caminho: string): number {
+  const v = num(raiz, caminho);
+  if (!Number.isInteger(v) || v <= 0) throw new ErroConfig(caminho, "deveria ser um inteiro maior que zero");
   return v;
 }
 
@@ -917,6 +925,13 @@ export function carregarConfig(json: unknown): Config {
       prestigio: num(json, "ranking.dominio.prestigio"),
     },
     fimDoRound: lerFimDoRound(json),
+    alvos: {
+      acima: inteiroPositivo(json, "alvos.acima"),
+      abaixo: inteiroPositivo(json, "alvos.abaixo"),
+      buscaMaximo: inteiroPositivo(json, "alvos.busca_maximo"),
+      parecidoDe: num(json, "alvos.parecido_de"),
+      parecidoAte: num(json, "alvos.parecido_ate"),
+    },
     rankingBatalhas: {
       arrasadoSoldadosMax: num(json, "ranking.arrasado.soldados_max"),
       arrasadoRecursosMax: num(json, "ranking.arrasado.recursos_max"),
