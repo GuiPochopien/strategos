@@ -141,7 +141,7 @@ String haQuanto(DateTime em, DateTime agora) {
   final porque = r.enganoFuncionou
       ? (ataque
             ? 'Por quê: informação falsa. O defensor parecia fraco para o seu espião, e não era.'
-            : 'Por quê: o seu truque de parecer fraco enganou o espião dele.')
+            : 'Por quê: a sua contraespionagem enganou o espião dele.')
       : (r.razao >= 0.9 && r.razao <= 1.1)
       ? 'Por quê: as forças estavam parecidas, e a sorte decidiu.'
       : (!r.atacanteVenceu && muralha != null && muralha.antes > 0 && r.razao > 0.75)

@@ -24,11 +24,11 @@
    "provinciasTomadas": 0,
    "entreInimigos": false,
    "papel": "ataque",
-   "prestigio": 12.32106706321355,
+   "prestigio": 12.370158093667225,
    "enganoFuncionou": false
   },
   {
-   "id": "tregua-35",
+   "id": "tregua-32",
    "em": "2026-12-06T10:00:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -40,7 +40,7 @@
    }
   },
   {
-   "id": "sabotagem-2",
+   "id": "sabotagem-4",
    "em": "2026-12-06T10:00:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
@@ -163,18 +163,6 @@
    "enganoFuncionou": false
   },
   {
-   "id": "espionagem-2",
-   "em": "2026-12-06T05:10:00.000Z",
-   "tipo": "espionagem_sofrida",
-   "espiao": {
-    "id": "8",
-    "nome": "Liga do Norte",
-    "civilizacao": "roma",
-    "civilizacaoNome": "Roma",
-    "sigla": "HRD"
-   }
-  },
-  {
    "id": "batalha-2",
    "em": "2026-12-06T04:40:00.000Z",
    "tipo": "batalha",
@@ -201,7 +189,7 @@
    "enganoFuncionou": false
   },
   {
-   "id": "sabotagem-feita-1",
+   "id": "sabotagem-feita-3",
    "em": "2026-12-05T22:00:00.000Z",
    "tipo": "sabotagem_feita",
    "alvo": {
@@ -212,10 +200,44 @@
     "sigla": null
    },
    "sucesso": true,
-   "chance": 0.7763975155279503,
+   "chance": 0.689655172413793,
    "corteProducao": 0.15,
    "sabotadaAte": "2026-12-06T04:00:00.000Z",
    "espioesPerdidos": 0
+  },
+  {
+   "id": "sabotagem-feita-2",
+   "em": "2026-12-05T22:00:00.000Z",
+   "tipo": "sabotagem_feita",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "sigla": null
+   },
+   "sucesso": false,
+   "chance": 0.7352941176470589,
+   "corteProducao": null,
+   "sabotadaAte": null,
+   "espioesPerdidos": 4
+  },
+  {
+   "id": "sabotagem-feita-1",
+   "em": "2026-12-05T22:00:00.000Z",
+   "tipo": "sabotagem_feita",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
+    "sigla": null
+   },
+   "sucesso": false,
+   "chance": 0.7763975155279503,
+   "corteProducao": null,
+   "sabotadaAte": null,
+   "espioesPerdidos": 5
   },
   {
    "id": "batalha-1",
@@ -240,7 +262,7 @@
    "provinciasTomadas": 0,
    "entreInimigos": false,
    "papel": "ataque",
-   "prestigio": 11.697998000754112,
+   "prestigio": 11.15315448942205,
    "enganoFuncionou": false
   },
   {

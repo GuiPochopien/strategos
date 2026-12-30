@@ -10,7 +10,9 @@
   },
   "terreno_proprio": false,
   "_nota_terreno_proprio": "false: o terreno sorteado de cada império não tem efeito; só vale o terreno do dia (clima_do_dia), igual para todos. true: como no simulador (defesa por terreno, minas em colina e montanha, cavalaria contra planície)",
-  "tutorial_obrigatorio": true,
+  "tutorial_obrigatorio": false,
+  "tutorial_na_entrada": true,
+  "_nota_tutorial_na_entrada": "sem tutorial no app (decisão do dono): as recompensas de todos os passos entram junto com a criação do império",
   "_nota_tutorial_obrigatorio": "enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita; governar fica sempre liberado para ninguém travar sem recursos",
   "tutorial": [
     { "etapa": 1, "passo": "construir_mina", "recompensa": { "construcao": "mina", "quantidade": 1 } },
@@ -249,7 +251,7 @@
     "excesso_populacao_por_turno": 0.01,
     "exercito": { "fracao_populacao": 0.10, "vagas_por_quartel": 20 },
     "explorar": { "base": 30, "a": 2, "b": 1.45, "comida_por_provincia": 2, "usa_maior_tamanho": false },
-    "demolir_devolve": 0.5,
+    "demolir_devolve": 0.7,
     "armazem": { "turnos": 108, "minimo": 3000, "exploracoes": 2.2 },
     "sem_comida": { "populacao": 0.003, "tropas": 0.005, "moral": -0.2, "obras_fecham": 0.004 },
     "sem_ouro": { "tropas": 0.005 },
@@ -257,7 +259,12 @@
   },
   "energia": {
     "maximo": 100, "por_hora": 15, "inicial": 100, "por_turno_antigo": 8,
-    "acoes": { "atacar": 25, "sabotar": 25, "parecer_fraco": 20, "espionar": 5 }
+    "acoes": {
+      "atacar": 25, "sabotar": 25, "parecer_fraco": 20, "espionar": 5,
+      "construir": 1, "explorar": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1
+    },
+    "treino_por_turno": 10,
+    "_nota_acoes": "construir, explorar, demolir e muralha gastam por unidade; treinar gasta 1 a cada treino_por_turno unidades (somando os tipos); dispensar não gasta"
   },
   "combate_novo": {
     "invasao": { "por_R": 0.04, "max": 0.08 },

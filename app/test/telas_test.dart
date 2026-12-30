@@ -4,6 +4,7 @@ import 'package:strategos/api/demo.dart';
 import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/componentes.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/estratagemas_secao.dart';
@@ -29,18 +30,20 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await esperar(tester);
     expect(sessao.logado, isTrue);
-    expect(find.text('Fundar império'), findsOneWidget);
+    expect(find.text('Criar império'), findsOneWidget);
   });
 
-  testWidgets('entrada no round: nomes e civilização vão para o servidor', (tester) async {
+  testWidgets('entrada no round: só o nome do império (vale também como nome do jogador) e a civilização', (
+    tester,
+  ) async {
     final api = await abrirLogado(tester, temImperio: false);
     expect(find.text('CHINA HAN'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Seu nome no jogo'), 'Ana');
+    expect(find.widgetWithText(TextFormField, 'Seu nome no jogo'), findsNothing);
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Império do Leste');
     await tester.pump();
     expect(find.text('Até 24 letras. Os outros jogadores veem este nome.'), findsOneWidget);
-    await tester.tap(find.text('Fundar Império do Leste'));
+    await tester.tap(find.text('Criar Império do Leste'));
     await tester.pump();
     expect(find.text('Falta escolher a civilização.'), findsOneWidget);
     expect(api.entradas, isEmpty);
@@ -54,10 +57,10 @@ void main() {
     expect(find.text('FORMAÇÃO EXCLUSIVA'), findsOneWidget);
     expect(find.text('Mercenários'), findsOneWidget);
     expect(find.textContaining('Muralha até nível'), findsOneWidget);
-    await tester.tap(find.text('Fundar Império do Leste'));
+    await tester.tap(find.text('Criar Império do Leste'));
     await esperar(tester);
     expect(api.entradas, [
-      {'nomeExibicao': 'Ana', 'nomeImperio': 'Império do Leste', 'civilizacao': 'cartago'},
+      {'nomeExibicao': 'Império do Leste', 'nomeImperio': 'Império do Leste', 'civilizacao': 'cartago'},
     ]);
     expect(find.text('[LEG] Império do Leste'), findsOneWidget); // título da tela do império, com a sigla da aliança
   });
@@ -65,18 +68,27 @@ void main() {
   testWidgets('tela do império mostra os números do servidor', (tester) async {
     await abrirLogado(tester);
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
-    // economia pelo relógio: a energia no lugar dos turnos, com a barra e quando enche
+    // economia pelo relógio: a energia, chamada de turnos no jogo, com a barra e quando enche
+    expect(find.text('TURNOS'), findsOneWidget);
     expect(find.text('${e.turnos}/${e.energia!.maximo}', findRichText: true), findsOneWidget);
-    expect(find.textContaining('cheia'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(cheio em .*|no máximo)$')), findsOneWidget);
+    // a produção aparece por hora
+    final ouroHora = e.porHora(e.producaoPorTurno['ouro']!);
+    expect(find.text('${variacaoQtd(ouroHora)}/h'), findsWidgets);
     // números maiores: recursos ×100, arredondados para baixo, com milhar
     expect(find.text(qtd(e.recursos['ouro']!)), findsOneWidget);
     expect(qtd(16.809), '1.680');
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
-    expect(find.text(qtd(e.riquezaPorTurno)), findsOneWidget);
-    expect(find.text('Trabalhadores'), findsOneWidget);
+    expect(find.text(qtd(e.porHora(e.riquezaPorTurno))), findsOneWidget);
+    expect(find.text('Produção total/h'), findsOneWidget);
+    // população e trabalho num quadro só
+    expect(find.text('Trabalhando nas construções'), findsOneWidget);
+    expect(find.text('No exército'), findsOneWidget);
     expect(find.text('Governar'), findsNothing); // a economia anda sozinha
+    // o topo em duas linhas fixas
+    expect(find.text('${e.civilizacao.toUpperCase()} · ${inteiro(e.provincias)} províncias'), findsOneWidget);
     expect(
-      find.textContaining(RegExp('${e.civilizacao.toUpperCase()} · .* (Round acaba em|Último dia|Round encerrado)')),
+      find.textContaining(RegExp(r'^(Round acaba em \d+ dias|Último dia do round|Round encerrado)$')),
       findsOneWidget,
     );
   });
@@ -92,7 +104,7 @@ void main() {
     expect(find.text('Ganha com'), findsOneWidget);
     expect(find.text('Perde com'), findsOneWidget);
     // a conta do recurso: quem produz, quem gasta, o saldo e o teto do armazém
-    expect(find.text('Saldo por turno'), findsOneWidget);
+    expect(find.text('Saldo por hora'), findsOneWidget);
     expect(find.text('Armazém (teto)'), findsOneWidget);
     expect(find.text('Ajustar'), findsNothing); // o imposto saiu da folha do ouro
     Navigator.of(tester.element(find.text('Ganha com'))).pop(); // fecha a folha
@@ -184,12 +196,12 @@ void main() {
       },
     );
     final t = EstadoImperio.fromJson(respostaDemo('estado')).tutorial;
-    expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsWidgets); // cartão e pílula
+    expect(find.text('TUTORIAL · PASSO 2 DE ${t.passos.length}'), findsOneWidget); // só o cartão (sem guia)
     expect(find.text('1 de ${t.passos.length} feitos'), findsOneWidget);
     final segundo = t.passos[1];
     for (final (nome, n) in linhasRecompensa(segundo.recompensa)) {
       expect(find.text(nome), findsWidgets);
-      expect(find.text('+$n'), findsWidgets);
+      expect(find.text('+${inteiro(n)}'), findsWidgets);
     }
   });
 
@@ -227,13 +239,13 @@ void main() {
     await tester.enterText(find.byKey(const Key('quantidade')), '5');
     await esperar(tester);
     expect(api.previas.last, {'acao': 'construir', 'tipo': 'mercado', 'n': 5});
-    // quadro: o custo (turnos e recursos), o que os turnos rendem e o saldo de cada recurso
-    // economia pelo relógio: construir não gasta turnos; o quadro mostra o custo e o saldo por turno antes e depois
+    // quadro: o custo (turnos e recursos) e a produção por hora antes e depois, sem "rendem" nem saldo repetido
     final p = previaDemo('construir') as AcaoAceita;
     expect(find.text('Custo'), findsOneWidget);
+    expect(find.text('•  ${textoTurnos(p.turnosGastos)}'), findsOneWidget);
     expect(find.text('•  ${qtd(p.custo['pedra']!)} pedra'), findsOneWidget);
-    expect(find.textContaining('turnos rendem'), findsNothing);
-    expect(find.text('Por turno'), findsOneWidget);
+    expect(find.textContaining('rende'), findsNothing);
+    expect(find.text('Produção por hora, depois'), findsOneWidget);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);
@@ -283,7 +295,11 @@ void main() {
 
     await tester.tap(find.text('Reforçar muralha'));
     await esperar(tester);
-    expect(find.textContaining('Nível ${e.muralha} de ${e.militar.muralhaMaximo}'), findsOneWidget);
+    expect(
+      find.textContaining('Nível ${e.muralha} → ${e.muralha + 1} (máximo ${e.militar.muralhaMaximo})'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Ao perder uma defesa'), findsOneWidget);
   });
 
   testWidgets('aba Exército: treinar com prévia e exercício', (tester) async {

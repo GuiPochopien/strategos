@@ -39,7 +39,7 @@ String textoRecompensa(RecompensaTutorial r) {
     for (final MapEntry(:key, :value) in r.construcoes.entries) mais(value, rotuloRecurso(key).toLowerCase()),
     for (final MapEntry(:key, :value) in r.recursos.entries)
       mais(value * fatorExibicao, rotuloRecurso(key).toLowerCase()),
-    if (r.turnos > 0) mais(r.turnos, r.energia ? 'de energia' : (r.turnos == 1 ? 'turno' : 'turnos')),
+    if (r.turnos > 0) mais(r.turnos, r.turnos == 1 ? 'turno' : 'turnos'),
     for (final MapEntry(:key, :value) in r.tropas.entries)
       mais(value * fatorExibicao, rotuloRecurso(key).toLowerCase()),
     if (r.estratagemas > 0) mais(r.estratagemas, r.estratagemas == 1 ? 'estratagema' : 'estratagemas'),

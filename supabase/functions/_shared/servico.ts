@@ -165,8 +165,10 @@ function resumoEconomia(config: Config, estado: EstadoImperio, ctx: Contexto, ag
     const v = conta.saldo[rec];
     const tem = estado.recursos[rec];
     if (v < 0) avisos.push({ recurso: rec, tipo: "acaba", msAte: Math.floor(Math.max(0, tem) / -v) * msTurno });
-    else if (v > 0 && tem < teto[rec]) {
-      avisos.push({ recurso: rec, tipo: "cheio", msAte: Math.ceil((teto[rec] - tem) / v) * msTurno });
+    else if (v > 0) {
+      // já cheio: msAte 0 (o app só avisa quando o armazém encheu, decisão do dono)
+      const ms = tem >= teto[rec] ? 0 : Math.ceil((teto[rec] - tem) / v) * msTurno;
+      avisos.push({ recurso: rec, tipo: "cheio", msAte: ms });
     }
   }
   const t = trabalho(config, estado);
@@ -336,7 +338,12 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       economia: config.economiaRelogio ? resumoEconomia(config, estado, ctx, agora.getTime()) : null,
       /** Energia (decisão 40): o contador `turnos` do império é a energia; null nos rounds antigos. */
       energia: config.energia
-        ? { maximo: config.energia.maximo, porHora: config.energia.porHora, acoes: config.energia.acoes }
+        ? {
+          maximo: config.energia.maximo,
+          porHora: config.energia.porHora,
+          acoes: config.energia.acoes,
+          treinoPorTurno: config.energia.treinoPorTurno,
+        }
         : null,
       /** Decisão 42: até quando o império parece fraco para os espiões, ou null. */
       fracoAte: imp.fracoAte && imp.fracoAte > agora ? imp.fracoAte.toISOString() : null,
@@ -359,7 +366,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       },
       custoConstruir,
       custoExplorar: config.economiaRelogio
-        ? { ...custoExplorarNovo(config, estado), turnos: 0 }
+        ? { ...custoExplorarNovo(config, estado), turnos: config.explorar.turnos }
         : { ouro: custoExplorar(config, provinciasParaExplorar(config, estado)), turnos: config.explorar.turnos },
       tiposConstrucao: Object.keys(config.construcoes.tipos),
       turnosMaximo: config.turnos.maximoAcumulado,

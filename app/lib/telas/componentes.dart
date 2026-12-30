@@ -579,9 +579,15 @@ QuadroCusto quadroDaAcao({
   required int turnosGastos,
   List<Widget> rodape = const [],
 }) {
-  if (turnosGastos == 0 && producao.isEmpty) return QuadroCusto(custo: itensRecursos(custo), rodape: rodape);
   const recursos = ['ouro', 'comida', 'pedra', 'ferro'];
   final rende = {for (final r in recursos) r: (producao[r] ?? 0).floor()};
+  // no modo novo os turnos não produzem: o quadro é só o custo (turnos e recursos), sem "rendem" nem saldo repetido
+  if (rende.values.every((v) => v == 0)) {
+    return QuadroCusto(
+      custo: [if (turnosGastos > 0) textoTurnos(turnosGastos), ...itensRecursos(custo)],
+      rodape: rodape,
+    );
+  }
   final resultado = <(String, bool)>[
     for (final r in recursos)
       if (((producao[r] ?? 0) - (custo[r] ?? 0)).floor() case final v when v != 0)
@@ -589,12 +595,12 @@ QuadroCusto quadroDaAcao({
   ];
   return QuadroCusto(
     custo: [textoTurnos(turnosGastos), ...itensRecursos(custo)],
-    tituloGanha: 'Os ${textoTurnos(turnosGastos)} rendem',
+    tituloGanha: turnosGastos == 1 ? '1 turno rende' : 'Os ${textoTurnos(turnosGastos)} rendem',
     ganha: [
       for (final r in recursos)
         if (rende[r]! > 0) '${variacaoQtd(rende[r]!)} ${rotulo(r)}',
     ],
-    tituloPerde: 'Os ${textoTurnos(turnosGastos)} consomem',
+    tituloPerde: turnosGastos == 1 ? '1 turno consome' : 'Os ${textoTurnos(turnosGastos)} consomem',
     perde: [
       for (final r in recursos)
         if (rende[r]! < 0) '${variacaoQtd(rende[r]!)} ${rotulo(r)}',

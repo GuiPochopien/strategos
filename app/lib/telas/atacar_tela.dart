@@ -249,12 +249,12 @@ class _SuaDefesa extends StatelessWidget {
         if (e.energia case final en? when parecerFraco != null) ...[
           const SizedBox(height: 8),
           if (e.fracoAte case final ate? when agora.isBefore(ate))
-            _Situacao('Você parece fraco para os espiões até ${dataHora(ate)}.')
+            _Situacao('Contraespionagem ativa até ${dataHora(ate)}: os espiões inimigos veem metade da sua força.')
           else
             BotaoAcao(
-              titulo: 'Parecer fraco',
+              titulo: 'Contraespionagem',
               detalhe: 'Os espiões inimigos veem metade da sua força',
-              itens: ['${numeroCurto(en.acoes['parecer_fraco'] ?? 0)} energia'],
+              itens: ['${numeroCurto(en.acoes['parecer_fraco'] ?? 0)} turnos'],
               aoTocar: parecerFraco,
             ),
         ],

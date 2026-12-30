@@ -27,7 +27,13 @@ import { listarRanking } from "./servico_ranking.ts";
 import { encerramento } from "./servico_encerramento.ts";
 import { acaoAlianca, ehPedidoAlianca, painelAlianca } from "./servico_aliancas.ts";
 import { acaoEstratagema, ehPedidoEstratagema } from "./servico_estratagemas.ts";
-import { acaoTutorial, ehPedidoTutorial, entregarPassosCumpridos, recusaDoTutorial } from "./servico_tutorial.ts";
+import {
+  acaoTutorial,
+  ehPedidoTutorial,
+  entregarPassosCumpridos,
+  entregarPresentesDaEntrada,
+  recusaDoTutorial,
+} from "./servico_tutorial.ts";
 
 export interface Dependencias {
   sql: Sql;
@@ -135,8 +141,12 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           return json(200, await relatorioAusencia(deps.sql, jogadorId, agora()));
         case "noticias":
           return json(200, await listarNoticias(deps.sql, jogadorId, corpo, agora()));
-        default:
-          return json(201, await entrarNoRound(deps.sql, jogadorId, corpo, agora()));
+        default: {
+          const quando = agora();
+          const entrada = await entrarNoRound(deps.sql, jogadorId, corpo, quando);
+          await entregarPresentesDaEntrada(deps.sql, jogadorId, quando);
+          return json(201, entrada);
+        }
       }
     } catch (e) {
       if (e instanceof ErroServico) return erro(e.status, e.codigo, e.message);

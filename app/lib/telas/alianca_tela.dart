@@ -157,7 +157,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
       ],
       BotaoAcao(
         key: const Key('fundar_alianca'),
-        titulo: 'Fundar uma aliança',
+        titulo: 'Criar uma aliança',
         detalhe: 'Você vira o líder e convida quem quiser',
         destaque: true,
         aoTocar: _ocupado || espera ? null : () => _fundar(context, p.limites),
@@ -197,7 +197,7 @@ class _AliancaPainelState extends State<AliancaPainel> {
       builder: (_) => _FolhaFundar(api: widget.api, limites: l),
     );
     if (pedido == null) return;
-    await _executar(pedido, 'a aliança [${pedido.sigla.toUpperCase()}] ${pedido.nome} foi fundada.');
+    await _executar(pedido, 'a aliança [${pedido.sigla.toUpperCase()}] ${pedido.nome} foi criada.');
   }
 
   // ---------------------------------------------------------------- com aliança
@@ -897,7 +897,7 @@ class _FolhaFundarState extends State<_FolhaFundar> {
               FilledButton(
                 key: const Key('confirmar_fundar'),
                 onPressed: pronto && !_conferindo ? _fundar : null,
-                child: Text(nome.isEmpty ? 'Fundar aliança' : 'Fundar $nome'),
+                child: Text(nome.isEmpty ? 'Criar aliança' : 'Criar $nome'),
               ),
             ],
           ),

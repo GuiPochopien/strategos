@@ -75,25 +75,25 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     perde: ['Um pouco a cada virada de dia', 'Comprar estratagemas'],
   ),
   Quadro.riqueza => (
-    titulo: 'Riqueza',
-    valor: qtd(e.riquezaPorTurno),
-    oQueE: 'Uma nota do tamanho da sua economia (não é dinheiro guardado). Conta no ranking.',
+    titulo: 'Produção total',
+    valor: qtd(e.porHora(e.riquezaPorTurno)),
+    oQueE:
+        'Tudo o que o império produz ${e.porProducao}, somado com um peso para cada recurso (como um PIB). '
+        'Não é dinheiro guardado. Conta no ranking de Domínio.',
     ganha: ['Mais construções e províncias'],
     perde: ['Perder províncias e construções'],
   ),
   Quadro.turnos when e.energia != null => (
-    titulo: 'Energia',
+    titulo: 'Turnos',
     valor: '${e.turnos}/${e.energia!.maximo}',
-    oQueE:
-        'O fôlego militar do império. A economia anda sozinha pelo relógio; a energia só é gasta por ações '
-        'contra outros impérios.',
+    oQueE: 'Toda ação gasta turnos. Eles voltam sozinhos com o tempo.',
     ganha: [
       '${numeroCurto(e.energia!.porHora)} por hora, mesmo com o app fechado',
-      'Até ${e.energia!.maximo} guardados',
+      'Até ${e.energia!.maximo} guardados. Com o contador cheio, os novos se perdem',
     ],
     perde: [
-      for (final MapEntry(:key, :value) in e.energia!.acoes.entries) '${_nomeAcaoEnergia(key)}: ${numeroCurto(value)}',
-      'Com a barra cheia, a energia nova se perde',
+      for (final MapEntry(:key, :value) in e.energia!.acoes.entries)
+        '${_nomeAcaoEnergia(key)}: ${numeroCurto(value)}${_porUnidade(key, e.energia!)}',
     ],
   ),
   Quadro.turnos => (
@@ -112,8 +112,23 @@ String _nomeAcaoEnergia(String acao) => switch (acao) {
   'atacar' => 'Atacar',
   'sabotar' => 'Sabotar',
   'espionar' => 'Espionar',
-  'parecer_fraco' => 'Parecer fraco',
+  'parecer_fraco' => 'Contraespionagem (espiões inimigos veem metade)',
+  'construir' => 'Construir',
+  'explorar' => 'Explorar',
+  'demolir' => 'Demolir',
+  'treinar' => 'Treinar',
+  'reforcar_muralha' => 'Reforçar muralha',
+  'exercicio' => 'Exercício militar',
   _ => rotuloRecurso(acao),
+};
+
+/// Por quanto vale o custo de cada ação ("por construção"); as ações de combate valem por vez.
+String _porUnidade(String acao, Energia en) => switch (acao) {
+  'construir' || 'demolir' => ' por construção',
+  'explorar' => ' por província',
+  'reforcar_muralha' => ' por nível',
+  'treinar' when en.treinoPorTurno != null => ' a cada ${qtd(en.treinoPorTurno!)} soldados',
+  _ => '',
 };
 
 /// Abre a folha do quadro (o imposto tem quadro próprio, ao lado do terreno).
@@ -172,18 +187,20 @@ class ContaRecurso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final linhas = [...?estado.producaoDetalhada.linhas[recurso]]..sort((a, b) => b.valor.compareTo(a.valor));
-    final saldo = economia.saldoPorTurno[recurso] ?? 0;
+    // por hora (decisão do dono): o servidor manda por turno de economia
+    final f = economia.turnosPorHora;
+    final saldo = (economia.saldoPorTurno[recurso] ?? 0) * f;
     final teto = economia.teto[recurso] ?? 0;
-    final aviso = economia.avisos.where((a) => a.recurso == recurso).firstOrNull;
+    final aviso = economia.avisos.where((a) => a.recurso == recurso && (a.acaba || a.msAte <= 0)).firstOrNull;
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        TituloSecao('A cada ${inteiro((60 / economia.turnosPorHora).round())} minutos'),
+        const TituloSecao('Por hora'),
         for (final l in linhas)
-          if (l.valor.abs() >= 0.5)
-            LinhaValor(rotulo: rotuloFonte(l.fonte), valor: variacaoQtd(l.valor), cor: _cor(l.valor)),
+          if ((l.valor * f).abs() >= 0.5)
+            LinhaValor(rotulo: rotuloFonte(l.fonte), valor: variacaoQtd(l.valor * f), cor: _cor(l.valor)),
         const Divider(height: 12),
-        LinhaValor(rotulo: 'Saldo por turno', valor: variacaoQtd(saldo), cor: _cor(saldo)),
+        LinhaValor(rotulo: 'Saldo por hora', valor: variacaoQtd(saldo), cor: _cor(saldo)),
         LinhaValor(rotulo: 'Armazém (teto)', valor: qtd(teto), negrito: false),
         if (aviso != null) ...[const SizedBox(height: 8), Mensagem(.atencao, textoAvisoRecurso(aviso))],
       ],
@@ -200,8 +217,14 @@ Color? _cor(double v) => v > 0
 /// "Sua comida acaba em 7 horas" / "Armazém de ouro cheio em 3 horas".
 String textoAvisoRecurso(AvisoRecurso a) {
   final quando = textoPrazo(a.falta);
-  return a.acaba ? 'Atenção: ${_seu(a.recurso)} acaba $quando.' : 'Atenção: armazém de ${a.recurso} cheio $quando.';
+  if (!a.acaba) return 'Atenção: o armazém de ${a.recurso} está cheio. ${_oRecurso(a.recurso)} parou de entrar.';
+  return 'Atenção: ${_seu(a.recurso)} acaba $quando.';
 }
+
+String _oRecurso(String recurso) => switch (recurso) {
+  'ouro' || 'ferro' => 'O $recurso',
+  _ => 'A $recurso',
+};
 
 String _seu(String recurso) => switch (recurso) {
   'ouro' || 'ferro' => 'seu $recurso',

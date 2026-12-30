@@ -55,7 +55,7 @@ class EncerramentoTela extends StatelessWidget {
               if (e.podio(k).isNotEmpty) _Podio(ranking: k, medalhas: e.podio(k), proprio: e),
             const SizedBox(height: 8),
             if (podeEntrar) ...[
-              Mensagem(.feito, 'Feito: o round "${proximo.nome}" já começou. Funde um novo império.'),
+              Mensagem(.feito, 'Feito: o round "${proximo.nome}" já começou. Crie um novo império.'),
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('entrar_proximo'),

@@ -374,6 +374,15 @@ class EstadoImperio {
 
   /// Dia do round (1 no primeiro dia) e total de dias, para o cabeçalho.
   /// "Round acaba em 3 dias" / "Último dia do round" / "Round encerrado" (pedido do dono, no lugar de "Dia X de Y").
+  /// Produção para exibir: por hora no modo novo (a economia anda sozinha), por turno gasto no antigo.
+  double porHora(double porTurno) => porTurno * (economia?.turnosPorHora ?? 1);
+
+  /// "/h" no modo novo, "/turno" no antigo.
+  String get sufixoProducao => relogio ? '/h' : '/turno';
+
+  /// "por hora" no modo novo, "por turno" no antigo.
+  String get porProducao => relogio ? 'por hora' : 'por turno';
+
   String fimDoRound(DateTime agora) {
     final horas = roundFim.difference(agora).inMinutes / 60;
     if (horas <= 0) return 'Round encerrado';

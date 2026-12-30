@@ -453,8 +453,9 @@ class _Custo extends StatelessWidget {
                 msPorTurno: msPorTurno,
               ),
             ],
-            // o ouro por turno só aparece quando ficaria negativo (o império começa a perder tropas)
-            if (ouroPorTurnoDepois case final o? when o < 0) ...[
+            // o ouro por turno só aparece quando ficaria negativo (o império começa a perder tropas); no modo novo o
+            // aviso do saldo já diz isso, e a folha mostra no máximo um aviso (decisão do dono)
+            if (ouroPorTurnoDepois case final o? when o < 0 && saldoAgora == null) ...[
               const SizedBox(height: 10),
               AvisoOuroNegativo(ouroPorTurno: o),
             ],
@@ -477,10 +478,12 @@ class _Custo extends StatelessWidget {
   }
 }
 
-/// O saldo por turno de cada recurso agora e depois da ação ("Ouro por turno  +12 → +9"), só dos que mudam.
+/// A produção por hora de cada recurso agora e depois da ação ("Ouro  +36 → +27"), só dos que mudam, e no máximo
+/// um aviso, só com o fato: o primeiro recurso que passa a cair e quando ele acaba.
 class SaldoAntesDepois extends StatelessWidget {
   const SaldoAntesDepois({super.key, required this.agora, required this.depois, this.ficam, this.msPorTurno});
 
+  /// Saldo por turno de economia (o servidor manda assim; a tela mostra por hora com [msPorTurno]).
   final Map<String, double> agora;
   final Map<String, double> depois;
 
@@ -490,30 +493,32 @@ class SaldoAntesDepois extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ms = msPorTurno;
+    final f = ms == null || ms <= 0 ? 1.0 : 3600000 / ms;
     final mudam = [
       for (final r in recursos)
-        if ((depois[r] ?? 0).floor() != (agora[r] ?? 0).floor()) r,
+        if (((depois[r] ?? 0) * f).floor() != ((agora[r] ?? 0) * f).floor()) r,
     ];
     if (mudam.isEmpty) return const SizedBox.shrink();
+    final caindo = mudam.where((r) => (depois[r] ?? 0) < 0 && (agora[r] ?? 0) >= 0).firstOrNull;
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const TituloSecao('Por turno'),
+        TituloSecao(ms == null ? 'Por turno' : 'Produção por hora, depois'),
         for (final r in mudam)
           LinhaValor(
             rotulo: rotuloRecurso(r),
-            valor: '${variacaoQtd(agora[r] ?? 0)} → ${variacaoQtd(depois[r] ?? 0)}',
+            valor: '${variacaoQtd((agora[r] ?? 0) * f)} → ${variacaoQtd((depois[r] ?? 0) * f)}',
             cor: (depois[r] ?? 0) < (agora[r] ?? 0) ? Cores.falta : Cores.verde,
           ),
-        for (final r in mudam)
-          if ((depois[r] ?? 0) < 0 && ficam != null && msPorTurno != null) ...[
-            const SizedBox(height: 4),
-            Mensagem(
-              .atencao,
-              'Atenção: com este saldo, ${rotulo(r)} acaba '
-              '${textoPrazo(Duration(milliseconds: ((ficam![r] ?? 0).clamp(0, double.infinity) / -depois[r]!).floor() * msPorTurno!))}.',
-            ),
-          ],
+        if ((caindo, ficam, ms) case (final r?, final fica?, final ms?)) ...[
+          const SizedBox(height: 4),
+          Mensagem(
+            .atencao,
+            'Atenção: depois disto, ${rotulo(r)} passa a cair e acaba '
+            '${textoPrazo(Duration(milliseconds: ((fica[r] ?? 0).clamp(0, double.infinity) / -depois[r]!).floor() * ms))}.',
+          ),
+        ],
       ],
     );
   }

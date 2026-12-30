@@ -8,7 +8,7 @@ import { criarHandler } from "../functions/_shared/http.ts";
 import { ErroServico } from "../functions/_shared/erros.ts";
 import { criarImperiosDeTreino } from "../../ferramentas/criar_treino.ts";
 
-const CONFIG_JSON = jsonModoAntigo();
+const CONFIG_JSON = { ...jsonModoAntigo(), tutorial_obrigatorio: true }; // o config atual desliga a trava (app sem tutorial)
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));
 

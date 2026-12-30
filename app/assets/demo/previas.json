@@ -20,26 +20,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4124.51968503937,
-      "ferro": 2849
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4107.51968503937,
+      "ferro": 2838
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 61.75822012394504,
+     "prestigio": 61.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 8
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 42,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -50,7 +50,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -65,11 +65,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 58,
+    "turnosGastos": 5,
+    "ouroPorTurnoDepois": 63,
     "saldoPorTurnoDepois": {
-     "ouro": 58,
-     "comida": 9,
+     "ouro": 63,
+     "comida": 10,
      "pedra": 25,
      "ferro": 14
     }
@@ -95,26 +95,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4388.51968503937,
-      "ferro": 3024
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4371.51968503937,
+      "ferro": 3013
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 57.75822012394504,
+     "prestigio": 57.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 4
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -125,7 +125,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -140,11 +140,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 30,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 35,
     "saldoPorTurnoDepois": {
-     "ouro": 30,
-     "comida": 30,
+     "ouro": 35,
+     "comida": 31,
      "pedra": 29,
      "ferro": 14
     }
@@ -170,26 +170,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4484.51968503937,
-      "ferro": 3088
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4479.51968503937,
+      "ferro": 3085
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 2
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -200,14 +200,14 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
      "ouro": 0,
      "comida": 0,
-     "pedra": -32,
-     "ferro": -21
+     "pedra": -44,
+     "ferro": -29
     },
     "producao": {
      "ouro": 0,
@@ -215,11 +215,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 16,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 21,
     "saldoPorTurnoDepois": {
-     "ouro": 16,
-     "comida": 41,
+     "ouro": 21,
+     "comida": 42,
      "pedra": 31,
      "ferro": 14
     }
@@ -245,23 +245,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 9,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -275,7 +275,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -291,10 +291,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 23,
+    "ouroPorTurnoDepois": 28,
     "saldoPorTurnoDepois": {
-     "ouro": 23,
-     "comida": 36,
+     "ouro": 28,
+     "comida": 37,
      "pedra": 30,
      "ferro": 14
     }
@@ -332,23 +332,23 @@
      "provincias": 25,
      "provinciasMax": 25,
      "recursos": {
-      "ouro": 5509,
-      "comida": 9049.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 5950,
+      "comida": 9011.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 58.75822012394504,
+     "prestigio": 58.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -362,7 +362,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -378,10 +378,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 25,
+    "ouroPorTurnoDepois": 29,
     "saldoPorTurnoDepois": {
-     "ouro": 25,
-     "comida": 38,
+     "ouro": 29,
+     "comida": 39,
      "pedra": 30,
      "ferro": 14
     }
@@ -407,26 +407,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5409,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3017
+      "ouro": 5850,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3006
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 20,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -437,7 +437,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -452,11 +452,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 20,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 25,
     "saldoPorTurnoDepois": {
-     "ouro": 20,
-     "comida": 33,
+     "ouro": 25,
+     "comida": 34,
      "pedra": 30,
      "ferro": 14
     }
@@ -485,26 +485,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5706,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3062
+      "ouro": 6147,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3051
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 11,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -515,7 +515,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -530,11 +530,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 23,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 27,
     "saldoPorTurnoDepois": {
-     "ouro": 23,
-     "comida": 35,
+     "ouro": 27,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -563,26 +563,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5409,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3017
+      "ouro": 5850,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3006
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 20,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -593,7 +593,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -608,11 +608,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 20,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 25,
     "saldoPorTurnoDepois": {
-     "ouro": 20,
-     "comida": 33,
+     "ouro": 25,
+     "comida": 34,
      "pedra": 30,
      "ferro": 14
     }
@@ -665,26 +665,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5640,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3052
+      "ouro": 6081,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3041
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 1
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -695,7 +695,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -710,11 +710,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 22,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 27,
     "saldoPorTurnoDepois": {
-     "ouro": 22,
-     "comida": 35,
+     "ouro": 27,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -738,26 +738,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4352.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4335.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 2,
      "desgasteDia": 5,
@@ -768,7 +768,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
@@ -783,11 +783,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 23,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 28,
     "saldoPorTurnoDepois": {
-     "ouro": 23,
-     "comida": 35,
+     "ouro": 28,
+     "comida": 36,
      "pedra": 29,
      "ferro": 14
     }
@@ -811,26 +811,26 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5735,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6177,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 82,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
-     "turnos": 47,
+     "turnos": 46,
      "bonusTardio": false,
      "muralha": 1,
      "desgasteDia": 5,
@@ -844,11 +844,11 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      }
     },
     "custo": {
-     "ouro": 4,
+     "ouro": 3,
      "comida": 0,
      "pedra": 0,
      "ferro": 0
@@ -859,11 +859,11 @@
      "pedra": 0,
      "ferro": 0
     },
-    "turnosGastos": 0,
-    "ouroPorTurnoDepois": 23,
+    "turnosGastos": 1,
+    "ouroPorTurnoDepois": 28,
     "saldoPorTurnoDepois": {
-     "ouro": 23,
-     "comida": 35,
+     "ouro": 28,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -887,23 +887,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -917,7 +917,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.05
     },
@@ -934,10 +934,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 16,
+    "ouroPorTurnoDepois": 21,
     "saldoPorTurnoDepois": {
-     "ouro": 16,
-     "comida": 35,
+     "ouro": 21,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -961,23 +961,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -991,7 +991,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.1
     },
@@ -1008,10 +1008,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 20,
+    "ouroPorTurnoDepois": 25,
     "saldoPorTurnoDepois": {
-     "ouro": 20,
-     "comida": 35,
+     "ouro": 25,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1035,23 +1035,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1065,7 +1065,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.15
     },
@@ -1082,10 +1082,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 23,
+    "ouroPorTurnoDepois": 28,
     "saldoPorTurnoDepois": {
-     "ouro": 23,
-     "comida": 35,
+     "ouro": 28,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1109,23 +1109,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1139,7 +1139,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.2
     },
@@ -1156,10 +1156,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 26,
+    "ouroPorTurnoDepois": 31,
     "saldoPorTurnoDepois": {
-     "ouro": 26,
-     "comida": 35,
+     "ouro": 31,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1183,23 +1183,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1213,7 +1213,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.25
     },
@@ -1230,10 +1230,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 29,
+    "ouroPorTurnoDepois": 34,
     "saldoPorTurnoDepois": {
-     "ouro": 29,
-     "comida": 35,
+     "ouro": 34,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1257,23 +1257,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1287,7 +1287,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.3
     },
@@ -1304,10 +1304,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 33,
+    "ouroPorTurnoDepois": 37,
     "saldoPorTurnoDepois": {
-     "ouro": 33,
-     "comida": 35,
+     "ouro": 37,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1331,23 +1331,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1361,7 +1361,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.35
     },
@@ -1378,10 +1378,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 36,
+    "ouroPorTurnoDepois": 41,
     "saldoPorTurnoDepois": {
-     "ouro": 36,
-     "comida": 35,
+     "ouro": 41,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1405,23 +1405,23 @@
      "provincias": 24,
      "provinciasMax": 24,
      "recursos": {
-      "ouro": 5739,
-      "comida": 9097.338582677165,
-      "pedra": 4452.51968503937,
-      "ferro": 3067
+      "ouro": 6180,
+      "comida": 9059.338582677165,
+      "pedra": 4435.51968503937,
+      "ferro": 3056
      },
      "populacao": 537,
      "moral": 79,
-     "prestigio": 56.75822012394504,
+     "prestigio": 56.27881294840661,
      "construcoes": {
       "mina": 3,
       "fazenda": 2,
       "mercado": 3
      },
      "tropas": {
-      "arqueiros": 0,
       "infantaria": 10,
-      "espioes": 25,
+      "espioes": 16,
+      "arqueiros": 0,
       "cavalaria": 0
      },
      "turnos": 47,
@@ -1435,7 +1435,7 @@
      "tropasFora": {
       "arqueiros": 9,
       "cavalaria": 13,
-      "infantaria": 8
+      "infantaria": 7
      },
      "taxa": 0.4
     },
@@ -1452,10 +1452,10 @@
      "ferro": 0
     },
     "turnosGastos": 0,
-    "ouroPorTurnoDepois": 39,
+    "ouroPorTurnoDepois": 44,
     "saldoPorTurnoDepois": {
-     "ouro": 39,
-     "comida": 35,
+     "ouro": 44,
+     "comida": 36,
      "pedra": 30,
      "ferro": 14
     }
@@ -1547,7 +1547,7 @@
     "ok": true,
     "custo": {
      "ouro": 688,
-     "comida": 40,
+     "comida": 39,
      "pedra": 0,
      "ferro": 0
     },
@@ -1566,20 +1566,9 @@
      "acao": "tutorial",
      "passo": "treinar_tropas"
     },
-    "ok": true,
-    "passos": [
-     "treinar_tropas"
-    ],
-    "recompensa": {
-     "recursos": {},
-     "turnos": 0,
-     "tropas": {
-      "infantaria": 50
-     },
-     "construcoes": {},
-     "estratagemas": 0
-    },
-    "pulado": false
+    "ok": false,
+    "motivo": "ja_recebido",
+    "mensagem": "a recompensa desse passo já foi recebida"
    }
   },
   {
@@ -1591,25 +1580,9 @@
     "pedido": {
      "acao": "pular_tutorial"
     },
-    "ok": true,
-    "passos": [
-     "treinar_tropas",
-     "salvar_formacao",
-     "espionar_imperio_treino",
-     "montar_composicao",
-     "atacar_imperio_treino"
-    ],
-    "recompensa": {
-     "recursos": {},
-     "turnos": 0,
-     "tropas": {
-      "infantaria": 50,
-      "espioes": 10
-     },
-     "construcoes": {},
-     "estratagemas": 1
-    },
-    "pulado": true
+    "ok": false,
+    "motivo": "tutorial_concluido",
+    "mensagem": "o tutorial já acabou"
    }
   },
   {
@@ -1626,7 +1599,7 @@
     "ok": true,
     "n": 1,
     "custoPrestigio": 50,
-    "prestigioDepois": 6.758220123945037
+    "prestigioDepois": 6.27881294840661
    }
   },
   {

@@ -240,8 +240,8 @@ export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Rec
 
 /** Quantas unidades cabem num lote de turnos de treino. */
 export function treinoPorLote(config: Config, e: EstadoImperio): number {
-  // economia pelo relógio: treinar não gasta turnos e não há limite por lote
-  if (config.economiaRelogio) return Number.MAX_SAFE_INTEGER;
+  // economia pelo relógio: o lote é `energia.treino_por_turno` (sem ele, treinar não tem lote)
+  if (config.economiaRelogio) return config.energia?.treinoPorTurno ?? Number.MAX_SAFE_INTEGER;
   return Math.max(1, e.populacao * config.treino.maxFracaoPopulacaoPorTurno);
 }
 
@@ -387,7 +387,16 @@ function demolir(config: Config, estado: EstadoImperio, ctx: Contexto, tipo: str
   if (n > tem) {
     return recusar("sem_construcao", `você tem ${tem} ${tipo === "casa" ? "casas" : tipo}(s) para demolir`, tem);
   }
-  const e = clonar(estado);
+  const porObra = config.acoesTurnos["demolir"] ?? 0;
+  const turnos = porObra * n;
+  if (estado.turnos < turnos) {
+    return recusar(
+      "turnos_insuficientes",
+      `faltam turnos: cada demolição gasta ${porObra}, restam ${estado.turnos}`,
+      porObra > 0 ? Math.floor(estado.turnos / porObra) : tem,
+    );
+  }
+  const e = gastarContador(config, estado, ctx, turnos);
   const custo = zeroRecursos();
   for (let i = 0; i < n; i++) {
     e.construcoes[tipo] -= 1;
@@ -398,7 +407,7 @@ function demolir(config: Config, estado: EstadoImperio, ctx: Contexto, tipo: str
       custo[rec] -= volta;
     }
   }
-  return semTurnos(config, e, ctx, custo);
+  return { ...semTurnos(config, e, ctx, custo), turnosGastos: turnos };
 }
 
 /** Dispensar N tropas do tipo (economia pelo relógio): na hora, sem custo e sem devolução; o soldado volta a trabalhar. */

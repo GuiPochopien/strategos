@@ -300,7 +300,7 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     (saldo por turno, teto, a conta de cada recurso, trabalho, obras, avisos "acaba"/"cheio" com o prazo) e `energia`.
     Leituras de interpretação, a confirmar: o solo só no ouro das províncias livres; imposto e fuga por turno automático;
     espiões não contam como trabalhadores; desertores não saem da população; o teto do armazém só limita a produção.
-40. Energia (Pacote A): no lugar dos turnos guardados, até 100, 15 por hora, começa cheia (`estado.turnos` é a energia).
+40. *(Em parte substituída pela 45: construir, explorar, demolir, treinar, muralha e exercício também gastam.)* Energia (Pacote A): no lugar dos turnos guardados, até 100, 15 por hora, começa cheia (`estado.turnos` é a energia).
     Atacar 25 (+8 por turno de ataque da civilização acima de 3; montanha +8), sabotar 25, espionar 5, parecer fraco 20.
     Construir, treinar, explorar e demolir não gastam energia. A recompensa de turnos do tutorial vira energia (15).
 41. Demolir e dispensar ({acao: "demolir" | "dispensar", tipo, n}, com prévia e histórico): demolir devolve 50% do custo;
@@ -326,6 +326,29 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     boas-vindas usam a duração real do round.
     Conflito a confirmar com o dono: a recompensa de 50 infantarias do passo de treinar enche o limite do exército de um
     império novo (10% de 500); por isso dispensar vale nos passos da composição e do ataque (`acaoPermitidaNoTutorial`).
+
+45. Etapa 1 do reteste (decisões do dono, 30/12/2026):
+    - Criação do império só com o nome do império (na primeira entrada ele vale também como nome do jogador); "Fundar"
+      vira "Criar" em todo o app (império e aliança).
+    - Tutorial fora do app: sem guia, boas-vindas, passo concluído nem manual no menu (os arquivos do Velho General, do
+      guia e do tutorial em rolagem ficam para uso futuro). `tutorial_obrigatorio: false` e `tutorial_na_entrada: true`
+      (bloco só de round novo): as recompensas de todos os passos entram junto com a criação do império, como um "pular"
+      com histórico (`entregarPresentesDaEntrada`). Num round antigo com o tutorial pendente, fica só o cartão no Império.
+    - A energia se chama Turnos no jogo (mensagens do servidor também: "faltam turnos"); a produção aparece por hora
+      ("+120/h", `porHora`), e Riqueza vira "Produção total" (como um PIB).
+    - Turnos nas ações da economia (`energia.acoes`): construir 1 por obra, explorar 1 por província, demolir 1 por obra,
+      muralha 1 por nível, exercício 1, treinar 1 a cada `energia.treino_por_turno` (10) unidades (1.000 na tela);
+      dispensar não gasta. Esses turnos só diminuem o contador (não produzem). Ponto de partida do dono ("1 por 1"),
+      a ajustar no teste. Num round novo antigo-modo nada muda; num round já criado com o bloco `energia`, as ações novas
+      da lista entram pelo `completarConfig` (só chaves que faltam).
+    - Demolir devolve 70% (`demolir_devolve`, para testes).
+    - "Parecer fraco" aparece como "Contraespionagem" no app (a ação do servidor continua `parecer_fraco`).
+    - Armazém: o aviso só aparece quando já encheu ("o armazém de pedra está cheio; a pedra parou de entrar"; o servidor
+      manda `cheio` com `msAte` 0).
+    - Império: topo em duas linhas fixas; população e trabalho num quadro só, com aviso quando faltam trabalhadores.
+    - Folha das ações: o custo (turnos e recursos) e a produção por hora depois, com no máximo um aviso, só o fato.
+    - Muralha: a folha mostra nível atual → próximo, a defesa, a manutenção e o nível perdido na derrota; o máximo
+      (20) fica até virar problema.
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
@@ -497,6 +520,8 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapa 1 feita (decisão 45). O tutorial será
+  repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável
   vem de SUPABASE_ANON_KEY, SUPABASE_PUBLISHABLE_KEYS ou CHAVE_PUBLICAVEL. Ainda não publicado pelo dono.

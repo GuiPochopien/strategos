@@ -70,8 +70,8 @@ class ImperioPainel extends StatelessWidget {
           _TituloGrade(
             titulo: 'Recursos',
             ajuda: e.relogio
-                ? 'Quanto você tem e quanto muda a cada ${inteiro((60 / e.economia!.turnosPorHora).round())} minutos, '
-                      'sozinho. Toque num recurso para ver a conta.'
+                ? 'Quanto você tem e quanto produz por hora, sozinho, mesmo com o app fechado. '
+                      'Toque num recurso para ver a conta.'
                 : 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
           ),
           Grade(
@@ -81,7 +81,7 @@ class ImperioPainel extends StatelessWidget {
                 Indicador(
                   rotulo: rotuloRecurso(r),
                   valor: qtd(e.recursos[r] ?? 0),
-                  detalhe: '${variacaoQtd(e.producaoPorTurno[r] ?? 0)}/turno',
+                  detalhe: '${variacaoQtd(e.porHora(e.producaoPorTurno[r] ?? 0))}${e.sufixoProducao}',
                   detalheNegativo: (e.producaoPorTurno[r] ?? 0) < 0,
                   nota: switch (e.economia?.teto[r]) {
                     final t? => 'teto ${qtd(t)}',
@@ -104,10 +104,7 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const _TituloGrade(
-            titulo: 'Situação',
-            ajuda: 'O terreno de hoje, o imposto, sua fama e o tamanho da economia.',
-          ),
+          const _TituloGrade(titulo: 'Situação', ajuda: 'O terreno de hoje, o imposto, sua fama e a produção total.'),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: .stretch,
@@ -143,40 +140,22 @@ class ImperioPainel extends StatelessWidget {
                 aoTocar: () => _explicar(context, Quadro.prestigio),
               ),
               Indicador(
-                rotulo: 'Riqueza/turno',
-                valor: qtd(e.riquezaPorTurno),
+                rotulo: 'Produção total${e.sufixoProducao}',
+                valor: qtd(e.porHora(e.riquezaPorTurno)),
                 aoTocar: () => _explicar(context, Quadro.riqueza),
               ),
             ],
           ),
           const SizedBox(height: 8),
           _PosicaoRanking(api: api, estado: e, abrir: () => abrirAba(.ranking)),
-          // quem trabalha: a população menos os soldados, até as vagas das obras
+          // quem trabalha: um quadro só, com o aviso quando falta gente (decisão do dono)
           if (e.economia case final ec?) ...[
-            const SizedBox(height: 8),
-            Grade(
-              colunas: 3,
-              filhos: [
-                Indicador(
-                  rotulo: 'Trabalhadores',
-                  valor: qtd(ec.trabalho.trabalhadores),
-                  detalhe: 'de ${qtd(ec.trabalho.vagas)} vagas',
-                ),
-                Indicador(rotulo: 'Soldados', valor: qtd(ec.trabalho.soldados)),
-                Indicador(
-                  rotulo: 'Vagas sem gente',
-                  valor: qtd(ec.trabalho.vagasSemGente),
-                  detalhe: ec.trabalho.vagasSemGente > 0
-                      ? 'obras a ${percentual(ec.trabalho.fracao)}'
-                      : 'todas com gente',
-                  detalheNegativo: ec.trabalho.vagasSemGente > 0,
-                ),
-              ],
-            ),
+            const SizedBox(height: 12),
+            _QuadroTrabalho(estado: e, trabalho: ec.trabalho),
           ],
-          // economia pelo relógio: os avisos com prazo do servidor ("Sua comida acaba em 7 horas")
+          // economia pelo relógio: avisa quando um recurso vai acabar e quando o armazém já encheu
           if (e.economia case final ec?)
-            for (final a in ec.avisos.where((a) => a.acaba || a.falta.inHours < 12).take(3)) ...[
+            for (final a in ec.avisos.where((a) => a.acaba || a.msAte <= 0).take(3)) ...[
               const SizedBox(height: 12),
               Aviso(
                 titulo: a.acaba ? '${rotuloRecurso(a.recurso)} acabando' : 'Armazém cheio',
@@ -385,6 +364,45 @@ class _AvisoDesgasteState extends State<_AvisoDesgaste> {
         if (d.prestigio != 0) 'Prestígio ${variacao(d.prestigio)}',
         if (d.muralha != 0) 'Muralha ${variacao(d.muralha)}',
         if (d.moral != 0) 'Moral ${variacao(d.moral)}',
+      ],
+    );
+  }
+}
+
+/// População e trabalho num quadro só: quantos trabalham, quantos estão no exército, quantos sobram e, se faltar
+/// gente para as construções, quanto elas produzem.
+class _QuadroTrabalho extends StatelessWidget {
+  const _QuadroTrabalho({required this.estado, required this.trabalho});
+
+  final EstadoImperio estado;
+  final Trabalho trabalho;
+
+  @override
+  Widget build(BuildContext context) {
+    final livres = (estado.populacao - trabalho.soldados - trabalho.trabalhadores).clamp(0, double.infinity);
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        const _TituloGrade(
+          titulo: 'População',
+          ajuda: 'Cada construção precisa de gente trabalhando. Soldados não trabalham.',
+        ),
+        CaixaLinhas(
+          linhas: [
+            ('Pessoas', qtd(estado.populacao)),
+            ('Trabalhando nas construções', qtd(trabalho.trabalhadores)),
+            ('No exército', qtd(trabalho.soldados)),
+            ('Sem trabalho', qtd(livres)),
+          ],
+        ),
+        if (trabalho.vagasSemGente > 0) ...[
+          const SizedBox(height: 8),
+          Mensagem(
+            .falta,
+            'Faltam ${qtd(trabalho.vagasSemGente)} trabalhadores: as construções produzem '
+            '${percentual(trabalho.fracao)}. Construa casas para a população crescer.',
+          ),
+        ],
       ],
     );
   }

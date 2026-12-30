@@ -22,10 +22,7 @@ import 'alianca_tela.dart';
 import 'ranking_tela.dart';
 import 'relatorio_tela.dart';
 import 'tutorial_cartao.dart';
-import 'tutorial_conclusao.dart';
-import 'tutorial_rolagem.dart';
 import 'guia.dart';
-import 'velho_general.dart';
 
 /// Casca do jogo depois de entrar no round: carrega o estado do servidor e mostra
 /// cabeçalho (brasão, nome, turnos) + aba escolhida + barra de navegação.
@@ -80,13 +77,13 @@ class _JogoTelaState extends State<JogoTela> {
     });
   }
 
-  /// " e gasta 2 ouro por turno" (manutenção de uma obra), ou nada.
-  String _gasto(Map<String, double>? gasto) {
+  /// ". Gasta 6 ouro por hora" (manutenção de uma obra), ou nada.
+  String _gasto(EstadoImperio e, Map<String, double>? gasto) {
     final itens = [
       for (final MapEntry(:key, :value) in (gasto ?? const <String, double>{}).entries)
-        if (value > 0) '${qtd(value)} $key',
+        if (value > 0) '${qtd(e.porHora(value))} $key',
     ];
-    return itens.isEmpty ? '' : ' e gasta ${itens.join(' e ')} por turno';
+    return itens.isEmpty ? '' : '. Gasta ${itens.join(' e ')} ${e.porProducao}';
   }
 
   /// Abre a folha da ação com as opções e os custos que o servidor mandou no estado.
@@ -140,18 +137,28 @@ class _JogoTelaState extends State<JogoTela> {
         _ => 1,
       },
       detalhe: switch (tipo) {
+        // o custo já está no quadro: aqui só o que a obra faz e o que ela gasta
         .construir when e.economia != null => (c) => _frase(
-          '${oQueConstrucaoFaz(c)}. Custa ${listaCusto(e.economia!.obras[c]?.custo ?? const {}, separador: ', ')}'
-          '${_gasto(e.economia!.obras[c]?.gasto)}',
+          '${oQueConstrucaoFaz(c)}${_gasto(e, e.economia!.obras[c]?.gasto)}',
         ),
         .construir => (c) => _frase(oQueConstrucaoFaz(c)),
         .demolir =>
           (c) =>
               'Você tem ${e.construcoes[c] ?? 0}. Cada uma devolve '
-              '${listaCusto(e.economia?.obras[c]?.devolve ?? const {}, separador: ', ')} e libera a província.',
-        .dispensar => (t) => 'Você tem ${e.tropas[t] ?? 0}. Saem na hora, sem custo, e param de gastar manutenção.',
+              '${percentual(e.economia?.demolirDevolve ?? 0)} do custo '
+              '(${listaCusto(e.economia?.obras[c]?.devolve ?? const {}, separador: ', ')}) e libera a província.',
+        .dispensar => (
+          t,
+        ) => 'Você tem ${qtd(e.tropas[t] ?? 0)}. Saem na hora, sem custo, e param de gastar manutenção.',
         .treinar => (t) => '${listaCusto(m.custoTreino[t] ?? const {})} por unidade',
-        .reforcarMuralha => (_) => 'Nível ${e.muralha} de ${m.muralhaMaximo}',
+        .reforcarMuralha => (_) => [
+          'Nível ${e.muralha} → ${e.muralha + 1} (máximo ${m.muralhaMaximo}).',
+          'Defesa +${percentual(m.muralhaBonus)} → +${percentual(m.muralhaBonusProximo)}.',
+          if (m.muralhaManutencaoPorNivel > 0)
+            'Manutenção: mais ${qtd(e.porHora(m.muralhaManutencaoPorNivel))} pedra ${e.porProducao}.',
+          if (m.muralhaDerrotaPerde > 0)
+            'Ao perder uma defesa, cai ${m.muralhaDerrotaPerde} ${m.muralhaDerrotaPerde == 1 ? 'nível' : 'níveis'}.',
+        ].join(' '),
         .exercicio => (_) => '${variacao(m.moralExercicio, casas: 0)} moral · restam ${m.exerciciosRestantesHoje} hoje',
         _ => null,
       },
@@ -260,29 +267,28 @@ class _JogoTelaState extends State<JogoTela> {
     );
   }
 
-  /// Parecer fraco (decisão 42): por algumas horas, os espiões inimigos veem metade da sua força.
+  /// Contraespionagem ("parecer fraco" da decisão 42): por algumas horas, os espiões inimigos veem metade da sua força.
   Future<void> _parecerFraco() async {
     if (!GuiaControlador.permite(context, 'parecer_fraco')) return;
     final r = await confirmarCombate(
       context,
       api: widget.api,
       pedido: const ParecerFraco(),
-      titulo: 'Parecer fraco',
+      titulo: 'Contraespionagem',
       explicacao:
           'Por algumas horas, quem espionar você vê metade da sua força e pode atacar achando que vai ganhar. '
           'Espiões muito bons percebem o truque. A batalha usa a sua força de verdade.',
       estado: _ultimo,
     );
     if (r == null || !mounted) return;
-    _depoisDaAcao('Feito: você parece fraco${r.fracoAte == null ? '' : ' até ${dataHora(r.fracoAte!)}'}.');
+    _depoisDaAcao('Feito: contraespionagem ativa${r.fracoAte == null ? '' : ' até ${dataHora(r.fracoAte!)}'}.');
   }
 
   Future<void> _tutorial(PedidoTutorial pedido) async {
     final r = await confirmarTutorial(context, api: widget.api, pedido: pedido);
     if (r == null || !mounted) return;
-    // a tela de conclusão aparece quando o estado novo chegar (_verPassosRecebidos)
-    if (pedido is PularTutorial) _pulou = r.recompensa;
-    _recarregar();
+    // sem tutorial no app (decisão do dono): só o cartão para receber, nos rounds que ainda o têm
+    _depoisDaAcao('Feito: recompensas recebidas.');
   }
 
   bool _encerramentoVisto = false;
@@ -319,92 +325,6 @@ class _JogoTelaState extends State<JogoTela> {
     );
   }
 
-  bool _boasVindasVistas = false;
-
-  /// Boas-vindas do Velho General: uma vez por abertura do app, enquanto o império não recebeu nenhum
-  /// passo do tutorial obrigatório (logo depois de fundar). Pular nelas abre a folha "Pular o tutorial".
-  void _verBoasVindas(EstadoImperio e) {
-    final t = e.tutorial;
-    if (_boasVindasVistas || !t.obrigatorio || t.passos.isEmpty || t.recebidos > 0) return;
-    _boasVindasVistas = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final (_, dias) = e.diaDoRound(DateTime.now());
-      final comecar = await mostrarBoasVindas(context, nomeImperio: e.nome, passos: t.passos.length, dias: dias);
-      if (!mounted) return;
-      if (!comecar) {
-        await _tutorial(const PularTutorial());
-      } else if (e.relogio) {
-        // Pacote B: o tutorial em rolagem (o guia continua apontando o passo quando o jogador volta)
-        await _abrirTutorialRolagem();
-      }
-    });
-  }
-
-  /// Tutorial em rolagem (Pacote B): também no menu, como manual.
-  Future<void> _abrirTutorialRolagem() async {
-    final e = _ultimo;
-    if (e == null) return;
-    final destino = await Navigator.of(context).push<Object>(
-      MaterialPageRoute(
-        builder: (c) => TutorialRolagem(
-          estado: e,
-          ir: (d) => Navigator.of(c).pop(d),
-          receberTudo: () => Navigator.of(c).pop(const PularTutorial()),
-        ),
-      ),
-    );
-    if (!mounted) return;
-    switch (destino) {
-      case final PularTutorial p:
-        await _tutorial(p);
-      case DestinoTutorial.construir:
-        await _abrirAcao(.construir);
-      case DestinoTutorial.explorar:
-        await _abrirAcao(.explorar);
-      case DestinoTutorial.demolir:
-        await _abrirAcao(.demolir);
-      case DestinoTutorial.treinar:
-        setState(() => _aba = .exercito);
-        await _treinar();
-      case DestinoTutorial.defesa:
-        setState(() => _aba = .exercito);
-      case DestinoTutorial.imposto:
-        setState(() => _aba = .imperio);
-        await mostrarExplicacao(context, Quadro.ouro, e, api: widget.api, aoMudarImposto: _recarregar);
-      case DestinoTutorial.atacar:
-        setState(() => _aba = .atacar);
-      case DestinoTutorial.alianca:
-        setState(() => _aba = .alianca);
-      case DestinoTutorial.ranking:
-        setState(() => _aba = .ranking);
-    }
-  }
-
-  /// O jogador pulou o tutorial: o que recebeu ao pular (para a tela "Tutorial pulado").
-  RecompensaTutorial? _pulou;
-
-  /// Compara o tutorial antes e depois da leitura: passos recebidos (a recompensa vem sozinha com a
-  /// ação) ganham o cartão "Passo concluído"; o último, a tela de conclusão.
-  void _verPassosRecebidos(Tutorial antes, Tutorial depois) {
-    final novos = passosRecebidos(antes, depois);
-    if (novos.isEmpty || antes.passos.isEmpty) return;
-    final pulou = _pulou;
-    _pulou = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      if (depois.concluido) {
-        await mostrarTutorialConcluido(
-          context,
-          pulado: pulou != null,
-          recompensa: pulou ?? somarRecompensas(depois.passos.map((p) => p.recompensa)),
-        );
-      } else {
-        await mostrarPassoConcluido(context, tutorial: depois, novos: novos);
-      }
-    });
-  }
-
   Future<void> _estratagema(EstadoImperio e, PedidoEstratagema pedido) async {
     final acao = pedido is ComprarEstratagemas ? 'comprar_estratagema' : 'estratagema';
     if (!GuiaControlador.permite(context, acao)) return;
@@ -424,13 +344,6 @@ class _JogoTelaState extends State<JogoTela> {
       builder: (context, snap) {
         if (snap.data case final e?) {
           if (!identical(e, _ultimo)) {
-            final guia = GuiaControlador.of(context);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              guia?.aoPular = () => _tutorial(const PularTutorial());
-              guia?.atualizar(e.tutorial);
-            });
-            if (_ultimo case final antes?) _verPassosRecebidos(antes.tutorial, e.tutorial);
-            _verBoasVindas(e);
             _verEncerramento(e);
           }
           _ultimo = e;
@@ -456,7 +369,6 @@ class _JogoTelaState extends State<JogoTela> {
                   aoGanharTurno: _recarregar,
                   atualizar: _recarregar,
                   verResultado: () => _abrirEncerramento(avisarSeNaoHouver: true),
-                  abrirTutorial: _abrirTutorialRolagem,
                   sair: widget.sair,
                 ),
                 if (_acabou(e)) _FaixaFim(abrir: _abrirEncerramento),
@@ -522,12 +434,8 @@ class _Cabecalho extends StatelessWidget {
     required this.aoGanharTurno,
     required this.atualizar,
     required this.verResultado,
-    required this.abrirTutorial,
     required this.sair,
   });
-
-  /// Tutorial em rolagem, que fica como manual.
-  final VoidCallback abrirTutorial;
 
   final EstadoImperio estado;
   final VoidCallback aoGanharTurno;
@@ -566,10 +474,21 @@ class _Cabecalho extends StatelessWidget {
                     style: const TextStyle(fontFamily: 'Cinzel', fontWeight: .w700, fontSize: 18, letterSpacing: 0.4),
                   ),
                 ),
-                Text(
-                  '${civilizacaoExibida(e.civilizacao)} · ${inteiro(e.provincias)} províncias · ${e.fimDoRound(DateTime.now())}',
-                  style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
-                ),
+                // duas linhas fixas, que nunca se partem no meio (pedido do dono)
+                for (final linha in [
+                  '${civilizacaoExibida(e.civilizacao)} · ${inteiro(e.provincias)} províncias',
+                  e.fimDoRound(DateTime.now()),
+                ])
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      linha,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -580,7 +499,6 @@ class _Cabecalho extends StatelessWidget {
             onSelected: (f) => f(),
             itemBuilder: (_) => [
               PopupMenuItem(value: atualizar, child: const Text('Atualizar')),
-              PopupMenuItem(value: abrirTutorial, child: const Text('Tutorial e manual')),
               PopupMenuItem(value: verResultado, child: const Text('Último resultado')),
               PopupMenuItem(value: sair, child: const Text('Sair')),
             ],
@@ -677,7 +595,7 @@ class _TurnosState extends State<_Turnos> {
     final proximo = _proximo;
     return Semantics(
       button: true,
-      label: e.energia == null ? 'Saber mais sobre os turnos' : 'Saber mais sobre a energia',
+      label: 'Saber mais sobre os turnos',
       child: InkWell(
         onTap: () => mostrarExplicacao(context, Quadro.turnos, e),
         borderRadius: .circular(6),
@@ -736,7 +654,7 @@ extension on _TurnosState {
             child: Row(
               mainAxisSize: .min,
               children: [
-                Text('ENERGIA', style: TextStyle(fontSize: 11, color: Cores.textoSuave, letterSpacing: 0.7)),
+                Text('TURNOS', style: TextStyle(fontSize: 11, color: Cores.textoSuave, letterSpacing: 0.7)),
                 SizedBox(width: 3),
                 Icon(Icons.info_outline, size: 12, color: Cores.textoSuave),
               ],
@@ -766,7 +684,7 @@ extension on _TurnosState {
           ),
           const SizedBox(height: 2),
           Text(
-            cheiaEm == null ? 'cheia' : 'cheia em ${duracao(cheiaEm)}',
+            cheiaEm == null ? 'no máximo' : 'cheio em ${duracao(cheiaEm)}',
             style: const TextStyle(fontSize: 11, color: Cores.textoSuave, fontFeatures: [FontFeature.tabularFigures()]),
           ),
         ],

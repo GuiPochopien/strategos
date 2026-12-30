@@ -54,8 +54,8 @@ void main() {
     expect(e.militar.descontoComMaisUmQuartel, greaterThanOrEqualTo(e.militar.descontoTropas));
 
     final p = previaDemo('construir');
-    // economia pelo relógio: construir não gasta energia, e a prévia traz o saldo por turno depois
-    expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', 0));
+    // construir gasta 1 turno por obra (decisão do dono), e a prévia traz o saldo por turno depois
+    expect(p, isA<AcaoAceita>().having((a) => a.turnosGastos, 'turnos', greaterThan(0)));
     expect((p as AcaoAceita).saldoPorTurnoDepois, isNotNull);
   });
 

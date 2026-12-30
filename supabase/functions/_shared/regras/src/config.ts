@@ -322,6 +322,8 @@ export interface Config {
   tutorial: PassoTutorial[];
   /** Enquanto o tutorial não termina (ou não é pulado), só a ação do passo atual é aceita. */
   tutorialObrigatorio: boolean;
+  /** Sem tutorial no app: as recompensas de todos os passos entram na criação do império (só em round novo). */
+  tutorialNaEntrada: boolean;
   /** O terreno sorteado de cada império vale (como no simulador)? Senão, só o terreno do dia. */
   terrenoProprio: boolean;
   /** Recursos inteiros: produção, custos e saque arredondados para baixo (decisão do dono). */
@@ -377,6 +379,8 @@ export interface ConfigEnergia {
   /** Turnos do ataque no config antigo (`acoes_turnos.atacar`), base da conversão acima. */
   turnosAtaqueAntigo: number;
   acoes: Record<string, number>;
+  /** Unidades treinadas por turno gasto (`treino_por_turno`); sem ele, treinar não tem lote. */
+  treinoPorTurno: number | null;
 }
 
 export interface ConfigPremioDefesa {
@@ -964,6 +968,7 @@ export function carregarConfig(json: unknown): Config {
     civilizacoes,
     tutorial: lerTutorial(json, Object.keys(tiposConstrucao), Object.keys(tropas)),
     tutorialObrigatorio: bool(json, "tutorial_obrigatorio"),
+    tutorialNaEntrada: (json as Record<string, unknown>)["tutorial_na_entrada"] === true,
     terrenoProprio: bool(json, "terreno_proprio"),
     inteiros: bool(json, "numeros_inteiros"),
     economiaRelogio: null,
@@ -1140,6 +1145,7 @@ function aplicarModoNovo(json: Obj, config: Config): void {
       porTurnoAntigo: num(json, "energia.por_turno_antigo"),
       turnosAtaqueAntigo: config.acoesTurnos["atacar"],
       acoes,
+      treinoPorTurno: "treino_por_turno" in obj(json, "energia") ? num(json, "energia.treino_por_turno") : null,
     };
     // O contador de turnos do império vira a energia; as ações que não estão na lista não gastam nada.
     config.turnos = {
@@ -1149,8 +1155,9 @@ function aplicarModoNovo(json: Obj, config: Config): void {
     };
     config.acoesTurnos = Object.fromEntries(Object.keys(config.acoesTurnos).map((a) => [a, acoes[a] ?? 0]));
     for (const [a, v] of Object.entries(acoes)) config.acoesTurnos[a] = v;
-    config.construcoes.custo.turnos = 0;
-    config.explorar.turnos = 0;
+    // construir, explorar, demolir, treinar, muralha e exercício gastam turnos se estiverem em `energia.acoes`
+    config.construcoes.custo.turnos = acoes["construir"] ?? 0;
+    config.explorar.turnos = acoes["explorar"] ?? 0;
   } else {
     exigir(config.economiaRelogio === null, "economia_relogio", "precisa do bloco energia");
   }
@@ -1185,18 +1192,27 @@ function aplicarModoNovo(json: Obj, config: Config): void {
  * Blocos que `completarConfig` não pode acrescentar a um config gravado: sem eles, o round continua no modo antigo
  * (um round em andamento não muda de economia no meio).
  */
-export const BLOCOS_SO_EM_ROUND_NOVO = ["economia_relogio", "energia", "combate_novo", "engano"] as const;
+export const BLOCOS_SO_EM_ROUND_NOVO = [
+  "economia_relogio",
+  "energia",
+  "combate_novo",
+  "engano",
+  "tutorial_na_entrada",
+] as const;
 
-/** "falta energia: espionar gasta 5, você tem 3" ou, no modo antigo, "faltam turnos: espionar gasta 1, restam 0". */
+/**
+ * "faltam turnos: espionar gasta 5, você tem 3". No modo novo o contador é a energia, mas o jogador o conhece como
+ * turnos (decisão do dono); no antigo, "faltam turnos: espionar gasta 1, restam 0".
+ */
 export function textoFaltaContador(config: Config, acao: string, gasta: number, tem: number): string {
   return config.energia
-    ? `falta energia: ${acao} gasta ${gasta}, você tem ${tem}`
+    ? `faltam turnos: ${acao} gasta ${gasta}, você tem ${tem}`
     : `faltam turnos: ${acao} gasta ${gasta}, restam ${tem}`;
 }
 
-/** Palavra do contador do império nas mensagens: "turnos" no modo antigo, "energia" no novo. */
-export function nomeContador(config: Config): string {
-  return config.energia ? "energia" : "turnos";
+/** Palavra do contador do império nas mensagens: sempre "turnos" (no modo novo, a energia se chama turnos no jogo). */
+export function nomeContador(_config: Config): string {
+  return "turnos";
 }
 
 /**

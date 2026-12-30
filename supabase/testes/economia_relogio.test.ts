@@ -64,12 +64,21 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       const e = await chamar("estado", ana);
       assert(e.derivados.economia, "o /estado traz a economia");
       assertEquals(e.derivados.energia.maximo, CONFIG_JSON.energia.maximo);
-      assertEquals(e.derivados.custoExplorar.turnos, 0);
+      assertEquals(e.derivados.custoExplorar.turnos, CONFIG_JSON.energia.acoes.explorar);
+    });
+
+    await t.step("sem tutorial: as recompensas de todos os passos entram na criação do império", async () => {
+      const e = await chamar("estado", ana);
+      assert(e.tutorial.passos.every((p: Json) => p.recebido), JSON.stringify(e.tutorial.passos));
+      assertEquals(e.estado.construcoes.mina, 1);
+      assertEquals(e.estado.tropas.infantaria, 50);
+      const [h] = await sql`select tipo, aceita from acoes where imperio_id = ${anaId} and tipo = 'pular_tutorial'`;
+      assertEquals([h.tipo, h.aceita], ["pular_tutorial", true]);
+      const pular = await previa(ana, { acao: "pular_tutorial" });
+      assertEquals([pular.ok, pular.motivo], [false, "tutorial_concluido"]);
     });
 
     await t.step("a produção anda sozinha ao ler, e ler não grava nada", async () => {
-      // Ana gasta o tutorial: pula, para jogar livre
-      assert((await acao(ana, { acao: "pular_tutorial" })).ok);
       const antes = await chamar("estado", ana);
       const gravado = await linha(anaId);
       agora = new Date(agora.getTime() + 2 * H); // 6 turnos de economia
@@ -82,15 +91,15 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       assertEquals([ainda.ouro, ainda.economia_em.getTime()], [gravado.ouro, gravado.economia_em.getTime()]);
     });
 
-    await t.step("governar não existe mais; construir não gasta energia", async () => {
+    await t.step("governar não existe mais; construir gasta 1 turno por obra", async () => {
       const g = await previa(ana, { acao: "governar", n: 5 });
       assertEquals([g.ok, g.motivo], [false, "pedido_invalido"]);
       const energia = (await chamar("estado", ana)).estado.turnos;
       const r = await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 });
       assert(r.ok, r.mensagem);
-      assertEquals(r.turnosGastos, 0);
+      assertEquals(r.turnosGastos, CONFIG_JSON.energia.acoes.construir);
       assert(r.saldoPorTurnoDepois, "a resposta traz o saldo por turno depois");
-      assertEquals((await chamar("estado", ana)).estado.turnos, energia);
+      assertEquals((await chamar("estado", ana)).estado.turnos, energia - CONFIG_JSON.energia.acoes.construir);
       // a gravação leva a economia até o último turno inteiro
       const l = await linha(anaId);
       assert(l.economia_em.getTime() <= agora.getTime());
@@ -128,7 +137,6 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
     await t.step("parecer fraco: gasta energia, fica no /estado, o espião não sabe", async () => {
       const bia = await novoUsuario("bia@teste");
       const biaId = await entrar(bia, "Bia", "roma");
-      assert((await acao(bia, { acao: "pular_tutorial" })).ok);
       const energia = (await linha(biaId)).turnos;
       const p = await previa(bia, { acao: "parecer_fraco" });
       assertEquals([p.ok, p.energiaGasta], [true, CONFIG_JSON.energia.acoes.parecer_fraco]);
@@ -152,8 +160,8 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       if (p.ok) {
         assert(p.turnosGastos > 0 && p.turnosGastos <= energia);
       } else {
-        // sem energia suficiente, a recusa fala em energia
-        assert(/energia/.test(p.mensagem), p.mensagem);
+        // sem energia suficiente, a recusa fala em turnos (o nome da energia no jogo)
+        assert(/turnos/.test(p.mensagem), p.mensagem);
       }
     });
 
@@ -162,7 +170,6 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       const [i1, i2] = [await entrar(u1, "Ciro"), await entrar(u2, "Dario")];
       // os dois começam iguais (mesma civilização, mesma hora de entrada)
       await sql`update imperios set terreno = (select terreno from imperios where id = ${i1}) where id = ${i2}`;
-      for (const u of [u1, u2]) assert((await acao(u, { acao: "pular_tutorial" })).ok);
       await sql`update imperios set ouro = 5000, pedra = 5000, ferro = 5000, comida = 5000 where id in (${i1}, ${i2})`;
       agora = new Date(agora.getTime() + 3 * H);
       const pedido = { acao: "construir", tipo: "mina", n: 1 };
@@ -175,35 +182,6 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       assertEquals(a.economia_em.getTime(), b.economia_em.getTime());
     });
 
-    await t.step("o tutorial termina sem governar", async () => {
-      const davi = await novoUsuario("davi@teste");
-      await entrar(davi, "Davi", "persia");
-      const fazer = async (pedido: Json) => {
-        const r = await acao(davi, pedido);
-        assert(r.ok, `${JSON.stringify(pedido)}: ${r.mensagem}`);
-      };
-      await fazer({ acao: "construir", tipo: "mina", n: 1 });
-      await fazer({ acao: "construir", tipo: "fazenda", n: 1 });
-      await fazer({ acao: "construir", tipo: "mercado", n: 1 });
-      await fazer({ acao: "explorar", n: 1 });
-      await fazer({ acao: "treinar", tipo: "infantaria", n: 1 });
-      await fazer({
-        acao: "predefinicao",
-        posicao: 0,
-        nome: "Defesa",
-        papel: "defesa",
-        tropas: { infantaria: 10 },
-        formacao: null,
-      });
-      await fazer({ acao: "espionar", alvo: t12 });
-      // o exército está cheio com a recompensa: dispensar abre espaço para o segundo tipo
-      await fazer({ acao: "dispensar", tipo: "infantaria", n: 6 });
-      await fazer({ acao: "treinar", tipo: "arqueiros", n: 5 });
-      await fazer({ acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 20, arqueiros: 5 } });
-      const e = await chamar("estado", davi);
-      assert(e.tutorial.passos.every((p: Json) => p.recebido), JSON.stringify(e.tutorial.passos));
-      assertFalse(e.tutorial.passos.some((p: Json) => p.passo === "governar_em_lote_5"));
-    });
     await t.step("ausente 30 dias: carrega rápido e fica no armazém", async () => {
       agora = new Date(agora.getTime() + 30 * 24 * H);
       const inicio = performance.now();

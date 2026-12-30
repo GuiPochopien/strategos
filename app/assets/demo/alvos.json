@@ -14,9 +14,9 @@
    "civilizacao": "roma",
    "civilizacaoNome": "Roma",
    "provincias": 20,
-   "prestigio": 0,
+   "prestigio": 9,
    "noAlcance": true,
-   "forca": "mais_fraco",
+   "forca": "parecido",
    "protegido": false,
    "emTregua": false,
    "sigla": "HRD",
@@ -33,7 +33,7 @@
    "provincias": 20,
    "prestigio": 0,
    "noAlcance": true,
-   "forca": "mais_fraco",
+   "forca": "parecido",
    "protegido": true,
    "emTregua": false,
    "sigla": null,
@@ -50,7 +50,7 @@
    "provincias": 20,
    "prestigio": 0,
    "noAlcance": true,
-   "forca": "mais_fraco",
+   "forca": "parecido",
    "protegido": true,
    "emTregua": false,
    "sigla": "LEG",
@@ -107,7 +107,7 @@
      "margemErro": 0.12625343158503105,
      "formacaoDefesa": null,
      "espioesPerdidos": 0,
-     "forcaDefesaEstimada": 244.2397139814161
+     "forcaDefesaEstimada": 267.8700022731372
     }
    }
   },

@@ -47,7 +47,8 @@ Deno.test("tutorial: segue a ordem do config; o passo atual é o primeiro não r
 });
 
 Deno.test("tutorial obrigatório: só a ação do passo atual (e receber e pular)", () => {
-  assert(c.tutorialObrigatorio);
+  // a trava existe nas regras, mas o config atual a desliga (o app está sem tutorial; as recompensas entram na criação)
+  assertFalse(c.tutorialObrigatorio);
   const passo = (nome: string) => c.tutorial.find((p) => p.passo === nome)!;
   const pode = (nome: string, acao: string, tipo?: string, cumprido = false) =>
     acaoPermitidaNoTutorial(passo(nome), cumprido, acao, tipo);

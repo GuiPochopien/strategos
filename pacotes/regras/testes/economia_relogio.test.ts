@@ -116,11 +116,12 @@ Deno.test("limite do exército: 10% da população mais 20 vagas por quartel", (
   assertEquals(limiteExercito(config, imperio(20, 500, { quartel: 3 })), 50 + 60);
 });
 
-Deno.test("construir só gasta recursos (custo por tipo, +1% por obra) e demolir devolve metade", () => {
+Deno.test("construir gasta recursos (custo por tipo, +1% por obra) e 1 turno por obra; demolir devolve 70%", () => {
   const e = imperio(20, 500, { mina: 1 });
   const r = executarLote(config, e, ctx, { acao: "construir", tipo: "mercado", n: 2 });
   if (!r.ok) throw new Error(r.mensagem);
-  assertEquals(r.turnosGastos, 0);
+  assertEquals(r.turnosGastos, 2);
+  assertEquals(r.estado.turnos, e.turnos - 2);
   assertEquals(r.custo, {
     ouro: 0,
     comida: 0,
@@ -130,9 +131,22 @@ Deno.test("construir só gasta recursos (custo por tipo, +1% por obra) e demolir
   const d = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "mercado", n: 1 });
   if (!d.ok) throw new Error(d.mensagem);
   assertEquals(d.estado.construcoes.mercado, 1);
-  assertEquals(d.estado.recursos.pedra - r.estado.recursos.pedra, Math.floor(Math.floor(60 * 1.02) * 0.5));
+  assertEquals(d.estado.recursos.pedra - r.estado.recursos.pedra, Math.floor(Math.floor(60 * 1.02) * 0.7));
+  assertEquals(d.turnosGastos, 1);
   const demais = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "casa", n: 1 });
   assertEquals(demais.ok ? null : demais.motivo, "sem_construcao");
+  // sem turnos, nada feito: o pedido diz quantas cabem
+  const semTurnos = executarLote(config, { ...e, turnos: 1 }, ctx, { acao: "construir", tipo: "mercado", n: 2 });
+  assertEquals(semTurnos.ok ? null : [semTurnos.motivo, semTurnos.maximoPossivel], ["turnos_insuficientes", 1]);
+});
+
+Deno.test("treinar gasta 1 turno a cada `treino_por_turno` unidades (somando os tipos); dispensar não gasta", () => {
+  const e = imperio(20, 2000, { quartel: 1 });
+  const r = executarLote(config, e, ctx, { acao: "treinar", tropas: { infantaria: 12, arqueiros: 3 }, n: 15 });
+  if (!r.ok) throw new Error(r.mensagem);
+  assertEquals(r.turnosGastos, Math.ceil(15 / config.energia!.treinoPorTurno!));
+  const d = executarLote(config, r.estado, ctx, { acao: "dispensar", tipo: "infantaria", n: 2 });
+  assertEquals(d.ok ? d.turnosGastos : null, 0);
 });
 
 Deno.test("dispensar: na hora, sem custo e sem devolução; governar não existe mais", () => {

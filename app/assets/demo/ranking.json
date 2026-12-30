@@ -29,7 +29,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
-    "valor": 254
+    "valor": 275
    },
    {
     "posicao": 3,
@@ -41,7 +41,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
-    "valor": 245
+    "valor": 270
    },
    {
     "posicao": 4,
@@ -53,7 +53,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
-    "valor": 245
+    "valor": 270
    }
   ],
   "voce": {
@@ -461,7 +461,7 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 637,
+    "valor": 662,
     "eloMedio": 1223,
     "propria": true
    },
@@ -471,7 +471,7 @@
     "nome": "Horda do Norte",
     "sigla": "HRD",
     "membros": 1,
-    "valor": 254,
+    "valor": 275,
     "eloMedio": 1169,
     "propria": false
    }
@@ -482,7 +482,7 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 637,
+   "valor": 662,
    "eloMedio": 1223,
    "propria": true
   }

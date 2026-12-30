@@ -64,7 +64,7 @@ Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 25 (8
     tropas: { infantaria: 100 },
     formacao: null,
   });
-  assertEquals(cansado.ok ? "" : cansado.mensagem, "falta energia: o ataque gasta 25, você tem 10");
+  assertEquals(cansado.ok ? "" : cansado.mensagem, "faltam turnos: o ataque gasta 25, você tem 10");
 });
 
 Deno.test("1 ataque sofrido por dia, com a hora em que o alvo volta", () => {

@@ -130,7 +130,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('nome_alianca')), 'Liga Áurea');
     await tester.enterText(find.byKey(const Key('sigla_alianca')), 'aur');
     await tester.pump();
-    await tester.tap(find.text('Fundar Liga Áurea'));
+    await tester.tap(find.text('Criar Liga Áurea'));
     await navegar(tester);
     expect(api.pedidosAlianca.map((p) => p['rota']), ['previa', 'acao']);
     expect(api.pedidosAlianca.last, {
@@ -141,12 +141,12 @@ void main() {
       'sigla': 'aur',
       'descricao': '',
     });
-    expect(find.textContaining('Feito: a aliança [AUR] Liga Áurea foi fundada.'), findsOneWidget);
+    expect(find.textContaining('Feito: a aliança [AUR] Liga Áurea foi criada.'), findsOneWidget);
   });
 
   test('notícias de alianças e de guerra', () {
     final textos = noticiasDoJson(respostaDemo('noticias')).map((n) => textoNoticia(n).$1).toList();
-    expect(textos, contains(startsWith('Império do Leste fundou a aliança [LEG]')));
+    expect(textos, contains(startsWith('Império do Leste criou a aliança [LEG]')));
     expect(textos.where((t) => t.contains('declarou guerra a [HRD] Horda do Norte')), hasLength(1));
   });
 }

@@ -48,7 +48,7 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
   ),
   NoticiaTregua(:final imperio) => ('${imperio.nome} pediu trégua.', .neutro),
   NoticiaAlianca(:final imperio, :final alianca, entrou: false) => (
-    '${imperio.nome} fundou a aliança [${alianca.sigla}] ${alianca.nome}.',
+    '${imperio.nome} criou a aliança [${alianca.sigla}] ${alianca.nome}.',
     .neutro,
   ),
   NoticiaAlianca(:final imperio, :final alianca) => (

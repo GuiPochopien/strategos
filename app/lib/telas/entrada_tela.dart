@@ -21,7 +21,6 @@ class EntradaTela extends StatefulWidget {
 
 class _EntradaTelaState extends State<EntradaTela> {
   final _form = GlobalKey<FormState>();
-  final _nomeJogador = TextEditingController();
   final _nomeImperio = TextEditingController();
   String? _civilizacao;
   bool _enviando = false;
@@ -29,20 +28,19 @@ class _EntradaTelaState extends State<EntradaTela> {
 
   bool get _primeiraVez => widget.info.nomeExibicao == null;
 
-  /// "Fundar Império do Leste" (com o nome digitado).
+  /// "Criar Império do Leste" (com o nome digitado).
   String get _textoBotao {
     final nome = _nomeImperio.text.trim();
-    return nome.isEmpty ? 'Fundar império' : 'Fundar $nome';
+    return nome.isEmpty ? 'Criar império' : 'Criar $nome';
   }
 
   @override
   void dispose() {
-    _nomeJogador.dispose();
     _nomeImperio.dispose();
     super.dispose();
   }
 
-  Future<void> _fundar() async {
+  Future<void> _criar() async {
     if (!_form.currentState!.validate()) return;
     if (_civilizacao == null) {
       setState(() => _erro = 'Falta escolher a civilização.');
@@ -54,7 +52,8 @@ class _EntradaTelaState extends State<EntradaTela> {
     });
     try {
       await widget.api.entrar(
-        nomeExibicao: _primeiraVez ? _nomeJogador.text.trim() : null,
+        // só o nome do império (decisão do dono): na primeira entrada ele vale também como nome do jogador
+        nomeExibicao: _primeiraVez ? _nomeImperio.text.trim() : null,
         nomeImperio: _nomeImperio.text.trim(),
         civilizacao: _civilizacao!,
       );
@@ -75,16 +74,8 @@ class _EntradaTelaState extends State<EntradaTela> {
         child: ListView(
           padding: const .all(20),
           children: [
-            const TituloTela('FUNDAR IMPÉRIO'),
+            const TituloTela('CRIAR IMPÉRIO'),
             const SizedBox(height: 16),
-            if (_primeiraVez) ...[
-              TextFormField(
-                controller: _nomeJogador,
-                decoration: const InputDecoration(labelText: 'Seu nome no jogo'),
-                validator: (v) => _tamanho(v, 3, 24),
-              ),
-              const SizedBox(height: 12),
-            ],
             TextFormField(
               controller: _nomeImperio,
               maxLength: 24,
@@ -130,7 +121,7 @@ class _EntradaTelaState extends State<EntradaTela> {
             crossAxisAlignment: .stretch,
             children: [
               if (_erro case final e?) ...[Mensagem(.falta, e), const SizedBox(height: 8)],
-              FilledButton(onPressed: _enviando ? null : _fundar, child: Text(_textoBotao)),
+              FilledButton(onPressed: _enviando ? null : _criar, child: Text(_textoBotao)),
             ],
           ),
         ),

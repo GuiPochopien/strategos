@@ -253,3 +253,15 @@ export async function entregarPassosCumpridos(
     concluido: passoAtual(config, await recebidos(sql, imp.id)) === undefined,
   };
 }
+
+/**
+ * Sem tutorial no app (`tutorial_na_entrada`, só em round novo): logo depois de criar o império, entrega de uma vez as
+ * recompensas de todos os passos, como o "pular" (uma `acaoTutorial` com histórico). Nada a fazer nos outros rounds.
+ */
+export async function entregarPresentesDaEntrada(sql: Sql, jogadorId: string, agora: Date): Promise<void> {
+  const imp = await imperioDoJogador(sql, jogadorId, false);
+  if (!imp) return;
+  const config = await configPorId(sql, imp.configId);
+  if (!config.tutorialNaEntrada) return;
+  await acaoTutorial(sql, jogadorId, { acao: "pular_tutorial" }, agora, true);
+}

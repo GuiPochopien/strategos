@@ -60,10 +60,10 @@ void main() {
     final e = EstadoImperio.fromJson(respostaDemo('estado'));
     await tester.scrollUntilVisible(find.text('Pedir trégua'), 200, scrollable: find.byType(Scrollable).first);
     if (e.fracoAte != null && DateTime.now().isBefore(e.fracoAte!)) {
-      expect(find.textContaining('Você parece fraco para os espiões até'), findsOneWidget);
+      expect(find.textContaining('Contraespionagem ativa até'), findsOneWidget);
     } else {
-      expect(find.text('Parecer fraco'), findsOneWidget);
-      expect(find.text('${numeroCurto(e.energia!.acoes['parecer_fraco']!)}\u00A0energia'), findsOneWidget);
+      expect(find.text('Contraespionagem'), findsOneWidget);
+      expect(find.text('${numeroCurto(e.energia!.acoes['parecer_fraco']!)}\u00A0turnos'), findsOneWidget);
     }
   });
 

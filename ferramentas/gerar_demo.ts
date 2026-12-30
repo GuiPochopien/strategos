@@ -90,7 +90,8 @@ try {
     { acao: "construir", tipo: "mercado", n: 3 },
     { acao: "explorar", n: 4 },
     // o limite do exército vem da população (economia pelo relógio): poucas tropas no começo
-    // (o passo do tutorial de treinar entrega 50 infantarias sozinho, que já enchem o limite)
+    // (as 50 infantarias que entram com o império, as recompensas do tutorial, já enchem o limite)
+    { acao: "dispensar", tipo: "infantaria", n: 10 },
     { acao: "treinar", tipo: "arqueiros", n: 10 },
     { acao: "reforcar_muralha", n: 2 },
     // predefinição de defesa: a primeira salva passa a defender sozinha
@@ -107,26 +108,12 @@ try {
     await exigir(u.id, p);
     agora = new Date(agora.getTime() + H);
   }
-  await exigir(rival.id, { acao: "treinar", tipo: "infantaria", n: 35 });
+  // o rival já tem as 50 infantarias que entram com o império
   await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 20 });
 
   agora = new Date(T0.getTime() + 4 * 24 * H + 9 * H); // dia 4: há desgaste e a proteção de início acabou
-  // Tutorial: recebe as recompensas dos primeiros passos; os outros ficam para o app mostrar.
-  // (a recompensa de um passo cumprido já vem sozinha com a ação; aqui só se recebe o que faltar)
-  for (
-    const passo of [
-      "construir_mina",
-      "construir_fazenda_e_mercado",
-      "explorar",
-    ]
-  ) {
-    const r = await chamar("acao", u.id, { acao: "tutorial", passo });
-    if (!r.ok && r.motivo !== "ja_recebido") {
-      throw new Error(`tutorial ${passo}: ${r.mensagem}`);
-    }
-  }
   // dispensar abre espaço no exército para a cavalaria (o limite vem da população)
-  await exigir(u.id, { acao: "dispensar", tipo: "infantaria", n: 30 });
+  await exigir(u.id, { acao: "dispensar", tipo: "infantaria", n: 20 });
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
   await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
   await exigir(u.id, {
@@ -210,29 +197,68 @@ try {
   // a aliança do rival como inimiga e recados no mural
   const al = (usuario: string, corpo: Record<string, unknown>) =>
     exigir(usuario, { acao: "alianca", ...corpo });
-  const novoJogador = async (email: string, nome: string, imperio: string, civ: string) => {
-    const [j] = await sql`insert into auth.users (email) values (${email}) returning id`;
-    const r = await chamar("entrar", j.id, { nomeExibicao: nome, nomeImperio: imperio, civilizacao: civ });
+  const novoJogador = async (
+    email: string,
+    nome: string,
+    imperio: string,
+    civ: string,
+  ) => {
+    const [j] =
+      await sql`insert into auth.users (email) values (${email}) returning id`;
+    const r = await chamar("entrar", j.id, {
+      nomeExibicao: nome,
+      nomeImperio: imperio,
+      civilizacao: civ,
+    });
     return { usuario: j.id as string, imperio: r.imperioId as string };
   };
-  const aliado = await novoJogador("aliado@teste", "Aliado", "Reino do Sul", "esparta");
-  const novato = await novoJogador("novato@teste", "Novato", "Vila Nova", "egito");
+  const aliado = await novoJogador(
+    "aliado@teste",
+    "Aliado",
+    "Reino do Sul",
+    "esparta",
+  );
+  const novato = await novoJogador(
+    "novato@teste",
+    "Novato",
+    "Vila Nova",
+    "egito",
+  );
   const legiao = await al(u.id, {
     op: "criar",
     nome: "Legião do Leste",
     sigla: "LEG",
-    descricao: "Defesa mútua e saques combinados. Avise no mural antes de atacar.",
+    descricao:
+      "Defesa mútua e saques combinados. Avise no mural antes de atacar.",
   });
   const convite = await al(u.id, { op: "convidar", imperio: aliado.imperio });
-  await al(aliado.usuario, { op: "responder", convite: convite.convite, aceitar: true });
-  await al(u.id, { op: "cargo", imperio: aliado.imperio, cargo: "conselheiro" });
+  await al(aliado.usuario, {
+    op: "responder",
+    convite: convite.convite,
+    aceitar: true,
+  });
+  await al(u.id, {
+    op: "cargo",
+    imperio: aliado.imperio,
+    cargo: "conselheiro",
+  });
   await al(novato.usuario, { op: "pedir", alianca: legiao.alianca.id });
-  const horda = await al(rival.id, { op: "criar", nome: "Horda do Norte", sigla: "HRD" });
+  const horda = await al(rival.id, {
+    op: "criar",
+    nome: "Horda do Norte",
+    sigla: "HRD",
+  });
   await al(u.id, { op: "inimigo", alianca: horda.alianca.id, inimigo: true });
   agora = new Date(agora.getTime() + 5 * 60_000);
-  await al(aliado.usuario, { op: "mural", texto: "A Liga do Norte pediu trégua. Quando acabar, saqueamos juntos?" });
+  await al(aliado.usuario, {
+    op: "mural",
+    texto: "A Liga do Norte pediu trégua. Quando acabar, saqueamos juntos?",
+  });
   agora = new Date(agora.getTime() + 5 * 60_000);
-  await al(u.id, { op: "mural", texto: "Combinado. Eu espiono antes e divido o relatório." });
+  await al(u.id, {
+    op: "mural",
+    texto: "Combinado. Eu espiono antes e divido o relatório.",
+  });
   agora = new Date(agora.getTime() + 9 * H); // horas fora: turnos perdidos no relatório de ausência
   salvar("ausencia", await chamar("ausencia", u.id));
   // de volta ao jogo: o parecer fraco aparece na aba Atacar
@@ -252,13 +278,6 @@ try {
     tropas: soldados,
     formacao: null,
   });
-  // O demo mostra o tutorial pela metade (o cartão, a prévia de receber e a de pular), mas a recompensa automática
-  // já entregou os passos que o roteiro cumpriu. Só neste banco local: tira as entregas depois do 4º passo.
-  await sql`alter table imperio_tutorial disable trigger imperio_tutorial_so_inclusao`;
-  await sql`
-    delete from imperio_tutorial where imperio_id = ${imperioDemo.id}
-    and passo not in ('construir_mina', 'construir_fazenda_e_mercado', 'explorar')`;
-  await sql`alter table imperio_tutorial enable trigger imperio_tutorial_so_inclusao`;
   salvar("alianca", await chamar("alianca", u.id));
   salvar("round", await chamar("round", u.id));
   salvar("estado", await chamar("estado", u.id));

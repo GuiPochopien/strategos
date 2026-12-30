@@ -26,7 +26,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 12.32106706321355,
+     "prestigio": 12.370158093667225,
      "enganoFuncionou": false
     },
     {
@@ -52,7 +52,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 11.697998000754112,
+     "prestigio": 11.15315448942205,
      "enganoFuncionou": false
     }
    ]
@@ -60,6 +60,40 @@
   "2": {
    "imperio": "2",
    "noticias": [
+    {
+     "id": "sabotagem-feita-3",
+     "em": "2026-12-05T22:00:00.000Z",
+     "tipo": "sabotagem_feita",
+     "alvo": {
+      "id": "2",
+      "nome": "Treino 20",
+      "civilizacao": "egito",
+      "civilizacaoNome": "Egito",
+      "sigla": null
+     },
+     "sucesso": true,
+     "chance": 0.689655172413793,
+     "corteProducao": 0.15,
+     "sabotadaAte": "2026-12-06T04:00:00.000Z",
+     "espioesPerdidos": 0
+    },
+    {
+     "id": "sabotagem-feita-2",
+     "em": "2026-12-05T22:00:00.000Z",
+     "tipo": "sabotagem_feita",
+     "alvo": {
+      "id": "2",
+      "nome": "Treino 20",
+      "civilizacao": "egito",
+      "civilizacaoNome": "Egito",
+      "sigla": null
+     },
+     "sucesso": false,
+     "chance": 0.7352941176470589,
+     "corteProducao": null,
+     "sabotadaAte": null,
+     "espioesPerdidos": 4
+    },
     {
      "id": "sabotagem-feita-1",
      "em": "2026-12-05T22:00:00.000Z",
@@ -71,11 +105,11 @@
       "civilizacaoNome": "Egito",
       "sigla": null
      },
-     "sucesso": true,
+     "sucesso": false,
      "chance": 0.7763975155279503,
-     "corteProducao": 0.15,
-     "sabotadaAte": "2026-12-06T04:00:00.000Z",
-     "espioesPerdidos": 0
+     "corteProducao": null,
+     "sabotadaAte": null,
+     "espioesPerdidos": 5
     }
    ]
   },
@@ -118,7 +152,7 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-35",
+     "id": "tregua-32",
      "em": "2026-12-06T10:00:00.000Z",
      "tipo": "tregua",
      "imperio": {

@@ -20,13 +20,13 @@
      "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.2321067063213549,
+    "razao": 1.2370158093667225,
     "ganhos": {
-     "ouro": 742,
+     "ouro": 745,
      "fator": 1,
-     "ferro": 251,
-     "pedra": 391,
-     "comida": 855,
+     "ferro": 254,
+     "pedra": 396,
+     "comida": 858,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -53,14 +53,14 @@
     "enviadas": {
      "arqueiros": 10,
      "cavalaria": 14,
-     "infantaria": 9
+     "infantaria": 8
     },
     "prestigio": {
-     "atacante": 12.32106706321355,
+     "atacante": 12.370158093667225,
      "defensor": 0
     },
-    "forcaAtaque": 190.49940748310175,
-    "forcaDefesa": 154.61275107564927,
+    "forcaAtaque": 186.59088495006995,
+    "forcaDefesa": 150.83953134406036,
     "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
@@ -89,7 +89,7 @@
      "atacante": -5,
      "defensor": 2
     },
-    "razao": 0.5461086696304084,
+    "razao": 0.5799059367026794,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -122,8 +122,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 86.52191524966673,
-    "forcaDefesa": 158.4335134401408,
+    "forcaAtaque": 86.79554850632783,
+    "forcaDefesa": 149.67177090795732,
     "prisioneiros": {
      "infantaria": 1
     },
@@ -131,7 +131,7 @@
     "atacanteVenceu": false,
     "formacaoAtaque": null,
     "formacaoDefesa": null,
-    "ouroPremioDefesa": 250
+    "ouroPremioDefesa": 191
    }
   },
   {
@@ -154,13 +154,13 @@
      "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.169799800075411,
+    "razao": 1.115315448942205,
     "ganhos": {
-     "ouro": 705,
+     "ouro": 672,
      "fator": 1,
-     "ferro": 236,
-     "pedra": 360,
-     "comida": 812,
+     "ferro": 225,
+     "pedra": 343,
+     "comida": 774,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -169,7 +169,7 @@
      "atacante": {
       "arqueiros": 0,
       "cavalaria": 1,
-      "infantaria": 1
+      "infantaria": 2
      },
      "defensor": {
       "arqueiros": 0,
@@ -190,11 +190,11 @@
      "infantaria": 20
     },
     "prestigio": {
-     "atacante": 11.697998000754112,
+     "atacante": 11.15315448942205,
      "defensor": 0
     },
-    "forcaAtaque": 203.09500347640437,
-    "forcaDefesa": 173.6151805320123,
+    "forcaAtaque": 200.19321759083482,
+    "forcaDefesa": 179.49470509056735,
     "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
@@ -227,23 +227,14 @@
     "margemErro": 0.12625343158503105,
     "formacaoDefesa": null,
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 244.2397139814161
+    "forcaDefesaEstimada": 267.8700022731372
    }
   }
  ],
- "espionagensSofridas": [
-  {
-   "id": "2",
-   "em": "2026-12-06T05:10:00.000Z",
-   "espiao": {
-    "id": "8",
-    "nome": "Liga do Norte"
-   }
-  }
- ],
+ "espionagensSofridas": [],
  "sabotagens": [
   {
-   "id": "1",
+   "id": "3",
    "em": "2026-12-05T22:00:00.000Z",
    "alvo": {
     "id": "2",
@@ -251,18 +242,52 @@
    },
    "sucesso": true,
    "relatorio": {
-    "chance": 0.7763975155279503,
+    "chance": 0.689655172413793,
     "sucesso": true,
     "sabotadaAte": "2026-12-06T04:00:00.000Z",
     "duracaoHoras": 6,
     "corteProducao": 0.15,
     "espioesPerdidos": 0
    }
+  },
+  {
+   "id": "2",
+   "em": "2026-12-05T22:00:00.000Z",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20"
+   },
+   "sucesso": false,
+   "relatorio": {
+    "chance": 0.7352941176470589,
+    "sucesso": false,
+    "sabotadaAte": null,
+    "duracaoHoras": null,
+    "corteProducao": null,
+    "espioesPerdidos": 4
+   }
+  },
+  {
+   "id": "1",
+   "em": "2026-12-05T22:00:00.000Z",
+   "alvo": {
+    "id": "2",
+    "nome": "Treino 20"
+   },
+   "sucesso": false,
+   "relatorio": {
+    "chance": 0.7763975155279503,
+    "sucesso": false,
+    "sabotadaAte": null,
+    "duracaoHoras": null,
+    "corteProducao": null,
+    "espioesPerdidos": 5
+   }
   }
  ],
  "sabotagensSofridas": [
   {
-   "id": "2",
+   "id": "4",
    "em": "2026-12-06T10:00:00.000Z",
    "sucesso": true,
    "sabotadaAte": "2026-12-06T16:00:00.000Z",
