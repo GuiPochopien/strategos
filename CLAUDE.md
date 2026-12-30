@@ -342,6 +342,8 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
       a ajustar no teste. Num round sem o bloco `energia` nada muda; num round já criado com ele, as ações novas
       da lista entram pelo `completarConfig` (só chaves que faltam).
     - Demolir devolve 70% (`demolir_devolve`, para testes).
+    - Ações militares mais baratas: atacar 10, sabotar 10, espionar 5, contraespionagem 10 (talvez 15 depois); o extra
+      por turno de ataque da civilização e da montanha (`por_turno_antigo`) caiu de 8 para 3, na mesma proporção.
     - "Parecer fraco" aparece como "Contraespionagem" no app (a ação do servidor continua `parecer_fraco`).
     - Armazém: o aviso só aparece quando já encheu ("o armazém de pedra está cheio; a pedra parou de entrar"; o servidor
       manda `cheio` com `msAte` 0).

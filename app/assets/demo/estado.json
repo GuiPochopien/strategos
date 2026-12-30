@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "floresta"
  },
  "round": {
   "id": "1",
@@ -204,10 +204,10 @@
     "infantaria": 7
    },
    "saque": {
-    "ouro": 745,
-    "ferro": 254,
-    "pedra": 396,
-    "comida": 858
+    "ouro": 816,
+    "ferro": 278,
+    "pedra": 433,
+    "comida": 940
    }
   }
  ],
@@ -258,18 +258,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "floresta",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 6180,
-   "comida": 9059.338582677165,
+   "ouro": 6391,
+   "comida": 9057.338582677165,
    "pedra": 4435.51968503937,
    "ferro": 3056
   },
   "populacao": 537,
   "moral": 79,
-  "prestigio": 56.27881294840661,
+  "prestigio": 57.43520995730345,
   "construcoes": {
    "mina": 3,
    "fazenda": 2,
@@ -277,11 +277,11 @@
   },
   "tropas": {
    "infantaria": 10,
-   "espioes": 16,
+   "espioes": 10,
    "arqueiros": 0,
    "cavalaria": 0
   },
-  "turnos": 47,
+  "turnos": 77,
   "bonusTardio": false,
   "muralha": 1,
   "desgasteDia": 5,
@@ -299,8 +299,8 @@
   "provinciasLivres": 16,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 28,
-   "comida": 36,
+   "ouro": 31,
+   "comida": 37,
    "pedra": 30,
    "ferro": 14
   },
@@ -330,7 +330,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -22.3
+      "valor": -19.3
      }
     ],
     "comida": [
@@ -352,7 +352,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -13.3
+      "valor": -12.700000000000001
      },
      {
       "fonte": "populacao",
@@ -383,8 +383,8 @@
   },
   "economia": {
    "saldoPorTurno": {
-    "ouro": 28,
-    "comida": 36,
+    "ouro": 31,
+    "comida": 37,
     "pedra": 30,
     "ferro": 14
    },
@@ -525,7 +525,7 @@
     {
      "recurso": "ouro",
      "tipo": "cheio",
-     "msAte": 39600000
+     "msAte": 27600000
     }
    ]
   },
@@ -533,15 +533,15 @@
    "maximo": 100,
    "porHora": 15,
    "acoes": {
-    "atacar": 25,
+    "atacar": 10,
     "demolir": 1,
-    "sabotar": 25,
+    "sabotar": 10,
     "treinar": 1,
     "espionar": 5,
     "explorar": 1,
     "construir": 1,
     "exercicio": 1,
-    "parecer_fraco": 20,
+    "parecer_fraco": 10,
     "reforcar_muralha": 1
    },
    "treinoPorTurno": 10
@@ -621,7 +621,7 @@
   "msAteProximoTurno": 240000,
   "desgaste": {
    "msAteVirada": 60600000,
-   "prestigio": -1.6883643884522002,
+   "prestigio": -1.7230562987191078,
    "muralha": -1,
    "moral": 0
   },
@@ -705,10 +705,10 @@
    }
   },
   "combate": {
-   "turnosAtaque": 25,
+   "turnosAtaque": 10,
    "turnosEspionar": 5,
    "sabotagem": {
-    "turnos": 25,
+    "turnos": 10,
     "corteProducao": 0.15,
     "duracaoHoras": 6
    },
@@ -740,8 +740,8 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 6180,
-   "comida": 9059,
+   "ouro": 6391,
+   "comida": 9057,
    "pedra": 4435,
    "ferro": 3056
   },

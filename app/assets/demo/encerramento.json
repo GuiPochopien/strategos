@@ -25,22 +25,10 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
-      "valor": 378
+      "valor": 379
      },
      {
       "posicao": 2,
-      "id": "8",
-      "nome": "Liga do Norte",
-      "dono": "Rival",
-      "treino": false,
-      "civilizacao": "roma",
-      "civilizacaoNome": "Roma",
-      "proprio": false,
-      "sigla": "HRD",
-      "valor": 273
-     },
-     {
-      "posicao": 3,
       "id": "9",
       "nome": "Reino do Sul",
       "dono": "Aliado",
@@ -52,7 +40,7 @@
       "valor": 270
      },
      {
-      "posicao": 4,
+      "posicao": 3,
       "id": "10",
       "nome": "Vila Nova",
       "dono": "Novato",
@@ -62,6 +50,18 @@
       "proprio": false,
       "sigla": null,
       "valor": 270
+     },
+     {
+      "posicao": 4,
+      "id": "8",
+      "nome": "Liga do Norte",
+      "dono": "Rival",
+      "treino": false,
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma",
+      "proprio": false,
+      "sigla": "HRD",
+      "valor": 265
      }
     ],
     "voce": {
@@ -74,7 +74,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
-     "valor": 378
+     "valor": 379
     }
    },
    "estratego": {
@@ -149,7 +149,7 @@
       "nome": "Legião do Leste",
       "sigla": "LEG",
       "membros": 2,
-      "valor": 648,
+      "valor": 649,
       "eloMedio": 1223,
       "propria": true
      },
@@ -159,7 +159,7 @@
       "nome": "Horda do Norte",
       "sigla": "HRD",
       "membros": 1,
-      "valor": 273,
+      "valor": 265,
       "eloMedio": 1169,
       "propria": false
      }
@@ -170,7 +170,7 @@
      "nome": "Legião do Leste",
      "sigla": "LEG",
      "membros": 2,
-     "valor": 648,
+     "valor": 649,
      "eloMedio": 1223,
      "propria": true
     }
@@ -501,7 +501,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 378,
+    "valor": 379,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -509,23 +509,23 @@
    },
    {
     "ranking": "dominio",
-    "id": "8",
+    "id": "9",
     "posicao": 2,
-    "valor": 273,
+    "valor": 270,
     "medalha": "prata",
     "titulo": "Senhor do Mundo Antigo",
-    "nome": "Liga do Norte",
-    "sigla": "HRD"
+    "nome": "Reino do Sul",
+    "sigla": "LEG"
    },
    {
     "ranking": "dominio",
-    "id": "9",
+    "id": "10",
     "posicao": 3,
     "valor": 270,
     "medalha": "bronze",
     "titulo": "Senhor do Mundo Antigo",
-    "nome": "Reino do Sul",
-    "sigla": "LEG"
+    "nome": "Vila Nova",
+    "sigla": null
    },
    {
     "ranking": "estratego",
@@ -561,7 +561,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 648,
+    "valor": 649,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",
@@ -571,7 +571,7 @@
     "ranking": "alianca",
     "id": "2",
     "posicao": 2,
-    "valor": 273,
+    "valor": 265,
     "medalha": "prata",
     "titulo": "Aliança Soberana",
     "nome": "Horda do Norte",
@@ -613,7 +613,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 378,
+    "valor": 379,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -633,7 +633,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 648,
+    "valor": 649,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",

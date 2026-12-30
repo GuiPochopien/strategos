@@ -36,11 +36,11 @@ function situacao(extra: Partial<SituacaoAtaque> = {}): SituacaoAtaque {
   };
 }
 
-Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 25 (8 por turno somado ou tirado)", () => {
+Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 10 (3 por turno somado ou tirado)", () => {
   assertEquals(config.turnos, { porHora: 15, maximoAcumulado: 100, iniciais: 100 });
   assertEquals(imperio("roma", {}).turnos, 100);
-  assertEquals(turnosAtaque(config, "roma"), 25);
-  assertEquals(turnosAtaque(config, "mongois"), 17); // 2 turnos no lugar de 3
+  assertEquals(turnosAtaque(config, "roma"), 10);
+  assertEquals(turnosAtaque(config, "mongois"), 7); // 2 turnos no lugar de 3
   const a = imperio("roma", { infantaria: 100 });
   const d = imperio("roma", { infantaria: 10 });
   const r = prepararAtaque(config, a, ctx, d, situacao(), {
@@ -49,8 +49,8 @@ Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 25 (8
     formacao: null,
   });
   if (!r.ok) throw new Error(r.mensagem);
-  assertEquals(r.turnosGastos, 25);
-  assertEquals(r.atacante.turnos, 75);
+  assertEquals(r.turnosGastos, 10);
+  assertEquals(r.atacante.turnos, 90);
   assertEquals(r.producao, { ouro: 0, comida: 0, pedra: 0, ferro: 0 }); // a energia não produz
   const montanha = prepararAtaque(config, a, { ...ctx, clima: "montanha" }, d, situacao(), {
     tipo: "saque",
@@ -58,13 +58,13 @@ Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 25 (8
     formacao: null,
   });
   if (!montanha.ok) throw new Error(montanha.mensagem);
-  assertEquals(montanha.turnosGastos, 33);
-  const cansado = prepararAtaque(config, { ...a, turnos: 10 }, ctx, d, situacao(), {
+  assertEquals(montanha.turnosGastos, 13);
+  const cansado = prepararAtaque(config, { ...a, turnos: 5 }, ctx, d, situacao(), {
     tipo: "saque",
     tropas: { infantaria: 100 },
     formacao: null,
   });
-  assertEquals(cansado.ok ? "" : cansado.mensagem, "faltam turnos: o ataque gasta 25, você tem 10");
+  assertEquals(cansado.ok ? "" : cansado.mensagem, "faltam turnos: o ataque gasta 10, você tem 5");
 });
 
 Deno.test("1 ataque sofrido por dia, com a hora em que o alvo volta", () => {
@@ -173,11 +173,11 @@ Deno.test("espionagem: erro extra de até 25% e parecer fraco mostra metade, men
   assertEquals(treino.relatorio.margemErro! < 0.25, true);
 });
 
-Deno.test("parecer fraco gasta 20 de energia e não renova enquanto vale", () => {
+Deno.test("parecer fraco gasta 10 de energia e não renova enquanto vale", () => {
   const e = imperio("roma", {});
   const r = parecerFraco(config, e, 0, null);
   if (!r.ok) throw new Error(r.mensagem);
-  assertEquals(r.estado.turnos, 80);
+  assertEquals(r.estado.turnos, 90);
   assertEquals(r.horas, 24);
   assertEquals(parecerFraco(config, e, 0, 1000).ok, false);
   assertEquals(parecerFraco(config, { ...e, turnos: 5 }, 0, null).ok, false);

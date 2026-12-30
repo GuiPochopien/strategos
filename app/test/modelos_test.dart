@@ -92,8 +92,8 @@ void main() {
     expect(
       previaCombateDemo('atacar'),
       isA<CombateAceito>()
-          // 25 de energia (Cartago); o clima do dia do demo é sorteado e a montanha soma 8
-          .having((a) => a.turnosGastos, 'energia', inInclusiveRange(25, 33))
+          // 10 turnos (Cartago); o clima do dia do demo é sorteado e a montanha soma 3
+          .having((a) => a.turnosGastos, 'energia', inInclusiveRange(10, 13))
           .having((a) => a.forcaAtaqueEstimada, 'força estimada', greaterThan(0)),
     );
     expect(previaCombateDemo('espionar'), isA<CombateAceito>());
