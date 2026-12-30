@@ -873,6 +873,16 @@ export function tropasDaCivilizacao(
 }
 
 /**
+ * Quantas composições o jogador pode montar no papel: as do config e, sem formações gerais, mais uma quando a
+ * civilização não tem formação própria para esse papel (o cartão dela ficaria travado; decisão 46).
+ */
+export function espacosPredefinicao(config: Config, civilizacao: string, papel: "ataque" | "defesa"): number {
+  const base = config.combate.predefinicoes[papel];
+  if (config.combate.formacoesGerais) return base;
+  return formacaoDaCivilizacao(config, civilizacao, papel) === null ? base + 1 : base;
+}
+
+/**
  * Confere uma predefinição antes de salvar: posição dentro do limite do config para o papel; tropas de soldado (não
  * espiões) em números inteiros, ao menos uma; formação disponível para o papel e com os requisitos atendidos pela
  * composição. Não confere se o império tem as tropas agora.
@@ -884,7 +894,7 @@ export function validarPredefinicao(
   p: Predefinicao,
 ): string | null {
   if (p.papel !== "ataque" && p.papel !== "defesa") return 'papel deve ser "ataque" ou "defesa"';
-  const limite = config.combate.predefinicoes[p.papel];
+  const limite = espacosPredefinicao(config, civilizacao, p.papel);
   if (!Number.isInteger(posicao) || posicao < 0 || posicao >= limite) {
     return `posição inválida: são ${limite} de ${p.papel}`;
   }

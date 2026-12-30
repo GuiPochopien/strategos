@@ -17,7 +17,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 392
+    "valor": 393
    },
    {
     "posicao": 2,
@@ -29,7 +29,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
-    "valor": 271
+    "valor": 270
    },
    {
     "posicao": 3,
@@ -66,7 +66,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 392
+   "valor": 393
   }
  },
  "estratego": {
@@ -401,7 +401,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 4
+    "valor": 3
    },
    {
     "posicao": 2,
@@ -450,7 +450,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 4
+   "valor": 3
   }
  },
  "aliancas": {
@@ -461,7 +461,7 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 662,
+    "valor": 663,
     "eloMedio": 1223,
     "propria": true
    },
@@ -471,7 +471,7 @@
     "nome": "Horda do Norte",
     "sigla": "HRD",
     "membros": 1,
-    "valor": 271,
+    "valor": 270,
     "eloMedio": 1169,
     "propria": false
    }
@@ -482,7 +482,7 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 662,
+   "valor": 663,
    "eloMedio": 1223,
    "propria": true
   }

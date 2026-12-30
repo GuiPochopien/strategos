@@ -101,6 +101,15 @@ class _JogoTelaState extends State<JogoTela> {
     if (!GuiaControlador.permite(context, acao, tipo: opcao)) return;
     final e = _ultimo!;
     final m = e.militar;
+    // sem nada para demolir ou dispensar, a folha não tem opção para escolher: avisa em vez de abrir
+    if (tipo == .demolir && !e.tiposConstrucao.any((t) => (e.construcoes[t] ?? 0) > 0)) {
+      _avisar('Falta construção: você ainda não tem nada para demolir.');
+      return;
+    }
+    if (tipo == .dispensar && !m.tiposTropa.any((t) => (e.tropas[t] ?? 0) > 0)) {
+      _avisar('Falta tropa: você não tem tropas em casa para dispensar.');
+      return;
+    }
     // no tutorial, a folha já abre com o que o passo pede
     final guia = GuiaControlador.of(context);
     final guiado = guia != null && guia.guiaAcao(tipo);

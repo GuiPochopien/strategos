@@ -15,7 +15,7 @@ void main() {
     expect(t('capacidade_populacao', 0.9), 'População máxima −10%');
     expect(t('duracao_sabotagem', 1.5), 'Duração da sabotagem +50%');
     expect(t('efeito_muralha', 0.7), 'Muralhas inimigas valem −30%');
-    expect(t('producao_inicial', {'fator': 0.9, 'horas': 72}), 'Produção −10% nas primeiras 72 h');
+    expect(t('producao_inicial', {'fator': 0.9, 'horas': 72}), 'Produção −10% nos 3 primeiros dias');
   });
 
   test('chave nova do config ainda aparece, com o rótulo genérico', () {
@@ -31,7 +31,7 @@ void main() {
     );
     expect(vantagensCivilizacao(egito), ['Custo das construções −15%']);
     expect(desvantagensCivilizacao(egito), ['Ataque −10%']);
-    expect(etiquetasCivilizacao(egito, padroes), ['Muralha até nível 20', 'Ataque em 3 turnos']);
+    expect(etiquetasCivilizacao(egito, padroes), ['Muralha até nível 20', 'Atacar custa 3 turnos']);
 
     const bizancio = Civilizacao(
       id: 'bizancio',
@@ -40,7 +40,7 @@ void main() {
       penalidade: {'ataque': 0.85},
     );
     expect(vantagensCivilizacao(bizancio), ['Defesa +15%']);
-    expect(etiquetasCivilizacao(bizancio, padroes), ['Muralha até nível 25', 'Ataque em 3 turnos']);
+    expect(etiquetasCivilizacao(bizancio, padroes), ['Muralha até nível 25', 'Atacar custa 3 turnos']);
   });
 
   test('formação exclusiva numa linha', () {
@@ -59,5 +59,44 @@ void main() {
       efeitos: {'ataque': 1.15},
     );
     expect(fraseFormacaoExclusiva(mercenarios), 'Ataque +15%, 1.000 ouro por 100 soldados.');
+  });
+
+  test('formação exclusiva em linhas: um efeito por linha, o que pede e para que lado serve', () {
+    const testudo = Formacao(
+      id: 'testudo',
+      civilizacao: 'roma',
+      custoOuroPorSoldado: 0,
+      efeitos: {'contra_arqueiros': 1.3, 'contra_cavalaria': 0.85},
+      requisitos: {'infantaria': 0.6},
+      noAtaque: false,
+    );
+    expect(linhasFormacaoExclusiva(testudo), [
+      '+30% contra arqueiros',
+      '−15% contra cavalaria',
+      'Precisa de 60% de infantaria',
+      'Só na defesa',
+    ]);
+    const hoplita = Formacao(
+      id: 'muralha_hoplita',
+      civilizacao: 'esparta',
+      custoOuroPorSoldado: 0,
+      efeitos: {'defesa': 1.35, 'se_infantaria_lanceiros_ao_menos': 0.7},
+      noAtaque: false,
+    );
+    expect(linhasFormacaoExclusiva(hoplita), [
+      'Defesa +35%, se ao menos 70% do exército for infantaria e lanceiros',
+      'Só na defesa',
+    ]);
+  });
+
+  test('o custo do ataque que o servidor manda vale mais que os turnos do config', () {
+    const mongois = Civilizacao(
+      id: 'mongois',
+      nome: 'Mongóis',
+      bonus: {'turnos_ataque': 2},
+      penalidade: {},
+      custoAtaque: 6,
+    );
+    expect(etiquetasCivilizacao(mongois, padroes), ['Muralha até nível 20', 'Atacar custa 6 turnos']);
   });
 }

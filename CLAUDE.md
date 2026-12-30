@@ -352,6 +352,26 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     - Muralha: a folha mostra nível atual → próximo, a defesa, a manutenção e o nível perdido na derrota; o máximo
       (20) fica até virar problema.
 
+46. Etapa 2 do reteste (decisões do dono, 30/12/2026):
+    - Nome do império até 16 letras (app e servidor; a nota não corta mais).
+    - Escolha da civilização: a formação exclusiva em linhas (um efeito por linha, "Precisa de 60% de infantaria",
+      "Só na defesa"/"Só no ataque"; `linhasFormacaoExclusiva`); etiqueta "Atacar custa N turnos" com o custo que o
+      servidor calcula para a civilização (/round traz `custoAtaque` e, em cada formação, `ataque`/`defesa`); a China
+      diz "Produção −10% nos 3 primeiros dias".
+    - Composições: no lado em que a civilização não tem formação própria (as `so_defesa` não atacam; sem efeito na
+      defesa, não defendem), o cartão travado some e o jogador ganha um espaço a mais (regras `espacosPredefinicao`;
+      sem formações gerais).
+    - Turnos: "15 por hora, até 100."; perde com uma ação por linha (só as que gastam). Demolir não gasta turnos
+      (`energia.acoes.demolir: 0`). Explorar gasta 1 turno por província também na economia nova (faltava na Etapa 1).
+    - Recursos: sem "toque para ver a conta" (setinha › nos quadros que abrem detalhe); o quadro mostra só a quantidade
+      e o "+X/h"; na conta, "Armazém (máx.)". O máximo do armazém é o maior entre `armazem.minimo`, `armazem.turnos` da
+      produção bruta e `armazem.exploracoes` × o ouro de uma exploração.
+    - Imposto: a folha mostra "Ouro por hora" agora → depois, moral e fuga por hora.
+    - Folha das ações: "Produção por hora" (agora → depois, só o que muda); explorar mostra "Ganha: N províncias
+      livres"; demolir mostra "Devolve" no lugar de custo negativo; sem construções, Demolir avisa em vez de abrir a
+      folha vazia (era o erro de valor nulo). O app não barra mais ações pelo tutorial (só o servidor, em round antigo).
+    - A decidir: o nome da "Produção total".
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -522,7 +542,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapa 1 feita (decisão 45). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 e 2 feitas (decisões 45 e 46). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

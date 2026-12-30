@@ -78,8 +78,8 @@ export interface PedidoEntrar {
 export function lerPedidoEntrar(corpo: unknown): PedidoEntrar {
   const o = objeto(corpo);
   return {
-    nomeExibicao: o.nomeExibicao === undefined || o.nomeExibicao === null ? null : texto(o, "nomeExibicao", 24),
-    nomeImperio: texto(o, "nomeImperio", 30),
+    nomeExibicao: o.nomeExibicao === undefined || o.nomeExibicao === null ? null : texto(o, "nomeExibicao", 16),
+    nomeImperio: texto(o, "nomeImperio", 16),
     civilizacao: texto(o, "civilizacao", 30),
   };
 }

@@ -158,13 +158,16 @@ class _PainelAcaoState extends State<PainelAcao> {
 
   PedidoAcao? _pedidoCom(int? n) {
     if (n == null) return null;
+    final opcao = _opcao;
+    // folha com opções e nenhuma escolhida (lista vazia): não há pedido a montar
+    if (widget.tipo.temOpcoes && opcao == null) return null;
     return switch (widget.tipo) {
       .governar => Governar(n),
-      .construir => Construir(_opcao!, n),
-      .demolir => Demolir(_opcao!, n),
-      .dispensar => Dispensar(_opcao!, n),
+      .construir => Construir(opcao!, n),
+      .demolir => Demolir(opcao!, n),
+      .dispensar => Dispensar(opcao!, n),
       .explorar => Explorar(n),
-      .treinar => Treinar(_opcao!, n),
+      .treinar => Treinar(opcao!, n),
       .reforcarMuralha => ReforcarMuralha(n),
       .exercicio => Exercicio(n),
     };
@@ -441,7 +444,13 @@ class _Custo extends StatelessWidget {
         Column(
           crossAxisAlignment: .stretch,
           children: [
-            quadroDaAcao(custo: custo, producao: producao, turnosGastos: turnosGastos),
+            quadroDaAcao(
+              custo: custo,
+              producao: producao,
+              turnosGastos: turnosGastos,
+              // explorar: o que se ganha são províncias livres (a produção quase não muda)
+              ganha: [if (p.$1 case Explorar(:final n)) '$n ${n == 1 ? 'província livre' : 'províncias livres'}'],
+            ),
             // economia pelo relógio: o saldo por turno agora e depois da ação, nos recursos que mudam
             if ((saldoAgora, saldoPorTurnoDepois) case (final agora?, final depois?)) ...[
               const SizedBox(height: 10),
@@ -504,7 +513,7 @@ class SaldoAntesDepois extends StatelessWidget {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        TituloSecao(ms == null ? 'Por turno' : 'Produção por hora, depois'),
+        TituloSecao(ms == null ? 'Por turno' : 'Produção por hora'),
         for (final r in mudam)
           LinhaValor(
             rotulo: rotuloRecurso(r),

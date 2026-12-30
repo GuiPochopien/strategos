@@ -12,6 +12,7 @@ import {
   criarSorteio,
   dominio,
   encerraAoEspionar,
+  espacosPredefinicao,
   espionar,
   type EstadoImperio,
   forcaAtaqueEstimada,
@@ -640,7 +641,7 @@ async function predefinicao(
   const config = await configPorId(tx, imp.configId);
   const antes = { predefinicoes: imp.predefinicoes, defesaAtiva: imp.defesaAtiva };
   const p = pedido.predefinicao;
-  const limite = config.combate.predefinicoes[pedido.papel];
+  const limite = espacosPredefinicao(config, imp.estado.civilizacao, pedido.papel);
   const invalida = p === null
     ? (pedido.posicao >= 0 && pedido.posicao < limite ? null : "posição inválida")
     : validarPredefinicao(

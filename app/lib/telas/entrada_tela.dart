@@ -78,14 +78,15 @@ class _EntradaTelaState extends State<EntradaTela> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _nomeImperio,
-              maxLength: 24,
+              maxLength: 16,
               decoration: const InputDecoration(
                 labelText: 'Nome do império',
-                helperText: 'Até 24 letras. Os outros jogadores veem este nome.',
+                helperText: 'Até 16 letras. Os outros jogadores veem este nome.',
+                helperMaxLines: 2,
                 counterText: '',
               ),
               onChanged: (_) => setState(() {}),
-              validator: (v) => _tamanho(v, 3, 24),
+              validator: (v) => _tamanho(v, 3, 16),
             ),
             const SizedBox(height: 20),
             const TituloSecao('Civilização'),
@@ -216,11 +217,11 @@ class _CartaoCivilizacao extends StatelessWidget {
                           nomeFormacaoExclusiva(f),
                           style: const TextStyle(fontSize: 15, fontWeight: .w700, color: Cores.texto),
                         ),
-                        if (fraseFormacaoExclusiva(f) case final frase when frase.isNotEmpty)
+                        for (final linha in linhasFormacaoExclusiva(f))
                           Padding(
                             padding: const .only(top: 2),
                             child: Text(
-                              frase,
+                              '•  $linha',
                               style: const TextStyle(fontSize: 13, color: Cores.textoMedio, height: 1.35),
                             ),
                           ),

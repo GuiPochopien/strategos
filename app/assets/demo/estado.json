@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "montanha"
+  "terreno": "colina"
  },
  "round": {
   "id": "1",
@@ -201,13 +201,13 @@
    "tropas": {
     "arqueiros": 9,
     "cavalaria": 13,
-    "infantaria": 7
+    "infantaria": 8
    },
    "saque": {
     "ouro": 789,
-    "ferro": 269,
-    "pedra": 419,
-    "comida": 909
+    "ferro": 268,
+    "pedra": 417,
+    "comida": 908
    }
   }
  ],
@@ -233,6 +233,7 @@
     },
     "formacao": null
    },
+   null,
    null
   ]
  },
@@ -258,18 +259,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "montanha",
+  "terreno": "colina",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 5862,
-   "comida": 9055.338582677165,
-   "pedra": 4434.51968503937,
-   "ferro": 3055
+   "ouro": 6013,
+   "comida": 9086.338582677165,
+   "pedra": 4448.51968503937,
+   "ferro": 3064
   },
   "populacao": 537,
   "moral": 79,
-  "prestigio": 56.957679376493886,
+  "prestigio": 57.38121981730836,
   "construcoes": {
    "mina": 3,
    "fazenda": 2,
@@ -277,7 +278,7 @@
   },
   "tropas": {
    "infantaria": 10,
-   "espioes": 25,
+   "espioes": 20,
    "arqueiros": 0,
    "cavalaria": 0
   },
@@ -292,14 +293,14 @@
   "tropasFora": {
    "arqueiros": 9,
    "cavalaria": 13,
-   "infantaria": 7
+   "infantaria": 8
   }
  },
  "derivados": {
   "provinciasLivres": 16,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 23,
+   "ouro": 25,
    "comida": 36,
    "pedra": 30,
    "ferro": 14
@@ -330,7 +331,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -26.8
+      "valor": -24.599999999999998
      }
     ],
     "comida": [
@@ -352,7 +353,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -14.200000000000001
+      "valor": -13.9
      },
      {
       "fonte": "populacao",
@@ -383,7 +384,7 @@
   },
   "economia": {
    "saldoPorTurno": {
-    "ouro": 23,
+    "ouro": 25,
     "comida": 36,
     "pedra": 30,
     "ferro": 14
@@ -398,8 +399,8 @@
    "msAteProximoTurno": 600000,
    "trabalho": {
     "vagas": 120,
-    "soldados": 39,
-    "trabalhadores": 498,
+    "soldados": 40,
+    "trabalhadores": 497,
     "fracao": 1,
     "vagasSemGente": 0
    },
@@ -525,7 +526,7 @@
     {
      "recurso": "ouro",
      "tipo": "cheio",
-     "msAte": 64800000
+     "msAte": 51600000
     }
    ]
   },
@@ -534,7 +535,7 @@
    "porHora": 15,
    "acoes": {
     "atacar": 10,
-    "demolir": 1,
+    "demolir": 0,
     "sabotar": 10,
     "treinar": 1,
     "espionar": 5,
@@ -621,12 +622,12 @@
   "msAteProximoTurno": 240000,
   "desgaste": {
    "msAteVirada": 60600000,
-   "prestigio": -1.7087303812948207,
+   "prestigio": -1.721436594519254,
    "muralha": -1,
    "moral": 0
   },
   "militar": {
-   "soldados": 39,
+   "soldados": 40,
    "limiteExercito": 53,
    "tiposTropa": [
     "cerco",
@@ -697,7 +698,7 @@
    },
    "exercicio": {
     "custo": {
-     "ouro": 3,
+     "ouro": 4,
      "turnos": 1
     },
     "moral": 3,
@@ -722,7 +723,9 @@
       "efeitos": {
        "ataque": 1.15
       },
-      "requisitos": {}
+      "requisitos": {},
+      "ataque": true,
+      "defesa": false
      }
     ],
     "defesa": []
@@ -730,7 +733,7 @@
    "tregua": {
     "custo": {
      "ouro": 688,
-     "comida": 39,
+     "comida": 40,
      "pedra": 0,
      "ferro": 0
     },
@@ -740,10 +743,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 5862,
-   "comida": 9055,
-   "pedra": 4434,
-   "ferro": 3055
+   "ouro": 6013,
+   "comida": 9086,
+   "pedra": 4448,
+   "ferro": 3064
   },
   "populacao": 537
  }

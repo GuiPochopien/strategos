@@ -90,22 +90,22 @@ class DefesaOpcoes extends StatelessWidget {
           emUso: e.defesaAtiva == null,
           aoTocar: () => escolher(null),
         ),
-        _CartaoFormacao(
-          chave: const Key('defesa_civilizacao'),
-          icone: Icons.flag,
-          titulo: civ == null ? 'Formação da civilização' : nomeFormacao(civ.id),
-          linhas: civ == null
-              ? const ['A civilização não traz formação de defesa']
-              : !civAtende
-              ? ['Falta tropa: ${textoRequisitos(civ)}']
-              : e.formacoesGerais
-              ? const ['Da civilização', 'Todas em casa defendem']
-              // decisão 34: a montagem da civilização (o jeito dela se proteger), com as tropas que entram
-              : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.defesa)],
-          emUso: e.defesaAtiva == defesaDaCivilizacao,
-          bloqueado: civ == null || (!civAtende && e.defesaAtiva != defesaDaCivilizacao),
-          aoTocar: () => escolher(defesaDaCivilizacao),
-        ),
+        // sem formação de defesa da civilização, não há cartão travado: o servidor dá um espaço livre a mais
+        if (civ != null)
+          _CartaoFormacao(
+            chave: const Key('defesa_civilizacao'),
+            icone: Icons.flag,
+            titulo: nomeFormacao(civ.id),
+            linhas: !civAtende
+                ? ['Falta tropa: ${textoRequisitos(civ)}']
+                : e.formacoesGerais
+                ? const ['Da civilização', 'Todas em casa defendem']
+                // decisão 34: a montagem da civilização (o jeito dela se proteger), com as tropas que entram
+                : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.defesa)],
+            emUso: e.defesaAtiva == defesaDaCivilizacao,
+            bloqueado: !civAtende && e.defesaAtiva != defesaDaCivilizacao,
+            aoTocar: () => escolher(defesaDaCivilizacao),
+          ),
         for (final (i, p) in e.defesasSalvas.indexed)
           AlvoGuia(
             ativo: guiado && i == alvoGuia,
@@ -356,17 +356,16 @@ class AtaquesOpcoes extends StatelessWidget {
           titulo: 'Todas as tropas',
           linhas: ['Todas em casa atacam', if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false)],
         ),
-        _CartaoFormacao(
-          chave: const Key('ataque_civilizacao'),
-          icone: Icons.flag,
-          titulo: civAtaque == null ? 'Formação da civilização' : nomeFormacao(civAtaque.id),
-          linhas: civAtaque == null
-              ? const ['A civilização não traz formação de ataque']
-              : e.formacoesGerais
-              ? const ['Da civilização', 'Todas em casa atacam']
-              : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.ataque)],
-          bloqueado: civAtaque == null,
-        ),
+        // sem formação de ataque da civilização, não há cartão travado: o servidor dá um espaço livre a mais
+        if (civAtaque != null)
+          _CartaoFormacao(
+            chave: const Key('ataque_civilizacao'),
+            icone: Icons.flag,
+            titulo: nomeFormacao(civAtaque.id),
+            linhas: e.formacoesGerais
+                ? const ['Da civilização', 'Todas em casa atacam']
+                : ['Montagem da civilização', ..._linhasTropas(e.tropasCivilizacao.ataque)],
+          ),
         for (final (i, p) in e.ataquesSalvos.indexed)
           p == null
               ? _CartaoVazio(chave: Key('criar_ataque_$i'), numero: i + 1, aoTocar: () => editar(i))

@@ -39,15 +39,43 @@ List<String> etiquetasCivilizacao(Civilizacao c, Padroes padroes) {
       ? ((c.bonus[chave] ?? c.penalidade[chave]) as num).toInt()
       : normal;
   final muralha = valor('muralha_nivel_maximo', padroes.muralhaNivelMaximo);
-  final turnos = valor('turnos_ataque', padroes.turnosAtaque);
+  // o servidor manda o custo do ataque já com a civilização; num servidor antigo, os turnos do config
+  final turnos = c.custoAtaque ?? valor('turnos_ataque', padroes.turnosAtaque);
   return [
     if (muralha != null) 'Muralha até nível $muralha',
-    if (turnos != null) 'Ataque em $turnos ${turnos == 1 ? 'turno' : 'turnos'}',
+    if (turnos != null) 'Atacar custa $turnos ${turnos == 1 ? 'turno' : 'turnos'}',
   ];
 }
 
 /// Nome da formação exclusiva ("Mercenários", "Carros de guerra").
 String nomeFormacaoExclusiva(Formacao f) => rotuloRecurso(f.id);
+
+/// O que a formação exclusiva faz, uma linha por efeito, depois o que ela pede e para que lado serve.
+List<String> linhasFormacaoExclusiva(Formacao f) {
+  final frase = fraseFormacaoExclusiva(f);
+  final efeitos = frase.isEmpty ? <String>[] : frase.substring(0, frase.length - 1).split(', ');
+  // "Infantaria +30%" e "se ao menos 70% …" são uma ideia só: a condição fica na linha do efeito
+  final linhas = <String>[];
+  for (final e in efeitos) {
+    if ((e.startsWith('se ') || e.startsWith('senão ')) && linhas.isNotEmpty) {
+      linhas.last = '${linhas.last}, $e';
+    } else {
+      linhas.add(e[0].toUpperCase() + e.substring(1));
+    }
+  }
+  return [
+    ...linhas,
+    if (f.requisitos.isNotEmpty) 'Precisa de ${textoRequisitosFormacao(f.requisitos)}',
+    if (f.noAtaque && !f.naDefesa) 'Só no ataque',
+    if (f.naDefesa && !f.noAtaque) 'Só na defesa',
+  ];
+}
+
+/// {infantaria: 0,6} → "60% de infantaria"; vários tipos com "e".
+String textoRequisitosFormacao(Map<String, double> requisitos) {
+  final partes = [for (final MapEntry(:key, :value) in requisitos.entries) '${_pctFracao(value)} de ${rotulo(key)}'];
+  return partes.length <= 1 ? partes.join() : '${partes.sublist(0, partes.length - 1).join(', ')} e ${partes.last}';
+}
 
 /// O que a formação exclusiva faz, numa linha, com os números do config.
 String fraseFormacaoExclusiva(Formacao f) {
@@ -89,7 +117,11 @@ String descreverEfeitoCivilizacao(String chave, Object? valor) {
     final fator = (valor['fator'] as num?)?.toDouble();
     final horas = (valor['horas'] as num?)?.toInt();
     if (chave == 'producao_inicial' && fator != null && horas != null) {
-      return 'Produção ${_pct(fator)} nas primeiras $horas h';
+      // 72 h → "nos 3 primeiros dias"; horas que não fecham um dia ficam em horas
+      final quando = horas % 24 == 0
+          ? (horas == 24 ? 'no primeiro dia' : 'nos ${horas ~/ 24} primeiros dias')
+          : 'nas primeiras $horas h';
+      return 'Produção ${_pct(fator)} $quando';
     }
     return rotuloRecurso(chave);
   }

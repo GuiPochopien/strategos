@@ -42,7 +42,7 @@ void main() {
     expect(find.widgetWithText(TextFormField, 'Seu nome no jogo'), findsNothing);
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome do império'), 'Império do Leste');
     await tester.pump();
-    expect(find.text('Até 24 letras. Os outros jogadores veem este nome.'), findsOneWidget);
+    expect(find.text('Até 16 letras. Os outros jogadores veem este nome.'), findsOneWidget);
     await tester.tap(find.text('Criar Império do Leste'));
     await tester.pump();
     expect(find.text('Falta escolher a civilização.'), findsOneWidget);
@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Perde com'), findsOneWidget);
     // a conta do recurso: quem produz, quem gasta, o saldo e o teto do armazém
     expect(find.text('Saldo por hora'), findsOneWidget);
-    expect(find.text('Armazém (teto)'), findsOneWidget);
+    expect(find.text('Armazém (máx.)'), findsOneWidget);
     expect(find.text('Ajustar'), findsNothing); // o imposto saiu da folha do ouro
     Navigator.of(tester.element(find.text('Ganha com'))).pop(); // fecha a folha
     await tester.pumpAndSettle();
@@ -118,6 +118,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.previas.last, {'acao': 'imposto', 'n': 25});
     expect(find.text('Mudar imposto para 25%'), findsOneWidget);
+    // o ouro por hora, agora → depois (a prévia do servidor)
+    expect(find.text('Ouro por hora'), findsOneWidget);
+    expect(find.textContaining(' → '), findsWidgets);
   });
 
   testWidgets('terreno do dia: quadro no Império só com o de hoje; o toque mostra todos', (tester) async {
@@ -245,7 +248,7 @@ void main() {
     expect(find.text('•  ${textoTurnos(p.turnosGastos)}'), findsOneWidget);
     expect(find.text('•  ${qtd(p.custo['pedra']!)} pedra'), findsOneWidget);
     expect(find.textContaining('rende'), findsNothing);
-    expect(find.text('Produção por hora, depois'), findsOneWidget);
+    expect(find.text('Produção por hora'), findsOneWidget);
 
     await tester.tap(find.text('5').last); // atalho
     await esperar(tester);
@@ -441,5 +444,20 @@ void main() {
     await tester.tap(find.text('Usar Fortificar'));
     await esperar(tester);
     expect(api.pedidosEstratagema.last, {'rota': 'acao', 'acao': 'estratagema', 'tipo': 'fortificar'});
+  });
+
+  testWidgets('demolir sem nenhuma construção avisa em vez de quebrar a tela', (tester) async {
+    await abrirLogado(
+      tester,
+      ajustarEstado: (e) {
+        tutorialCom(null)(e);
+        e['estado']['construcoes'] = <String, dynamic>{};
+      },
+    );
+    await tester.ensureVisible(find.text('Demolir'));
+    await tester.tap(find.text('Demolir'));
+    await esperar(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Falta construção: você ainda não tem nada para demolir.'), findsOneWidget);
   });
 }

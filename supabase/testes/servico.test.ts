@@ -82,14 +82,20 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
         nome: "Cartago",
         bonus: { ouro_mercados: 1.12 },
         penalidade: { custo_tropas: 1.1 },
+        custoAtaque: 3,
         formacoes: [{
           id: "mercenarios",
           civilizacao: "cartago",
           custoOuroPorSoldado: 10,
           efeitos: { ataque: 1.15 },
           requisitos: {},
+          // os mercenários só atacam (não têm efeito na defesa)
+          ataque: true,
+          defesa: false,
         }],
       });
+      // o custo do ataque já vem com a civilização (Mongóis atacam em 2 turnos no modo antigo)
+      assertEquals(b.civilizacoes.find((c: Json) => c.id === "mongois").custoAtaque, 2);
       assertEquals(b.padroes, { muralhaNivelMaximo: 20, turnosAtaque: 3 });
       // depois do dia limite, ninguém entra
       const tarde = agora;

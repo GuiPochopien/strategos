@@ -87,13 +87,10 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     titulo: 'Turnos',
     valor: '${e.turnos}/${e.energia!.maximo}',
     oQueE: 'Toda ação gasta turnos. Eles voltam sozinhos com o tempo.',
-    ganha: [
-      '${numeroCurto(e.energia!.porHora)} por hora, mesmo com o app fechado',
-      'Até ${e.energia!.maximo} guardados. Com o contador cheio, os novos se perdem',
-    ],
+    ganha: ['${numeroCurto(e.energia!.porHora)} por hora, até ${e.energia!.maximo}.'],
     perde: [
       for (final MapEntry(:key, :value) in e.energia!.acoes.entries)
-        '${_nomeAcaoEnergia(key)}: ${numeroCurto(value)}${_porUnidade(key, e.energia!)}',
+        if (value > 0) '${_nomeAcaoEnergia(key)}: ${numeroCurto(value)}${_porUnidade(key, e.energia!)}',
     ],
   ),
   Quadro.turnos => (
@@ -112,7 +109,7 @@ String _nomeAcaoEnergia(String acao) => switch (acao) {
   'atacar' => 'Atacar',
   'sabotar' => 'Sabotar',
   'espionar' => 'Espionar',
-  'parecer_fraco' => 'Contraespionagem (espiões inimigos veem metade)',
+  'parecer_fraco' => 'Contraespionagem',
   'construir' => 'Construir',
   'explorar' => 'Explorar',
   'demolir' => 'Demolir',
@@ -201,7 +198,7 @@ class ContaRecurso extends StatelessWidget {
             LinhaValor(rotulo: rotuloFonte(l.fonte), valor: variacaoQtd(l.valor * f), cor: _cor(l.valor)),
         const Divider(height: 12),
         LinhaValor(rotulo: 'Saldo por hora', valor: variacaoQtd(saldo), cor: _cor(saldo)),
-        LinhaValor(rotulo: 'Armazém (teto)', valor: qtd(teto), negrito: false),
+        LinhaValor(rotulo: 'Armazém (máx.)', valor: qtd(teto), negrito: false),
         if (aviso != null) ...[const SizedBox(height: 8), Mensagem(.atencao, textoAvisoRecurso(aviso))],
       ],
     );
@@ -304,23 +301,31 @@ class _Lista extends StatelessWidget {
   }
 }
 
-/// Folha do imposto: escolhe a taxa, vê o efeito (o ouro por turno vem da prévia do servidor) e confirma.
-/// Devolve true se a taxa mudou.
-Future<bool> mostrarImposto(BuildContext context, {required JogoApi api, required Imposto imposto}) async =>
+/// Folha do imposto: escolhe a taxa, vê o efeito (o ouro por hora, agora e depois, vem da prévia do servidor) e
+/// confirma. Devolve true se a taxa mudou.
+Future<bool> mostrarImposto(
+  BuildContext context, {
+  required JogoApi api,
+  required Imposto imposto,
+  EstadoImperio? estado,
+}) async =>
     await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Cores.fundo,
       shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
-      builder: (_) => FolhaImposto(api: api, imposto: imposto),
+      builder: (_) => FolhaImposto(api: api, imposto: imposto, estado: estado),
     ) ??
     false;
 
 class FolhaImposto extends StatefulWidget {
-  const FolhaImposto({super.key, required this.api, required this.imposto});
+  const FolhaImposto({super.key, required this.api, required this.imposto, this.estado});
 
   final JogoApi api;
   final Imposto imposto;
+
+  /// O império agora: o ouro que ele produz e quantos turnos de economia há por hora.
+  final EstadoImperio? estado;
 
   @override
   State<FolhaImposto> createState() => _FolhaImpostoState();
@@ -385,10 +390,22 @@ class _FolhaImpostoState extends State<FolhaImposto> {
     final moral10 = (i.moralPorTurno(taxa) * 10).truncate();
     final crescimento = i.fatorCrescimento(taxa) - 1;
     final fuga = i.fugaPorTurno(taxa);
-    final ouro = switch (_previa) {
-      AcaoAceita(:final ouroPorTurnoDepois?) => ouroPorTurnoDepois.floor(),
+    // pela economia do relógio, tudo por hora: o servidor manda por turno de economia
+    final e = widget.estado;
+    final porHora = e != null && e.relogio;
+    double hora(double v) => porHora ? e.porHora(v) : v;
+    final ouroDepois = switch (_previa) {
+      AcaoAceita(:final saldoPorTurnoDepois?) when saldoPorTurnoDepois['ouro'] != null => saldoPorTurnoDepois['ouro'],
+      AcaoAceita(:final ouroPorTurnoDepois?) => ouroPorTurnoDepois,
       _ => null,
     };
+    final ouroAgora = e?.economia?.saldoPorTurno['ouro'] ?? e?.producaoPorTurno['ouro'];
+    final textoOuro = ouroDepois == null
+        ? '…'
+        : ouroAgora == null || _pontos == _emPontos(i.taxa)
+        ? variacaoQtd(hora(ouroDepois))
+        : '${variacaoQtd(hora(ouroAgora))} → ${variacaoQtd(hora(ouroDepois))}';
+    final moral = porHora ? hora(i.moralPorTurno(taxa)) : null;
     return SafeArea(
       child: Padding(
         padding: const .fromLTRB(20, 16, 20, 20),
@@ -427,12 +444,15 @@ class _FolhaImpostoState extends State<FolhaImposto> {
             const SizedBox(height: 12),
             CaixaLinhas(
               linhas: [
-                ('Ouro por turno', ouro == null ? '…' : variacaoQtd(ouro)),
-                ('Moral a cada 10 turnos', moral10 == 0 ? 'sem mudança' : variacao(moral10.toDouble(), casas: 0)),
+                (porHora ? 'Ouro por hora' : 'Ouro por turno', textoOuro),
+                if (moral case final m?)
+                  ('Moral por hora', m.abs() < 0.05 ? 'sem mudança' : variacao(m, casas: 1))
+                else
+                  ('Moral a cada 10 turnos', moral10 == 0 ? 'sem mudança' : variacao(moral10.toDouble(), casas: 0)),
                 (
                   'População',
                   fuga > 0
-                      ? 'foge ${percentual(fuga)} por turno'
+                      ? 'foge ${percentual(hora(fuga))} ${porHora ? 'por hora' : 'por turno'}'
                       : crescimento.abs() < 1e-9
                       ? 'normal'
                       : 'cresce ${percentual(crescimento.abs())} ${crescimento > 0 ? 'mais' : 'menos'}',

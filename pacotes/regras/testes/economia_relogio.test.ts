@@ -62,6 +62,14 @@ Deno.test("explorar: ouro 30 + 2 × P^1,45 e 2 de comida por província, com P a
   }
 });
 
+Deno.test("explorar gasta 1 turno por província (energia.acoes.explorar)", () => {
+  const e = imperio(20, 500, {});
+  const r = executarLote(config, e, ctx, { acao: "explorar", n: 2 });
+  if (!r.ok) throw new Error(r.mensagem);
+  assertEquals(r.turnosGastos, 2 * config.energia!.acoes["explorar"]);
+  assertEquals(r.estado.turnos, e.turnos - r.turnosGastos);
+});
+
 Deno.test("72 turnos de uma vez ou em várias leituras dão o mesmo resultado", () => {
   const e = imperio(20, 500, { mercado: 2, fazenda: 2, mina: 2 }, 30);
   const passo = msPorTurnoEconomia(config);
@@ -116,7 +124,7 @@ Deno.test("limite do exército: 10% da população mais 20 vagas por quartel", (
   assertEquals(limiteExercito(config, imperio(20, 500, { quartel: 3 })), 50 + 60);
 });
 
-Deno.test("construir gasta recursos (custo por tipo, +1% por obra) e 1 turno por obra; demolir devolve 70%", () => {
+Deno.test("construir gasta recursos (custo por tipo, +1% por obra) e 1 turno por obra; demolir devolve 70% sem turnos", () => {
   const e = imperio(20, 500, { mina: 1 });
   const r = executarLote(config, e, ctx, { acao: "construir", tipo: "mercado", n: 2 });
   if (!r.ok) throw new Error(r.mensagem);
@@ -132,7 +140,7 @@ Deno.test("construir gasta recursos (custo por tipo, +1% por obra) e 1 turno por
   if (!d.ok) throw new Error(d.mensagem);
   assertEquals(d.estado.construcoes.mercado, 1);
   assertEquals(d.estado.recursos.pedra - r.estado.recursos.pedra, Math.floor(Math.floor(60 * 1.02) * 0.7));
-  assertEquals(d.turnosGastos, 1);
+  assertEquals(d.turnosGastos, 0);
   const demais = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "casa", n: 1 });
   assertEquals(demais.ok ? null : demais.motivo, "sem_construcao");
   // sem turnos, nada feito: o pedido diz quantas cabem

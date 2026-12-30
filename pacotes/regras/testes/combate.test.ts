@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
   type AtaquePreparado,
+  espacosPredefinicao,
   forcaAtaqueEstimada,
   formacaoAutomatica,
   formacaoDaCivilizacao,
@@ -538,4 +539,21 @@ Deno.test("decisão 35: vitória contra aliança inimiga dá prestígio extra", 
   } else {
     assertEquals(inimigo.relatorio.prestigio, normal.relatorio.prestigio); // a derrota não muda
   }
+});
+
+Deno.test("espaços de composição: um a mais no lado em que a civilização não tem formação própria", () => {
+  const cj = configJogo();
+  const base = cj.combate.predefinicoes;
+  // Roma: o testudo só defende, então o ataque ganha um espaço; o Egito (carros) só ataca e ganha na defesa
+  assertEquals(espacosPredefinicao(cj, "roma", "ataque"), base.ataque + 1);
+  assertEquals(espacosPredefinicao(cj, "roma", "defesa"), base.defesa);
+  assertEquals(espacosPredefinicao(cj, "egito", "defesa"), base.defesa + 1);
+  assertEquals(espacosPredefinicao(cj, "egito", "ataque"), base.ataque);
+  // a posição extra é aceita ao salvar
+  const p = { papel: "ataque" as const, nome: "Extra", tropas: { infantaria: 10 }, formacao: null };
+  assertEquals(validarPredefinicao(cj, "roma", base.ataque, p), null);
+  assert(validarPredefinicao(cj, "egito", base.ataque, p) !== null);
+  // com formações gerais, nada muda
+  const gerais = configJogoComFormacoesGerais();
+  assertEquals(espacosPredefinicao(gerais, "roma", "ataque"), gerais.combate.predefinicoes.ataque);
 });

@@ -150,7 +150,10 @@ function custoPasso(
     case "construir":
       return { custo: custoObra(config, e, pedido.tipo), turnos: config.construcoes.custo.turnos };
     case "explorar":
-      if (config.economiaRelogio) return { custo: custoExplorarNovo(config, e), turnos: 0 };
+      // economia pelo relógio: com o bloco energia, explorar gasta `energia.acoes.explorar` por província (decisão 45)
+      if (config.economiaRelogio) {
+        return { custo: custoExplorarNovo(config, e), turnos: config.energia ? config.explorar.turnos : 0 };
+      }
       custo.ouro = custoExplorar(config, provinciasParaExplorar(config, e));
       return { custo, turnos: config.explorar.turnos };
     case "reforcar_muralha":

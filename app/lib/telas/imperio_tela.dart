@@ -70,8 +70,7 @@ class ImperioPainel extends StatelessWidget {
           _TituloGrade(
             titulo: 'Recursos',
             ajuda: e.relogio
-                ? 'Quanto você tem e quanto produz por hora, sozinho, mesmo com o app fechado. '
-                      'Toque num recurso para ver a conta.'
+                ? 'Quanto você tem e quanto produz por hora.'
                 : 'Quanto você tem e quanto muda a cada turno gasto. Toque num quadro para saber mais.',
           ),
           Grade(
@@ -83,10 +82,6 @@ class ImperioPainel extends StatelessWidget {
                   valor: qtd(e.recursos[r] ?? 0),
                   detalhe: '${variacaoQtd(e.porHora(e.producaoPorTurno[r] ?? 0))}${e.sufixoProducao}',
                   detalheNegativo: (e.producaoPorTurno[r] ?? 0) < 0,
-                  nota: switch (e.economia?.teto[r]) {
-                    final t? => 'teto ${qtd(t)}',
-                    null => null,
-                  },
                   aoTocar: () => _explicar(context, Quadro.values.byName(r)),
                 ),
               Indicador(
@@ -122,7 +117,7 @@ class ImperioPainel extends StatelessWidget {
                       ajustar: imposto.ajustavel
                           ? () async {
                               if (!GuiaControlador.permite(context, 'imposto')) return;
-                              if (await mostrarImposto(context, api: api, imposto: imposto)) recarregar();
+                              if (await mostrarImposto(context, api: api, imposto: imposto, estado: e)) recarregar();
                             }
                           : null,
                     ),

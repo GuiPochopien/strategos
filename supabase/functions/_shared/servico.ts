@@ -222,6 +222,9 @@ function descreverFormacao(config: Config, nome: string) {
     custoOuroPorSoldado: f.custoOuroPorSoldado,
     efeitos: f.efeitos,
     requisitos: f.requisitos,
+    // para que lado a formação serve (os textos da escolha da civilização: "Só na defesa")
+    ataque: f.civilizacao === null || formacaoDaCivilizacao(config, f.civilizacao, "ataque") === nome,
+    defesa: f.civilizacao === null || formacaoDaCivilizacao(config, f.civilizacao, "defesa") === nome,
   };
 }
 
@@ -250,6 +253,8 @@ export async function infoRound(sql: Sql, jogadorId: string, agora: Date) {
       nome: c.nome,
       bonus: c.bonus,
       penalidade: c.penalidade,
+      // turnos que um ataque gasta com esta civilização (Mongóis mais barato; montanha à parte)
+      custoAtaque: turnosAtaque(config, id),
       formacoes: Object.keys(config.formacoes)
         .filter((n) => config.formacoes[n].civilizacao === id)
         .map((n) => descreverFormacao(config, n)),

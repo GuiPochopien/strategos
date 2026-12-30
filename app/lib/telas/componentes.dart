@@ -77,7 +77,13 @@ class Indicador extends StatelessWidget {
       child: Column(
         crossAxisAlignment: .start,
         children: [
-          Text(rotulo, style: estiloRotulo),
+          // a setinha diz que o quadro abre o detalhe (sem texto de "toque aqui")
+          Row(
+            children: [
+              Expanded(child: Text(rotulo, style: estiloRotulo)),
+              if (aoTocar != null) const Icon(Icons.chevron_right, size: 16, color: Cores.textoSuave),
+            ],
+          ),
           Text.rich(
             TextSpan(
               children: [
@@ -578,13 +584,25 @@ QuadroCusto quadroDaAcao({
   Map<String, double> producao = const {},
   required int turnosGastos,
   List<Widget> rodape = const [],
+  List<String> ganha = const [],
 }) {
   const recursos = ['ouro', 'comida', 'pedra', 'ferro'];
   final rende = {for (final r in recursos) r: (producao[r] ?? 0).floor()};
   // no modo novo os turnos não produzem: o quadro é só o custo (turnos e recursos), sem "rendem" nem saldo repetido
   if (rende.values.every((v) => v == 0)) {
+    // custo negativo é devolução (demolir): vai para "Devolve", não para "Custo"
+    final devolve = {
+      for (final MapEntry(:key, :value) in custo.entries)
+        if (value < 0) key: -value,
+    };
+    final paga = {
+      for (final MapEntry(:key, :value) in custo.entries)
+        if (value > 0) key: value,
+    };
     return QuadroCusto(
-      custo: [if (turnosGastos > 0) textoTurnos(turnosGastos), ...itensRecursos(custo)],
+      custo: [if (turnosGastos > 0) textoTurnos(turnosGastos), ...itensRecursos(paga)],
+      tituloGanha: devolve.isEmpty ? 'Ganha' : 'Devolve',
+      ganha: [...ganha, ...itensRecursos(devolve)],
       rodape: rodape,
     );
   }

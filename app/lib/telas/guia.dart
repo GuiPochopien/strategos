@@ -108,9 +108,10 @@ class GuiaControlador extends ChangeNotifier {
     return false;
   }
 
-  /// [liberado] sem precisar de um guia por perto (sem guia, tudo vale).
-  static bool permite(BuildContext context, String acao, {String? tipo}) =>
-      of(context)?.liberado(context, acao, tipo: tipo) ?? true;
+  /// Antes, [liberado] sem precisar de um guia por perto. O tutorial saiu do app (decisão 45): nenhuma folha é
+  /// barrada nem avisada aqui. Num round antigo com o tutorial obrigatório, quem recusa é o servidor, e o cartão do
+  /// Império oferece pular.
+  static bool permite(BuildContext context, String acao, {String? tipo}) => true;
 
   static GuiaControlador? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GuiaHerdado>()?.notifier;

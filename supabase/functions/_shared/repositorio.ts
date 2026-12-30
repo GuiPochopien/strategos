@@ -7,6 +7,7 @@ import {
   carregarConfig,
   type Config,
   CONFIG_ATUAL,
+  espacosPredefinicao,
   type EstadoImperio,
   type EstratagemasAtivos,
   formacaoDaCivilizacao,
@@ -110,7 +111,10 @@ export const DEFESA_DA_CIVILIZACAO = -1;
 /** As predefinições do império, sempre com o tamanho do config (null nas posições vazias). */
 export function listaPredefinicoes(config: Config, imp: Imperio): Predefinicoes {
   const lista = (papel: "ataque" | "defesa") =>
-    Array.from({ length: config.combate.predefinicoes[papel] }, (_, i) => imp.predefinicoes[papel]?.[i] ?? null);
+    Array.from(
+      { length: espacosPredefinicao(config, imp.estado.civilizacao, papel) },
+      (_, i) => imp.predefinicoes[papel]?.[i] ?? null,
+    );
   return { ataque: lista("ataque"), defesa: lista("defesa") };
 }
 

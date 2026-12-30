@@ -17,6 +17,7 @@
     "defesa_infantaria": 1.1
    },
    "penalidade": {},
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "testudo",
@@ -28,7 +29,9 @@
      },
      "requisitos": {
       "infantaria": 0.6
-     }
+     },
+     "ataque": false,
+     "defesa": true
     }
    ]
   },
@@ -41,6 +44,7 @@
    "penalidade": {
     "ataque": 0.9
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "carros_de_guerra",
@@ -51,7 +55,9 @@
      },
      "requisitos": {
       "arqueiros": 0.4
-     }
+     },
+     "ataque": true,
+     "defesa": false
     }
    ]
   },
@@ -65,6 +71,7 @@
    "penalidade": {
     "defesa": 0.9
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "imortais",
@@ -75,7 +82,9 @@
      },
      "requisitos": {
       "infantaria": 0.5
-     }
+     },
+     "ataque": true,
+     "defesa": false
     }
    ]
   },
@@ -88,6 +97,7 @@
    "penalidade": {
     "custo_tropas": 1.1
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "mercenarios",
@@ -96,7 +106,9 @@
      "efeitos": {
       "ataque": 1.15
      },
-     "requisitos": {}
+     "requisitos": {},
+     "ataque": true,
+     "defesa": false
     }
    ]
   },
@@ -111,6 +123,7 @@
    "penalidade": {
     "capacidade_populacao": 0.9
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "muralha_hoplita",
@@ -120,7 +133,9 @@
       "defesa": 1.35,
       "se_infantaria_lanceiros_ao_menos": 0.7
      },
-     "requisitos": {}
+     "requisitos": {},
+     "ataque": false,
+     "defesa": true
     }
    ]
   },
@@ -135,6 +150,7 @@
    "penalidade": {
     "cerco": 0.8
    },
+   "custoAtaque": 6,
    "formacoes": [
     {
      "id": "retirada_fingida",
@@ -146,7 +162,9 @@
      },
      "requisitos": {
       "cavalaria": 0.6
-     }
+     },
+     "ataque": true,
+     "defesa": false
     }
    ]
   },
@@ -160,6 +178,7 @@
    "penalidade": {
     "ataque": 0.85
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "fogo_grego",
@@ -168,7 +187,9 @@
      "efeitos": {
       "destroi_cerco_inimigo": 0.15
      },
-     "requisitos": {}
+     "requisitos": {},
+     "ataque": false,
+     "defesa": true
     }
    ]
   },
@@ -185,6 +206,7 @@
      "horas": 72
     }
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "besteiros",
@@ -196,7 +218,9 @@
      },
      "requisitos": {
       "arqueiros": 0.5
-     }
+     },
+     "ataque": false,
+     "defesa": true
     }
    ]
   },
@@ -209,6 +233,7 @@
    "penalidade": {
     "custo_construcoes": 1.1
    },
+   "custoAtaque": 10,
    "formacoes": [
     {
      "id": "falange",
@@ -221,7 +246,9 @@
      },
      "requisitos": {
       "lanceiros": 0.5
-     }
+     },
+     "ataque": true,
+     "defesa": false
     }
    ]
   }

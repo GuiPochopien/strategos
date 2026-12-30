@@ -45,6 +45,7 @@ class Civilizacao {
     required this.bonus,
     required this.penalidade,
     this.formacoes = const [],
+    this.custoAtaque,
   });
 
   final String id;
@@ -57,12 +58,16 @@ class Civilizacao {
   /// Formações exclusivas desta civilização.
   final List<Formacao> formacoes;
 
+  /// Turnos que um ataque gasta com esta civilização (servidor novo; null num servidor antigo).
+  final int? custoAtaque;
+
   factory Civilizacao.fromJson(Map<String, dynamic> j) => Civilizacao(
     id: j['id'] as String,
     nome: j['nome'] as String,
     bonus: j['bonus'] as Map<String, dynamic>? ?? {},
     penalidade: j['penalidade'] as Map<String, dynamic>? ?? {},
     formacoes: [for (final f in j['formacoes'] as List? ?? const []) Formacao.fromJson(f as Map<String, dynamic>)],
+    custoAtaque: (j['custoAtaque'] as num?)?.toInt(),
   );
 }
 

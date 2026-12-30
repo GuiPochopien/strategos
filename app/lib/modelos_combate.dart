@@ -22,7 +22,13 @@ class Formacao {
     required this.custoOuroPorSoldado,
     required this.efeitos,
     this.requisitos = const {},
+    this.noAtaque = true,
+    this.naDefesa = true,
   });
+
+  /// Para que lado a formação serve (o servidor manda; sem a informação, os dois).
+  final bool noAtaque;
+  final bool naDefesa;
 
   final String id;
 
@@ -47,6 +53,8 @@ class Formacao {
     custoOuroPorSoldado: _d(j['custoOuroPorSoldado']),
     efeitos: _numeros(j['efeitos']),
     requisitos: _numeros(j['requisitos']),
+    noAtaque: j['ataque'] as bool? ?? true,
+    naDefesa: j['defesa'] as bool? ?? true,
   );
 }
 
