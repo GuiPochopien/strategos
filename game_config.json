@@ -258,7 +258,7 @@
     "entrada_ate_fracao_do_round": 0.5
   },
   "energia": {
-    "maximo": 100, "por_hora": 15, "inicial": 100, "por_turno_antigo": 3,
+    "maximo": 100, "por_hora": 15, "inicial": 100, "por_turno_antigo": 4,
     "acoes": {
       "atacar": 10, "sabotar": 10, "parecer_fraco": 10, "espionar": 5,
       "construir": 1, "explorar": 1, "demolir": 1, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1

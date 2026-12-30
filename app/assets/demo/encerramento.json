@@ -29,6 +29,18 @@
      },
      {
       "posicao": 2,
+      "id": "8",
+      "nome": "Liga do Norte",
+      "dono": "Rival",
+      "treino": false,
+      "civilizacao": "roma",
+      "civilizacaoNome": "Roma",
+      "proprio": false,
+      "sigla": "HRD",
+      "valor": 270
+     },
+     {
+      "posicao": 3,
       "id": "9",
       "nome": "Reino do Sul",
       "dono": "Aliado",
@@ -40,7 +52,7 @@
       "valor": 270
      },
      {
-      "posicao": 3,
+      "posicao": 4,
       "id": "10",
       "nome": "Vila Nova",
       "dono": "Novato",
@@ -50,18 +62,6 @@
       "proprio": false,
       "sigla": null,
       "valor": 270
-     },
-     {
-      "posicao": 4,
-      "id": "8",
-      "nome": "Liga do Norte",
-      "dono": "Rival",
-      "treino": false,
-      "civilizacao": "roma",
-      "civilizacaoNome": "Roma",
-      "proprio": false,
-      "sigla": "HRD",
-      "valor": 265
      }
     ],
     "voce": {
@@ -159,7 +159,7 @@
       "nome": "Horda do Norte",
       "sigla": "HRD",
       "membros": 1,
-      "valor": 265,
+      "valor": 270,
       "eloMedio": 1169,
       "propria": false
      }
@@ -509,23 +509,23 @@
    },
    {
     "ranking": "dominio",
-    "id": "9",
+    "id": "8",
     "posicao": 2,
     "valor": 270,
     "medalha": "prata",
     "titulo": "Senhor do Mundo Antigo",
-    "nome": "Reino do Sul",
-    "sigla": "LEG"
+    "nome": "Liga do Norte",
+    "sigla": "HRD"
    },
    {
     "ranking": "dominio",
-    "id": "10",
+    "id": "9",
     "posicao": 3,
     "valor": 270,
     "medalha": "bronze",
     "titulo": "Senhor do Mundo Antigo",
-    "nome": "Vila Nova",
-    "sigla": null
+    "nome": "Reino do Sul",
+    "sigla": "LEG"
    },
    {
     "ranking": "estratego",
@@ -571,7 +571,7 @@
     "ranking": "alianca",
     "id": "2",
     "posicao": 2,
-    "valor": 265,
+    "valor": 270,
     "medalha": "prata",
     "titulo": "Aliança Soberana",
     "nome": "Horda do Norte",

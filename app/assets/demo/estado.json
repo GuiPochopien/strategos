@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "floresta"
+  "terreno": "montanha"
  },
  "round": {
   "id": "1",
@@ -204,10 +204,10 @@
     "infantaria": 7
    },
    "saque": {
-    "ouro": 816,
-    "ferro": 278,
-    "pedra": 433,
-    "comida": 940
+    "ouro": 789,
+    "ferro": 269,
+    "pedra": 419,
+    "comida": 909
    }
   }
  ],
@@ -258,18 +258,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "floresta",
+  "terreno": "montanha",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 6391,
-   "comida": 9057.338582677165,
-   "pedra": 4435.51968503937,
-   "ferro": 3056
+   "ouro": 5862,
+   "comida": 9055.338582677165,
+   "pedra": 4434.51968503937,
+   "ferro": 3055
   },
   "populacao": 537,
   "moral": 79,
-  "prestigio": 57.43520995730345,
+  "prestigio": 56.957679376493886,
   "construcoes": {
    "mina": 3,
    "fazenda": 2,
@@ -277,11 +277,11 @@
   },
   "tropas": {
    "infantaria": 10,
-   "espioes": 10,
+   "espioes": 25,
    "arqueiros": 0,
    "cavalaria": 0
   },
-  "turnos": 77,
+  "turnos": 76,
   "bonusTardio": false,
   "muralha": 1,
   "desgasteDia": 5,
@@ -299,8 +299,8 @@
   "provinciasLivres": 16,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 31,
-   "comida": 37,
+   "ouro": 23,
+   "comida": 36,
    "pedra": 30,
    "ferro": 14
   },
@@ -330,7 +330,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -19.3
+      "valor": -26.8
      }
     ],
     "comida": [
@@ -352,7 +352,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -12.700000000000001
+      "valor": -14.200000000000001
      },
      {
       "fonte": "populacao",
@@ -383,8 +383,8 @@
   },
   "economia": {
    "saldoPorTurno": {
-    "ouro": 31,
-    "comida": 37,
+    "ouro": 23,
+    "comida": 36,
     "pedra": 30,
     "ferro": 14
    },
@@ -525,7 +525,7 @@
     {
      "recurso": "ouro",
      "tipo": "cheio",
-     "msAte": 27600000
+     "msAte": 64800000
     }
    ]
   },
@@ -621,7 +621,7 @@
   "msAteProximoTurno": 240000,
   "desgaste": {
    "msAteVirada": 60600000,
-   "prestigio": -1.7230562987191078,
+   "prestigio": -1.7087303812948207,
    "muralha": -1,
    "moral": 0
   },
@@ -740,10 +740,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 6391,
-   "comida": 9057,
-   "pedra": 4435,
-   "ferro": 3056
+   "ouro": 5862,
+   "comida": 9055,
+   "pedra": 4434,
+   "ferro": 3055
   },
   "populacao": 537
  }

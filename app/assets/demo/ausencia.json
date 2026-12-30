@@ -7,7 +7,7 @@
  },
  "desgaste": {
   "dias": 1,
-  "prestigio": -1.1171927415936054,
+  "prestigio": -1.1165117490523926,
   "muralha": 0,
   "moral": 0
  },
@@ -37,7 +37,7 @@
  ],
  "espionagensSofridas": [
   {
-   "id": "6",
+   "id": "5",
    "em": "2026-12-06T05:10:00.000Z",
    "espiao": {
     "id": "8",

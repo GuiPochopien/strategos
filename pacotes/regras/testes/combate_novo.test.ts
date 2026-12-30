@@ -36,11 +36,11 @@ function situacao(extra: Partial<SituacaoAtaque> = {}): SituacaoAtaque {
   };
 }
 
-Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 10 (3 por turno somado ou tirado)", () => {
+Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 10 (4 por turno somado ou tirado)", () => {
   assertEquals(config.turnos, { porHora: 15, maximoAcumulado: 100, iniciais: 100 });
   assertEquals(imperio("roma", {}).turnos, 100);
   assertEquals(turnosAtaque(config, "roma"), 10);
-  assertEquals(turnosAtaque(config, "mongois"), 7); // 2 turnos no lugar de 3
+  assertEquals(turnosAtaque(config, "mongois"), 6); // 2 turnos no lugar de 3
   const a = imperio("roma", { infantaria: 100 });
   const d = imperio("roma", { infantaria: 10 });
   const r = prepararAtaque(config, a, ctx, d, situacao(), {
@@ -58,7 +58,7 @@ Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 10 (3
     formacao: null,
   });
   if (!montanha.ok) throw new Error(montanha.mensagem);
-  assertEquals(montanha.turnosGastos, 13);
+  assertEquals(montanha.turnosGastos, 14);
   const cansado = prepararAtaque(config, { ...a, turnos: 5 }, ctx, d, situacao(), {
     tipo: "saque",
     tropas: { infantaria: 100 },

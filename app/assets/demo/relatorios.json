@@ -20,13 +20,13 @@
      "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.3552644645776804,
+    "razao": 1.3097132823799773,
     "ganhos": {
-     "ouro": 816,
+     "ouro": 789,
      "fator": 1,
-     "ferro": 278,
-     "pedra": 433,
-     "comida": 940,
+     "ferro": 269,
+     "pedra": 419,
+     "comida": 909,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -56,11 +56,11 @@
      "infantaria": 8
     },
     "prestigio": {
-     "atacante": 13.552644645776804,
+     "atacante": 13.097132823799774,
      "defensor": 0
     },
-    "forcaAtaque": 195.8403786768978,
-    "forcaDefesa": 144.5034410593245,
+    "forcaAtaque": 194.36167145022935,
+    "forcaDefesa": 148.4001682391434,
     "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
@@ -89,7 +89,7 @@
      "atacante": -5,
      "defensor": 2
     },
-    "razao": 0.6261286201932367,
+    "razao": 0.5611128839376501,
     "ganhos": {
      "ouro": 0,
      "fator": 1,
@@ -122,8 +122,8 @@
      "atacante": 0,
      "defensor": 8
     },
-    "forcaAtaque": 87.63533509760732,
-    "forcaDefesa": 139.9637906195075,
+    "forcaAtaque": 85.7166074886486,
+    "forcaDefesa": 152.76178812207291,
     "prisioneiros": {
      "infantaria": 1
     },
@@ -154,13 +154,13 @@
      "atacante": 2,
      "defensor": -5
     },
-    "razao": 1.1126258053120257,
+    "razao": 1.11035583017465,
     "ganhos": {
-     "ouro": 670,
+     "ouro": 669,
      "fator": 1,
-     "ferro": 225,
-     "pedra": 343,
-     "comida": 772,
+     "ferro": 224,
+     "pedra": 342,
+     "comida": 770,
      "provincias": 0,
      "construcoesRecebidas": {},
      "construcoesDestruidas": {}
@@ -190,11 +190,11 @@
      "infantaria": 20
     },
     "prestigio": {
-     "atacante": 11.126258053120257,
+     "atacante": 11.1035583017465,
      "defensor": 0
     },
-    "forcaAtaque": 197.29905692800486,
-    "forcaDefesa": 177.32741410997036,
+    "forcaAtaque": 195.44139026795338,
+    "forcaDefesa": 176.0168992287923,
     "prisioneiros": {},
     "contraInimigo": false,
     "atacanteVenceu": true,
@@ -206,7 +206,7 @@
  ],
  "espionagens": [
   {
-   "id": "5",
+   "id": "1",
    "em": "2026-12-05T21:00:00.000Z",
    "alvo": {
     "id": "2",
@@ -214,7 +214,7 @@
    },
    "sucesso": true,
    "relatorio": {
-    "chance": 0.6345177664974619,
+    "chance": 0.812743823146944,
     "sucesso": true,
     "emMarcha": 0,
     "composicao": {
@@ -224,92 +224,16 @@
      "lanceiros": 0.16666666666666666,
      "infantaria": 0.5
     },
-    "margemErro": 0.22526790750141001,
+    "margemErro": 0.12625343158503105,
     "formacaoDefesa": null,
     "espioesPerdidos": 0,
-    "forcaDefesaEstimada": 219.46500036384452
-   }
-  },
-  {
-   "id": "4",
-   "em": "2026-12-05T21:00:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": false,
-   "relatorio": {
-    "chance": 0.6929637526652452,
-    "sucesso": false,
-    "emMarcha": null,
-    "composicao": null,
-    "margemErro": null,
-    "formacaoDefesa": null,
-    "espioesPerdidos": 3,
-    "forcaDefesaEstimada": null
-   }
-  },
-  {
-   "id": "3",
-   "em": "2026-12-05T21:00:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": false,
-   "relatorio": {
-    "chance": 0.7352941176470588,
-    "sucesso": false,
-    "emMarcha": null,
-    "composicao": null,
-    "margemErro": null,
-    "formacaoDefesa": null,
-    "espioesPerdidos": 3,
-    "forcaDefesaEstimada": null
-   }
-  },
-  {
-   "id": "2",
-   "em": "2026-12-05T21:00:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": false,
-   "relatorio": {
-    "chance": 0.7763975155279504,
-    "sucesso": false,
-    "emMarcha": null,
-    "composicao": null,
-    "margemErro": null,
-    "formacaoDefesa": null,
-    "espioesPerdidos": 4,
-    "forcaDefesaEstimada": null
-   }
-  },
-  {
-   "id": "1",
-   "em": "2026-12-05T21:00:00.000Z",
-   "alvo": {
-    "id": "2",
-    "nome": "Treino 20"
-   },
-   "sucesso": false,
-   "relatorio": {
-    "chance": 0.812743823146944,
-    "sucesso": false,
-    "emMarcha": null,
-    "composicao": null,
-    "margemErro": null,
-    "formacaoDefesa": null,
-    "espioesPerdidos": 5,
-    "forcaDefesaEstimada": null
+    "forcaDefesaEstimada": 249.2786273051942
    }
   }
  ],
  "espionagensSofridas": [
   {
-   "id": "6",
+   "id": "5",
    "em": "2026-12-06T05:10:00.000Z",
    "espiao": {
     "id": "8",
@@ -327,7 +251,7 @@
    },
    "sucesso": true,
    "relatorio": {
-    "chance": 0.5813953488372092,
+    "chance": 0.7763975155279503,
     "sucesso": true,
     "sabotadaAte": "2026-12-06T04:00:00.000Z",
     "duracaoHoras": 6,
