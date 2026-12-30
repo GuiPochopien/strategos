@@ -99,7 +99,7 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const _TituloGrade(titulo: 'Situação', ajuda: 'O terreno de hoje, o imposto, sua fama e a produção total.'),
+          const _TituloGrade(titulo: 'Situação', ajuda: 'O terreno de hoje, o imposto, sua fama e o PIB.'),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: .stretch,
@@ -135,7 +135,7 @@ class ImperioPainel extends StatelessWidget {
                 aoTocar: () => _explicar(context, Quadro.prestigio),
               ),
               Indicador(
-                rotulo: 'Produção total${e.sufixoProducao}',
+                rotulo: 'PIB${e.sufixoProducao}',
                 valor: qtd(e.porHora(e.riquezaPorTurno)),
                 aoTocar: () => _explicar(context, Quadro.riqueza),
               ),

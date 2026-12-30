@@ -75,10 +75,10 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     perde: ['Um pouco a cada virada de dia', 'Comprar estratagemas'],
   ),
   Quadro.riqueza => (
-    titulo: 'Produção total',
+    titulo: 'PIB',
     valor: qtd(e.porHora(e.riquezaPorTurno)),
     oQueE:
-        'Tudo o que o império produz ${e.porProducao}, somado com um peso para cada recurso (como um PIB). '
+        'Tudo o que o império produz ${e.porProducao}, somado com um peso para cada recurso. '
         'Não é dinheiro guardado. Conta no ranking de Domínio.',
     ganha: ['Mais construções e províncias'],
     perde: ['Perder províncias e construções'],

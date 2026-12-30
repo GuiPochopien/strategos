@@ -80,7 +80,7 @@ void main() {
     expect(qtd(16.809), '1.680');
     expect(find.text('${inteiro(e.moral)}/${inteiro(e.moralMaximo)}', findRichText: true), findsOneWidget);
     expect(find.text(qtd(e.porHora(e.riquezaPorTurno))), findsOneWidget);
-    expect(find.text('Produção total/h'), findsOneWidget);
+    expect(find.text('PIB/h'), findsOneWidget);
     // população e trabalho num quadro só
     expect(find.text('Trabalhando nas construções'), findsOneWidget);
     expect(find.text('No exército'), findsOneWidget);

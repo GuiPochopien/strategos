@@ -370,7 +370,7 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     - Folha das ações: "Produção por hora" (agora → depois, só o que muda); explorar mostra "Ganha: N províncias
       livres"; demolir mostra "Devolve" no lugar de custo negativo; sem construções, Demolir avisa em vez de abrir a
       folha vazia (era o erro de valor nulo). O app não barra mais ações pelo tutorial (só o servidor, em round antigo).
-    - A decidir: o nome da "Produção total".
+    - "Produção total" vira "PIB" (provisório, decisão do dono; opções históricas: Erário, Censo).
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
