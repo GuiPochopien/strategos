@@ -47,6 +47,42 @@ class Formacao {
     return requisitos.entries.every((r) => (tropas[r.key] ?? 0) / total + 1e-9 >= r.value);
   }
 
+  /// O que a formação pede para dar o bônus: os requisitos (uma tropa) e as condições de grupo do config
+  /// ("se_infantaria_lanceiros_ao_menos": infantaria e lanceiros somados, como a Muralha hoplita).
+  List<(List<String>, double)> get condicoes => [
+    for (final r in requisitos.entries) ([r.key], r.value),
+    for (final MapEntry(:key, :value) in efeitos.entries)
+      if (key.startsWith('se_') && key.endsWith('_ao_menos'))
+        (key.substring(3, key.length - '_ao_menos'.length).split('_'), value),
+  ];
+
+  /// Quantas unidades de cada tropa (ou grupo, "infantaria_lanceiros") faltam para o bônus, contando que as novas
+  /// entram na formação (o total cresce junto). Vazio: as tropas já atendem. Decisão 48: o aviso diz quanto incluir.
+  Map<String, int> falta(Map<String, int> tropas) {
+    final t = {
+      for (final MapEntry(:key, :value) in tropas.entries)
+        if (key != 'espioes') key: value,
+    };
+    final faltas = <String, int>{};
+    // mais de uma condição: incluir de uma pode desequilibrar outra, então repete até fechar
+    for (var volta = 0; volta < 8; volta++) {
+      var mudou = false;
+      for (final (tipos, p) in condicoes) {
+        final total = t.values.fold(0, (s, q) => s + q);
+        final tem = tipos.fold(0, (s, tipo) => s + (t[tipo] ?? 0));
+        if (p >= 1 || total > 0 && tem / total + 1e-9 >= p) continue;
+        // (tem + n) / (total + n) >= p  →  n >= (p × total − tem) / (1 − p)
+        final n = (((p * total - tem) / (1 - p)) - 1e-9).ceil().clamp(1, 1 << 30);
+        t[tipos.first] = (t[tipos.first] ?? 0) + n;
+        final chave = tipos.join('_');
+        faltas[chave] = (faltas[chave] ?? 0) + n;
+        mudou = true;
+      }
+      if (!mudou) break;
+    }
+    return faltas;
+  }
+
   factory Formacao.fromJson(Map<String, dynamic> j) => Formacao(
     id: j['id'] as String,
     civilizacao: j['civilizacao'] as String?,
@@ -128,7 +164,13 @@ class Alvo {
     this.aliado = false,
     this.espioesAlcancam = true,
     this.forca,
+    this.dominio,
+    this.elo,
   });
+
+  /// Os números públicos dos rankings (Domínio e Estratego), para ordenar a lista; null num servidor antigo.
+  final int? dominio;
+  final int? elo;
 
   /// A força do exército dele comparada com a sua: "mais_fraco", "parecido" ou "mais_forte" (o número é trabalho do
   /// espião); null num servidor de outra versão.
@@ -205,6 +247,8 @@ class Alvo {
     civilizacao: j['civilizacaoNome'] as String? ?? j['civilizacao'] as String,
     provincias: _i(j['provincias']),
     prestigio: _i(j['prestigio']),
+    dominio: (j['dominio'] as num?)?.toInt(),
+    elo: (j['elo'] as num?)?.toInt(),
     noAlcance: j['noAlcance'] as bool,
     protegido: j['protegido'] as bool,
     emTregua: j['emTregua'] as bool,

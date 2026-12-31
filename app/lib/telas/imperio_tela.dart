@@ -6,6 +6,7 @@ import '../api/jogo_api.dart';
 import '../formatos.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'ranking_tela.dart';
 import 'terreno_do_dia.dart';
 import 'combate_textos.dart';
 import 'componentes.dart';
@@ -29,6 +30,7 @@ class ImperioPainel extends StatelessWidget {
     required this.abrirAcao,
     required this.recarregar,
     required this.abrirAba,
+    required this.abrirRanking,
     required this.receberTutorial,
     required this.pularTutorial,
   });
@@ -42,6 +44,9 @@ class ImperioPainel extends StatelessWidget {
   final void Function(TipoAcao tipo) abrirAcao;
   final VoidCallback recarregar;
   final ValueChanged<Aba> abrirAba;
+
+  /// Abre a aba Ranking já na lista pedida (o quadro Domínio abre o Domínio, o Estratego abre o Estratego).
+  final ValueChanged<TipoRanking> abrirRanking;
   final ValueChanged<PassoTutorial> receberTutorial;
   final VoidCallback pularTutorial;
 
@@ -146,7 +151,7 @@ class ImperioPainel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          _PosicaoRanking(api: api, estado: e, abrir: () => abrirAba(.ranking)),
+          _PosicaoRanking(api: api, estado: e, abrir: abrirRanking),
           // quem trabalha: um quadro só, com o aviso quando falta gente (decisão do dono)
           if (e.economia case final ec?) ...[
             const SizedBox(height: 12),
@@ -283,13 +288,13 @@ class _TituloGrade extends StatelessWidget {
   );
 }
 
-/// Domínio (posição) e Estratego (ELO), como no protótipo; tocar abre a aba Ranking.
+/// Domínio (posição) e Estratego (ELO), como no protótipo; tocar abre a aba Ranking na lista do quadro tocado.
 class _PosicaoRanking extends StatefulWidget {
   const _PosicaoRanking({required this.api, required this.estado, required this.abrir});
 
   final JogoApi api;
   final EstadoImperio estado;
-  final VoidCallback abrir;
+  final ValueChanged<TipoRanking> abrir;
 
   @override
   State<_PosicaoRanking> createState() => _PosicaoRankingState();
@@ -310,16 +315,21 @@ class _PosicaoRankingState extends State<_PosicaoRanking> {
       future: _ranking,
       builder: (context, snap) {
         final posicao = snap.data?.dominio.voce?.posicao;
-        return InkWell(
-          onTap: widget.abrir,
-          borderRadius: .circular(8),
-          child: Grade(
-            colunas: 2,
-            filhos: [
-              Indicador(rotulo: 'Domínio', valor: posicao == null ? '—' : '$posicaoº lugar', texto: true),
-              Indicador(rotulo: 'Estratego', valor: inteiro(widget.estado.elo.round())),
-            ],
-          ),
+        return Grade(
+          colunas: 2,
+          filhos: [
+            Indicador(
+              rotulo: 'Domínio',
+              valor: posicao == null ? '—' : '$posicaoº lugar',
+              texto: true,
+              aoTocar: () => widget.abrir(.dominio),
+            ),
+            Indicador(
+              rotulo: 'Estratego',
+              valor: inteiro(widget.estado.elo.round()),
+              aoTocar: () => widget.abrir(.estratego),
+            ),
+          ],
         );
       },
     );

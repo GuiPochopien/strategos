@@ -23,7 +23,20 @@ class Estratagemas {
     this.duracaoFortificarHoras = 0,
     this.manutencaoComida = 0,
     this.duracaoCeleirosHoras = 0,
+    this.usosPor24h,
+    this.usadosEm24h = 0,
+    this.liberaEm,
   });
+
+  /// Limite de usos nas últimas 24 horas, de qualquer tipo (decisão 48); null num servidor antigo (sem limite).
+  final int? usosPor24h;
+  final int usadosEm24h;
+
+  /// Quando o próximo uso libera, se já chegou ao limite.
+  final DateTime? liberaEm;
+
+  /// Chegou ao limite das últimas 24 horas.
+  bool get noLimite => usosPor24h != null && usadosEm24h >= usosPor24h!;
 
   /// Guardados para usar.
   final int disponiveis;
@@ -69,6 +82,9 @@ class Estratagemas {
       duracaoFortificarHoras: _d(f['duracaoHoras']),
       manutencaoComida: _d(c['manutencaoComida']),
       duracaoCeleirosHoras: _d(c['duracaoHoras']),
+      usosPor24h: (j['usosPor24h'] as num?)?.toInt(),
+      usadosEm24h: _i(j['usadosEm24h']),
+      liberaEm: _data(j['liberaEm']),
     );
   }
 }

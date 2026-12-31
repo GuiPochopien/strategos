@@ -78,6 +78,9 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   int get _totalEnviado => _tropas.values.fold(0, (a, b) => a + b);
 
+  /// Algum campo fora do passo de 100 (98, 101): o custo só é pedido depois de corrigir.
+  bool get _foraDoPasso => _quantidades.values.any((c) => foraDoPasso(c.text));
+
   Atacar get _pedido => Atacar(
     alvo: widget.alvo.id,
     tipo: _tipo,
@@ -310,6 +313,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             'O resto fica em casa e defende o império.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
+          if (_foraDoPasso) ...[const SizedBox(height: 8), const Mensagem(.atencao, avisoPasso)],
           const SizedBox(height: 16),
           if (widget.estado.formacoesGerais) ...[
             const TituloSecao('Formação'),
@@ -410,7 +414,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
               balaoNoTopo: true,
               texto: 'Todas as tropas já vão no ataque. Toque para ver o custo antes de confirmar.',
               child: OutlinedButton(
-                onPressed: _totalEnviado > 0 && !_ocupado ? _verCusto : null,
+                onPressed: _totalEnviado > 0 && !_foraDoPasso && !_ocupado ? _verCusto : null,
                 child: Text('Ver custo: ${qtd(_totalEnviado)} soldados, ${c.turnosAtaque} turnos'),
               ),
             ),

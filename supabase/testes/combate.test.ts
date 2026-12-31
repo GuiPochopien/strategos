@@ -92,7 +92,9 @@ Deno.test("combate no servidor", async (t) => {
         [
           "civilizacao",
           "civilizacaoNome",
+          "dominio",
           "dono",
+          "elo",
           "emTregua",
           "espionagem",
           "forca",
@@ -122,7 +124,7 @@ Deno.test("combate no servidor", async (t) => {
     await t.step("predefinições: ataque e defesa separados, a da civilização; só a defesa em uso defende", async () => {
       const vazio = await chamar("estado", ana);
       // Roma: a testudo só defende, então o ataque ganha um espaço a mais no lugar do cartão travado
-      assertEquals(vazio.predefinicoes, { ataque: [null, null, null], defesa: [null, null] });
+      assertEquals(vazio.predefinicoes, { ataque: [null, null, null], defesa: [null, null, null] }); // 2 + 1 (decisão 48)
       // decisão 34: a formação da civilização vale sozinha em qualquer defesa (se as tropas a atendem)
       assertEquals([vazio.defesaAtiva, vazio.formacaoDefesa], [null, "testudo"]);
       assertEquals(vazio.formacaoCivilizacao, { ataque: null, defesa: "testudo" }); // Roma: a testudo só defende
@@ -149,7 +151,7 @@ Deno.test("combate no servidor", async (t) => {
       });
       const ataque = { acao: "predefinicao", posicao: 1, nome: "Rápido", papel: "ataque", tropas: { infantaria: 20 } };
       assert((await acao(ana, { ...ataque, formacao: null })).ok);
-      assertEquals((await acao(ana, { ...ataque, posicao: 3 })).motivo, "pedido_invalido"); // 2 + 1 de ataque
+      assertEquals((await acao(ana, { ...ataque, posicao: 3 })).motivo, "pedido_invalido"); // 2 + 1 de ataque (posições 0 a 2)
       assertEquals((await acao(ana, { ...ataque, tropas: { espioes: 5 } })).motivo, "pedido_invalido");
       assertEquals((await acao(ana, { ...ataque, papel: "nenhum" })).motivo, "pedido_invalido");
       // escolher a defesa: só uma de defesa salva
@@ -428,6 +430,7 @@ Deno.test("combate no servidor", async (t) => {
         "civilizacaoNome",
         "dono",
         "id",
+        "noAlcance",
         "nome",
         "posicao",
         "proprio",

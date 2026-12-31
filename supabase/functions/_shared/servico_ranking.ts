@@ -5,6 +5,7 @@
  * dias que acabaram, como cada jogador o vê na própria tela. Só valores totais, nunca as parcelas.
  */
 import {
+  alcance,
   aplicarDesgaste,
   type Config,
   deixouArrasado,
@@ -34,6 +35,8 @@ interface LinhaRanking {
   valor: number;
   proprio: boolean;
   sigla: string | null;
+  /** Dentro do alcance de ataque do próprio império (decisão 48: o ranking leva à página do império para atacar). */
+  noAlcance: boolean;
 }
 
 /** Totais de batalha de um império no round. */
@@ -90,7 +93,11 @@ export async function calcularRanking(
     select i.id::text as id, j.nome_exibicao from imperios i left join jogadores j on j.id = i.jogador_id
     where i.round_id = ${round.id} and i.entrada_em <= ${agora} and not i.treino`;
   const siglas = await siglasDe(sql, linhas.map((l) => l.id));
-  const base: (Omit<LinhaRanking, "posicao" | "valor"> & { dominio: number; elo: number } & Batalhas)[] = [];
+  const base: (
+    & Omit<LinhaRanking, "posicao" | "valor" | "noAlcance">
+    & { dominio: number; elo: number; provincias: number }
+    & Batalhas
+  )[] = [];
   const totais = await totaisDeBatalha(sql, config, round.id, agora);
   for (const l of linhas) {
     const imp = (await imperioPorId(sql, l.id, false))!;
@@ -105,12 +112,16 @@ export async function calcularRanking(
       proprio: imp.id === proprioId,
       sigla: siglas.get(imp.id)?.sigla ?? null,
       dominio: Math.floor(dominio(config, estado)),
+      provincias: estado.provincias,
       elo: Math.round(imp.elo),
       ...(totais.get(imp.id) ?? { arrasados: 0, defesas: 0, saque: 0, conquista: 0, abatidos: 0 }),
     });
   }
 
   type Base = typeof base[number];
+  const meu = base.find((b) => b.proprio);
+  const faixa = meu ? alcance(config, meu.provincias) : null;
+  const noAlcance = (b: Base) => !b.proprio && faixa !== null && b.provincias >= faixa.min && b.provincias <= faixa.max;
   // os de treino não lutam por conta própria: ficam fora dos rankings de batalha
   const classificar = (valor: (b: Base) => number, semTreino = false) => {
     const ordem = base.filter((b) => !(semTreino && b.treino))
@@ -125,6 +136,7 @@ export async function calcularRanking(
       civilizacaoNome: b.civilizacaoNome,
       proprio: b.proprio,
       sigla: b.sigla,
+      noAlcance: noAlcance(b),
       valor: valor(b),
     }));
     return { lista: todas.slice(0, TAMANHO_LISTA), voce: todas.find((l) => l.proprio) ?? null };

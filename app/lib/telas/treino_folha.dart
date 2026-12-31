@@ -77,13 +77,16 @@ class _FolhaTreinoState extends State<FolhaTreino> {
 
   int get _total => _tropas.values.fold(0, (s, q) => s + q);
 
+  /// Algum campo com um número fora do passo de 100 (98, 101): nada é pedido até corrigir.
+  bool get _foraDoPasso => _campos.values.any((c) => foraDoPasso(c.text));
+
   void _mudou() {
     setState(() {
       _previa = null;
       _erro = null;
     });
     _timer?.cancel();
-    if (_total > 0) _timer = Timer(_espera, _calcular);
+    if (_total > 0 && !_foraDoPasso) _timer = Timer(_espera, _calcular);
   }
 
   void _somar(String tipo, int delta) {
@@ -163,7 +166,9 @@ class _FolhaTreinoState extends State<FolhaTreino> {
               const SizedBox(height: 6),
             ],
             const SizedBox(height: 10),
-            if (total == 0)
+            if (_foraDoPasso)
+              const Mensagem(.atencao, avisoPasso)
+            else if (total == 0)
               const Text('Escolha quantas unidades de cada tropa.', style: estiloNota)
             else
               switch (atual?.$2) {
@@ -191,7 +196,9 @@ class _FolhaTreinoState extends State<FolhaTreino> {
               balaoNoTopo: true,
               texto: 'O custo está acima. Toque no botão para confirmar.',
               child: FilledButton(
-                onPressed: aceita == null || _confirmando || _calculando ? null : () => _confirmar(aceita.$1),
+                onPressed: aceita == null || _foraDoPasso || _confirmando || _calculando
+                    ? null
+                    : () => _confirmar(aceita.$1),
                 child: Text(total == 0 ? 'Treinar tropas' : textoBotao(TreinarTropas(_tropas))),
               ),
             ),

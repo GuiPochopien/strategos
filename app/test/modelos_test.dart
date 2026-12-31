@@ -10,6 +10,42 @@ import 'package:strategos/telas/tutorial_cartao.dart';
 import 'apoio.dart';
 
 void main() {
+  test('formação: quanto falta para o bônus, contando que as novas tropas entram (decisão 48)', () {
+    const retirada = Formacao(
+      id: 'retirada_fingida',
+      civilizacao: 'mongois',
+      custoOuroPorSoldado: 0,
+      efeitos: {'cavalaria_se_defensor_nao_espionou_24h': 1.4, 'senao': 0.9},
+      requisitos: {'cavalaria': 0.6},
+    );
+    // 10 de cavalaria em 70: faltam n com (10 + n) / (70 + n) >= 0,6 → n = 80
+    expect(retirada.falta({'cavalaria': 10, 'infantaria': 60}), {'cavalaria': 80});
+    expect(faltaParaFormacao(retirada, {'cavalaria': 10, 'infantaria': 60}), '8.000 de cavalaria');
+    expect(retirada.falta({'cavalaria': 90, 'infantaria': 60}), isEmpty);
+    expect(avisoFormacao(retirada, {'cavalaria': 90, 'infantaria': 60}), isNull);
+    // a Muralha hoplita pede infantaria e lanceiros somados (condição de grupo do config)
+    const hoplita = Formacao(
+      id: 'muralha_hoplita',
+      civilizacao: 'esparta',
+      custoOuroPorSoldado: 0,
+      efeitos: {'defesa': 1.35, 'se_infantaria_lanceiros_ao_menos': 0.7},
+    );
+    expect(hoplita.falta({'infantaria': 30, 'lanceiros': 10, 'arqueiros': 60}), {'infantaria_lanceiros': 100});
+    expect(
+      avisoFormacao(hoplita, {'infantaria': 30, 'lanceiros': 10, 'arqueiros': 60}),
+      'Atenção: inclua mais 10.000 de infantaria ou lanceiros para ter o bônus da Muralha hoplita.',
+    );
+    // os espiões não contam
+    expect(hoplita.falta({'infantaria': 70, 'arqueiros': 30, 'espioes': 500}), isEmpty);
+  });
+
+  test('tropas de 100 em 100: 98 e 101 ficam fora do passo', () {
+    expect(
+      [foraDoPasso('98'), foraDoPasso('101'), foraDoPasso('1.000'), foraDoPasso(''), foraDoPasso('300')],
+      [true, true, false, false, false],
+    );
+  });
+
   test('lê as respostas reais do servidor', () {
     final round = InfoRound.fromJson(respostaDemo('round_sem_imperio'));
     expect(round.nome, 'Alfa 1');

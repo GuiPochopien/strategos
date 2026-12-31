@@ -496,7 +496,8 @@ Deno.test("validar predefinição: formação da civilização, papel, posição
   assert(validarPredefinicao(cj, "roma", 0, { ...ok, tropas: { infantaria: 10, arqueiros: 40 } })); // < 60%
   assertEquals(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: null }), null);
   assert(validarPredefinicao(cj, "roma", 1, { ...ok, papel: "ataque", formacao: "mercenarios" })); // de outra
-  assert(validarPredefinicao(cj, "roma", 2, ok)); // 2 de defesa
+  assertEquals(validarPredefinicao(cj, "roma", 2, ok), null); // o espaço a mais (decisão 48)
+  assert(validarPredefinicao(cj, "roma", 3, ok)); // 3 de defesa
   assert(validarPredefinicao(cj, "roma", 1, { ...ok, formacao: null, tropas: { espioes: 5 } }));
 });
 
@@ -541,18 +542,17 @@ Deno.test("decisão 35: vitória contra aliança inimiga dá prestígio extra", 
   }
 });
 
-Deno.test("espaços de composição: um a mais no lado em que a civilização não tem formação própria", () => {
+Deno.test("espaços de composição: um a mais nos dois lados (a formação da civilização não tem cartão, decisão 48)", () => {
   const cj = configJogo();
   const base = cj.combate.predefinicoes;
-  // Roma: o testudo só defende, então o ataque ganha um espaço; o Egito (carros) só ataca e ganha na defesa
-  assertEquals(espacosPredefinicao(cj, "roma", "ataque"), base.ataque + 1);
-  assertEquals(espacosPredefinicao(cj, "roma", "defesa"), base.defesa);
-  assertEquals(espacosPredefinicao(cj, "egito", "defesa"), base.defesa + 1);
-  assertEquals(espacosPredefinicao(cj, "egito", "ataque"), base.ataque);
-  // a posição extra é aceita ao salvar
+  for (const civ of ["roma", "egito", "esparta"]) {
+    assertEquals(espacosPredefinicao(cj, civ, "ataque"), base.ataque + 1);
+    assertEquals(espacosPredefinicao(cj, civ, "defesa"), base.defesa + 1);
+  }
+  // a posição extra é aceita ao salvar; a seguinte, não
   const p = { papel: "ataque" as const, nome: "Extra", tropas: { infantaria: 10 }, formacao: null };
-  assertEquals(validarPredefinicao(cj, "roma", base.ataque, p), null);
-  assert(validarPredefinicao(cj, "egito", base.ataque, p) !== null);
+  assertEquals(validarPredefinicao(cj, "egito", base.ataque, p), null);
+  assert(validarPredefinicao(cj, "egito", base.ataque + 1, p) !== null);
   // com formações gerais, nada muda
   const gerais = configJogoComFormacoesGerais();
   assertEquals(espacosPredefinicao(gerais, "roma", "ataque"), gerais.combate.predefinicoes.ataque);

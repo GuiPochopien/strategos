@@ -15,7 +15,11 @@ class LinhaRanking {
     required this.proprio,
     required this.valor,
     this.sigla,
+    this.noAlcance = false,
   });
+
+  /// Dentro do seu alcance de ataque (o ranking leva à página dele para atacar).
+  final bool noAlcance;
 
   final int posicao;
   final String id;
@@ -48,6 +52,7 @@ class LinhaRanking {
     proprio: j['proprio'] as bool? ?? false,
     valor: _i(j['valor']),
     sigla: j['sigla'] as String?,
+    noAlcance: j['noAlcance'] as bool? ?? false,
   );
 }
 

@@ -333,9 +333,11 @@ void main() {
     expect(find.byKey(const Key('criar_defesa_1')), findsOneWidget);
     expect(find.byKey(const Key('ataque_0')), findsOneWidget);
     expect(find.byKey(const Key('criar_ataque_1')), findsOneWidget);
-    // grade: todas as tropas e a formação da civilização, nos dois papéis, e o "+" para o futuro
+    // grade: um cartão "com todas" em cada papel (a formação da civilização entra nele, decisão 48) e o "+"
     expect(find.byKey(const Key('defesa_todas')), findsOneWidget);
-    expect(find.byKey(const Key('ataque_civilizacao')), findsOneWidget);
+    expect(find.text('Atacar com todas'), findsOneWidget);
+    expect(find.byKey(const Key('ataque_civilizacao')), findsNothing);
+    expect(find.byKey(const Key('defesa_civilizacao')), findsNothing);
     expect(find.text('Mais espaços · em breve'), findsNWidgets(2));
 
     // um botão só para treinar vários tipos de uma vez

@@ -58,8 +58,19 @@ class EstratagemasSecao extends StatelessWidget {
             ('Você tem', '${inteiro(e.disponiveis)} ${e.disponiveis == 1 ? 'estratagema' : 'estratagemas'}'),
             ('Cada um custa', '${inteiro(e.custoPrestigio.round())} de prestígio'),
             ('Seu prestígio', inteiro(estado.prestigio)),
+            if (e.usosPor24h case final limite?) ('Usados nas últimas 24 h', '${e.usadosEm24h} de $limite'),
           ],
         ),
+        if (e.noLimite) ...[
+          const SizedBox(height: 8),
+          Mensagem(
+            .atencao,
+            e.liberaEm == null
+                ? 'Atenção: você já usou ${e.usosPor24h} estratagemas nas últimas 24 horas.'
+                : 'Atenção: você já usou ${e.usosPor24h} estratagemas nas últimas 24 horas. '
+                      'O próximo libera em ${dataHora(e.liberaEm!)}.',
+          ),
+        ],
         const SizedBox(height: 8),
         BotaoAcao(
           titulo: 'Comprar 1 estratagema',
@@ -73,7 +84,7 @@ class EstratagemasSecao extends StatelessWidget {
             tipo: tipo,
             efeito: efeitoEstratagema(e, tipo),
             situacao: situacaoEstratagema(e, tipo),
-            usar: e.disponiveis > 0 && !e.ativo(tipo) ? () => usar(tipo) : null,
+            usar: e.disponiveis > 0 && !e.ativo(tipo) && !e.noLimite ? () => usar(tipo) : null,
           ),
           const SizedBox(height: 8),
         ],

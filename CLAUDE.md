@@ -383,6 +383,28 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     - `criar_round` mostra os números principais do round criado (custo do ataque, demolir, tutorial obrigatório e
       presentes na entrada; `resumoDoRound`), para conferir na hora que o round saiu com o config certo.
 
+48. Etapa 4 do reteste (decisões do dono, 31/12/2026):
+    - Textos: pedra "Material das construções"; ferro "Usado para treinar tropas e construir quartéis"; população
+      "Cresce sozinha a cada 20 min" (o tempo vem do servidor). Colina com outro ícone (a montanha fica como está).
+    - Demolir tira o prestígio que a construção deu (construir e demolir não compra prestígio).
+    - PIB = saldo líquido de um turno em valor de ouro na economia nova (regras `pib`, sem clima, sabotagem nem a
+      penalidade da China); no modo antigo continua a riqueza bruta. O Domínio usa o PIB, com pesos novos medidos nos
+      jogadores automáticos (dia 14: províncias ~70% → ~30%): províncias 5, PIB 2, exército 0,5, prestígio 1. Os testes
+      que comparam com o simulador leem os pesos de `simulador/regras_v03.json`.
+    - Domínio e Estratego no Império abrem o Ranking já na lista do quadro. ELO inicial 1000.
+    - Treino: 1 turno a cada 5 unidades (500 na tela, `energia.treino_por_turno`); campos de tropas só de 100 em 100
+      (98 ou 101 avisam e não pedem nada; `foraDoPasso`), no treino, no ataque e nas composições.
+    - Composições: um cartão "Defender com todas" / "Atacar com todas" com a formação da civilização na linha de baixo
+      (sem cartão próprio dela); um espaço montado a mais nos dois lados (`espacosPredefinicao`). Quando as tropas não
+      atendem, o cartão e a montagem dizem quanto incluir ("inclua mais 1.500 de cavalaria"; `Formacao.falta`, contando
+      que as novas entram no total; vale também para as condições de grupo, como a Muralha hoplita).
+    - Estratagemas: no máximo 2 nas últimas 24 h, de qualquer tipo (`estratagemas.usos_por_24h`; recusa
+      `limite_estratagemas`; /estado traz `usadosEm24h` e `liberaEm`). Contraespionagem continua como está.
+    - Aba Atacar: "Seus ataques" antes de "Sua defesa". Alvos: 15 acima e 15 abaixo, com Domínio e Estratego (`dominio`,
+      `elo` em /alvos) e chips Mais perto / Domínio / Estratego; no Ranking, quem está no alcance (`noAlcance`) tem
+      "Atacar", que abre a página do império.
+    - Império permanente com rounds como eventos: ideia aprovada para depois do reteste (documento com as opções).
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -553,7 +575,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1, 2 e 3 feitas (decisões 45 a 47). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 4 feitas (decisões 45 a 48). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

@@ -109,5 +109,11 @@ String variacaoQtd(num v) => '${v >= 0 ? '+' : ''}${qtd(v)}';
 int unidadesDoCampo(String texto) =>
     ((int.tryParse(texto.replaceAll('.', '')) ?? 0) ~/ fatorExibicao).clamp(0, 1 << 30);
 
+/// Se o número digitado não cabe no passo de 100 ("98", "101"): o pedido iria com menos do que o jogador quer.
+bool foraDoPasso(String texto) => (int.tryParse(texto.replaceAll('.', '')) ?? 0) % fatorExibicao != 0;
+
+/// O aviso quando um campo de tropas está fora do passo de 100.
+const avisoPasso = 'Atenção: as tropas vão de 100 em 100 (100, 200, 300…). Corrija o número para seguir.';
+
 /// O texto do campo para [n] unidades do servidor: 2 → "200".
 String campoDeUnidades(int n) => '${n * fatorExibicao}';

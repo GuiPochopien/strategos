@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "colina"
+  "terreno": "floresta"
  },
  "round": {
   "id": "1",
@@ -16,7 +16,7 @@
  "treguaAte": null,
  "sabotadaAte": null,
  "formacaoDefesa": null,
- "elo": 1245.1004474267124,
+ "elo": 1045.1004474267124,
  "tutorial": {
   "estratagemas": 2,
   "obrigatorio": false,
@@ -170,6 +170,9 @@
  "estratagemas": {
   "disponiveis": 2,
   "custoPrestigio": 50,
+  "usosPor24h": 2,
+  "usadosEm24h": 0,
+  "liberaEm": null,
   "ativos": {
    "marchaForcada": false,
    "espioesDuplos": false,
@@ -204,10 +207,10 @@
     "infantaria": 8
    },
    "saque": {
-    "ouro": 789,
-    "ferro": 268,
-    "pedra": 417,
-    "comida": 908
+    "ouro": 849,
+    "ferro": 287,
+    "pedra": 448,
+    "comida": 978
    }
   }
  ],
@@ -221,6 +224,7 @@
     },
     "formacao": null
    },
+   null,
    null
   ],
   "defesa": [
@@ -259,18 +263,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "colina",
+  "terreno": "floresta",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 6013,
-   "comida": 9086.338582677165,
-   "pedra": 4448.51968503937,
-   "ferro": 3064
+   "ouro": 5891,
+   "comida": 9101.338582677165,
+   "pedra": 4454.51968503937,
+   "ferro": 3069
   },
   "populacao": 537,
   "moral": 79,
-  "prestigio": 57.38121981730836,
+  "prestigio": 58.588958103979124,
   "construcoes": {
    "mina": 3,
    "fazenda": 2,
@@ -278,7 +282,7 @@
   },
   "tropas": {
    "infantaria": 10,
-   "espioes": 20,
+   "espioes": 25,
    "arqueiros": 0,
    "cavalaria": 0
   },
@@ -300,8 +304,8 @@
   "provinciasLivres": 16,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 25,
-   "comida": 36,
+   "ouro": 23,
+   "comida": 35,
    "pedra": 30,
    "ferro": 14
   },
@@ -331,7 +335,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -24.599999999999998
+      "valor": -27.099999999999998
      }
     ],
     "comida": [
@@ -353,7 +357,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -13.9
+      "valor": -14.4
      },
      {
       "fonte": "populacao",
@@ -384,8 +388,8 @@
   },
   "economia": {
    "saldoPorTurno": {
-    "ouro": 25,
-    "comida": 36,
+    "ouro": 23,
+    "comida": 35,
     "pedra": 30,
     "ferro": 14
    },
@@ -526,7 +530,7 @@
     {
      "recurso": "ouro",
      "tipo": "cheio",
-     "msAte": 51600000
+     "msAte": 62400000
     }
    ]
   },
@@ -545,7 +549,7 @@
     "parecer_fraco": 10,
     "reforcar_muralha": 1
    },
-   "treinoPorTurno": 10
+   "treinoPorTurno": 5
   },
   "fracoAte": "2026-12-07T19:10:00.000Z",
   "turnosPorHora": 15,
@@ -618,11 +622,11 @@
   ],
   "turnosMaximo": 100,
   "moralMaximo": 100,
-  "riquezaPorTurno": 157.83673228346456,
+  "riquezaPorTurno": 98.5,
   "msAteProximoTurno": 240000,
   "desgaste": {
    "msAteVirada": 60600000,
-   "prestigio": -1.721436594519254,
+   "prestigio": -1.7576687431193747,
    "muralha": -1,
    "moral": 0
   },
@@ -676,7 +680,7 @@
     }
    },
    "treino": {
-    "porLote": 10,
+    "porLote": 5,
     "turnos": 1
    },
    "descontoTropas": {
@@ -743,10 +747,10 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 6013,
-   "comida": 9086,
-   "pedra": 4448,
-   "ferro": 3064
+   "ouro": 5891,
+   "comida": 9101,
+   "pedra": 4454,
+   "ferro": 3069
   },
   "populacao": 537
  }

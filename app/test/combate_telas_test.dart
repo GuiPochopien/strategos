@@ -78,7 +78,7 @@ void main() {
     // as defesas montadas e os espaços livres
     final folha = find.byType(BottomSheet);
     expect(find.descendant(of: folha, matching: find.text('Espaço livre 2')), findsOneWidget);
-    await tester.tap(find.descendant(of: folha, matching: find.text('Todas as tropas')));
+    await tester.tap(find.descendant(of: folha, matching: find.text('Defender com todas')));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
     expect(api.leiturasEstado, greaterThan(leituras));

@@ -17,19 +17,21 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 393
+    "noAlcance": false,
+    "valor": 462
    },
    {
     "posicao": 2,
-    "id": "8",
-    "nome": "Liga do Norte",
-    "dono": "Rival",
+    "id": "10",
+    "nome": "Vila Nova",
+    "dono": "Novato",
     "treino": false,
-    "civilizacao": "roma",
-    "civilizacaoNome": "Roma",
+    "civilizacao": "egito",
+    "civilizacaoNome": "Egito",
     "proprio": false,
-    "sigla": "HRD",
-    "valor": 270
+    "sigla": null,
+    "noAlcance": true,
+    "valor": 333
    },
    {
     "posicao": 3,
@@ -41,19 +43,21 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
-    "valor": 270
+    "noAlcance": true,
+    "valor": 332
    },
    {
     "posicao": 4,
-    "id": "10",
-    "nome": "Vila Nova",
-    "dono": "Novato",
+    "id": "8",
+    "nome": "Liga do Norte",
+    "dono": "Rival",
     "treino": false,
-    "civilizacao": "egito",
-    "civilizacaoNome": "Egito",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
     "proprio": false,
-    "sigla": null,
-    "valor": 270
+    "sigla": "HRD",
+    "noAlcance": true,
+    "valor": 312
    }
   ],
   "voce": {
@@ -66,7 +70,8 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 393
+   "noAlcance": false,
+   "valor": 462
   }
  },
  "estratego": {
@@ -81,7 +86,8 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 1245
+    "noAlcance": false,
+    "valor": 1045
    },
    {
     "posicao": 2,
@@ -93,7 +99,8 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
-    "valor": 1200
+    "noAlcance": true,
+    "valor": 1000
    },
    {
     "posicao": 3,
@@ -105,7 +112,8 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
-    "valor": 1200
+    "noAlcance": true,
+    "valor": 1000
    },
    {
     "posicao": 4,
@@ -117,7 +125,8 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
-    "valor": 1169
+    "noAlcance": true,
+    "valor": 969
    }
   ],
   "voce": {
@@ -130,7 +139,8 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 1245
+   "noAlcance": false,
+   "valor": 1045
   }
  },
  "arrasados": {
@@ -145,6 +155,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
+    "noAlcance": false,
     "valor": 0
    },
    {
@@ -157,6 +168,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -169,6 +181,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -181,6 +194,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
+    "noAlcance": true,
     "valor": 0
    }
   ],
@@ -194,6 +208,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
+   "noAlcance": false,
    "valor": 0
   }
  },
@@ -209,6 +224,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
+    "noAlcance": false,
     "valor": 1
    },
    {
@@ -221,6 +237,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -233,6 +250,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -245,6 +263,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
+    "noAlcance": true,
     "valor": 0
    }
   ],
@@ -258,6 +277,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
+   "noAlcance": false,
    "valor": 1
   }
  },
@@ -273,6 +293,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
+    "noAlcance": false,
     "valor": 0
    },
    {
@@ -285,6 +306,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -297,6 +319,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -309,6 +332,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
+    "noAlcance": true,
     "valor": 0
    }
   ],
@@ -322,6 +346,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
+   "noAlcance": false,
    "valor": 0
   }
  },
@@ -337,6 +362,7 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
+    "noAlcance": false,
     "valor": 0
    },
    {
@@ -349,6 +375,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -361,6 +388,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -373,6 +401,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
+    "noAlcance": true,
     "valor": 0
    }
   ],
@@ -386,6 +415,7 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
+   "noAlcance": false,
    "valor": 0
   }
  },
@@ -401,7 +431,8 @@
     "civilizacaoNome": "Cartago",
     "proprio": true,
     "sigla": "LEG",
-    "valor": 3
+    "noAlcance": false,
+    "valor": 4
    },
    {
     "posicao": 2,
@@ -413,6 +444,7 @@
     "civilizacaoNome": "Roma",
     "proprio": false,
     "sigla": "HRD",
+    "noAlcance": true,
     "valor": 1
    },
    {
@@ -425,6 +457,7 @@
     "civilizacaoNome": "Esparta",
     "proprio": false,
     "sigla": "LEG",
+    "noAlcance": true,
     "valor": 0
    },
    {
@@ -437,6 +470,7 @@
     "civilizacaoNome": "Egito",
     "proprio": false,
     "sigla": null,
+    "noAlcance": true,
     "valor": 0
    }
   ],
@@ -450,7 +484,8 @@
    "civilizacaoNome": "Cartago",
    "proprio": true,
    "sigla": "LEG",
-   "valor": 3
+   "noAlcance": false,
+   "valor": 4
   }
  },
  "aliancas": {
@@ -461,8 +496,8 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 663,
-    "eloMedio": 1223,
+    "valor": 794,
+    "eloMedio": 1023,
     "propria": true
    },
    {
@@ -471,8 +506,8 @@
     "nome": "Horda do Norte",
     "sigla": "HRD",
     "membros": 1,
-    "valor": 270,
-    "eloMedio": 1169,
+    "valor": 312,
+    "eloMedio": 969,
     "propria": false
    }
   ],
@@ -482,8 +517,8 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 663,
-   "eloMedio": 1223,
+   "valor": 794,
+   "eloMedio": 1023,
    "propria": true
   }
  }

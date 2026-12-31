@@ -49,6 +49,9 @@ class AtacarPainel extends StatefulWidget {
 
 class _AtacarPainelState extends State<AtacarPainel> {
   late Future<ListaAlvos> _alvos = widget.api.alvos();
+
+  /// Como a lista aparece (decisão 48): a ordem do servidor (os mais perto no Domínio), Domínio ou Estratego.
+  _Ordem _ordem = .proximos;
   final _busca = TextEditingController();
 
   @override
@@ -124,6 +127,14 @@ class _AtacarPainelState extends State<AtacarPainel> {
                   TextButton(onPressed: _abrirRelatorios, child: const Text('Relatórios')),
                 ],
               ),
+              const SizedBox(height: 8),
+              UltimaAcao(widget.ultimaAcao),
+              const SizedBox(height: 8),
+              // a tela é de ataque: os ataques vêm antes da defesa (decisão 48)
+              const TituloSecao('Seus ataques'),
+              const Text('Ao atacar um alvo, um toque num destes preenche as tropas.', style: estiloNota),
+              const SizedBox(height: 8),
+              AtaquesOpcoes(estado: widget.estado, editar: widget.editarAtaque),
               const SizedBox(height: 16),
               _SuaDefesa(
                 estado: widget.estado,
@@ -131,13 +142,6 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 pedirTregua: widget.pedirTregua,
                 parecerFraco: widget.parecerFraco,
               ),
-              const SizedBox(height: 8),
-              UltimaAcao(widget.ultimaAcao),
-              const SizedBox(height: 16),
-              const TituloSecao('Seus ataques'),
-              const Text('Ao atacar um alvo, um toque num destes preenche as tropas.', style: estiloNota),
-              const SizedBox(height: 8),
-              AtaquesOpcoes(estado: widget.estado, editar: widget.editarAtaque),
               const SizedBox(height: 16),
               const TituloSecao('Alvos'),
               Text(
@@ -177,8 +181,29 @@ class _AtacarPainelState extends State<AtacarPainel> {
                 Text(
                   lista.busca == null ? 'Nenhum outro império no seu alcance ainda.' : 'Nenhum império com esse nome.',
                 )
-              else
-                for (final a in lista.alvos) ...[
+              else ...[
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final o in _Ordem.values)
+                      ChoiceChip(
+                        key: Key('ordem_${o.name}'),
+                        label: Text(o.rotulo),
+                        selected: o == _ordem,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _ordem = o),
+                        selectedColor: Cores.carmim,
+                        backgroundColor: Cores.cartao,
+                        side: BorderSide(color: o == _ordem ? Cores.carmim : Cores.borda),
+                        labelStyle: TextStyle(
+                          color: o == _ordem ? Cores.textoClaro : Cores.textoMedio,
+                          fontWeight: o == _ordem ? .w700 : .w500,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                for (final a in _ordem.ordenar(lista.alvos)) ...[
                   AlvoGuia(
                     ativo: a == primeiroTreino,
                     texto: guia!.guiaEspionar
@@ -188,6 +213,7 @@ class _AtacarPainelState extends State<AtacarPainel> {
                   ),
                   const SizedBox(height: 8),
                 ],
+              ],
             ],
           ),
         );
@@ -219,12 +245,14 @@ class _SuaDefesa extends StatelessWidget {
         const TituloSecao('Sua defesa'),
         BotaoAcao(
           titulo: switch (e.defesaAtiva) {
+            // decisão 48: sem formações gerais, a da civilização entra sozinha no "com todas"
+            null || defesaDaCivilizacao when !e.formacoesGerais => 'Defender com todas',
             defesaDaCivilizacao => '${nomeFormacao(e.formacaoCivilizacao.defesa)} (da civilização)',
             _ => e.defesa?.nome ?? 'Todas as tropas',
           },
           detalhe: switch ((e.defesaAtiva, e.defesa)) {
             (defesaDaCivilizacao, _) when !e.formacoesGerais =>
-              '${descreverTropas(e.tropasCivilizacao.defesa)}. Toque para trocar.',
+              'Todas as tropas em casa defendem. Toque para escolher ou montar uma defesa.',
             (defesaDaCivilizacao, _) => 'Todas as tropas em casa, com a formação. Toque para trocar.',
             (_, final d?) when !e.formacoesGerais => descreverTropas(d.tropas),
             (_, final d?) => '${nomeFormacao(d.formacao)} · ${descreverTropas(d.tropas)}',
@@ -280,6 +308,26 @@ class _Situacao extends StatelessWidget {
   );
 }
 
+/// Ordem da lista de alvos. Os impérios de treino ficam sempre no fim.
+enum _Ordem {
+  proximos('Mais perto'),
+  dominio('Domínio'),
+  estratego('Estratego');
+
+  const _Ordem(this.rotulo);
+
+  final String rotulo;
+
+  List<Alvo> ordenar(List<Alvo> alvos) {
+    if (this == proximos) return alvos;
+    int valor(Alvo a) => (this == dominio ? a.dominio : a.elo) ?? 0;
+    return [...alvos]..sort((a, b) {
+      if (a.treino != b.treino) return a.treino ? 1 : -1;
+      return valor(b).compareTo(valor(a));
+    });
+  }
+}
+
 /// Alvo da lista: brasão da civilização, nome, dados públicos e situação.
 class _CartaoAlvo extends StatelessWidget {
   const _CartaoAlvo({required this.alvo, required this.aoTocar});
@@ -331,6 +379,11 @@ class _CartaoAlvo extends StatelessWidget {
                         ].join(' · '),
                         style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
                       ),
+                      if (a.dominio != null && !a.treino)
+                        Text(
+                          'Domínio ${inteiro(a.dominio!)} · Estratego ${inteiro(a.elo ?? 0)}',
+                          style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
+                        ),
                     ],
                   ),
                 ),

@@ -32,7 +32,7 @@ String nomeClima(String clima) => rotuloRecurso(clima);
 IconData _icone(String clima) => switch (clima) {
   'planicie' => Icons.grass,
   'floresta' => Icons.park,
-  'colina' => Icons.landscape,
+  'colina' => Icons.landslide, // um morro (a montanha fica com os picos)
   'montanha' => Icons.terrain,
   _ => Icons.wb_sunny_outlined,
 };

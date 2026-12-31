@@ -43,6 +43,9 @@ class _JogoTelaState extends State<JogoTela> {
   EstadoImperio? _ultimo;
   Aba _aba = .imperio;
 
+  /// A lista do Ranking que abre (o quadro Domínio ou Estratego do Império escolhe; a barra abre o Domínio).
+  TipoRanking _tipoRanking = .dominio;
+
   /// Resultado da última ação, mostrado abaixo dos botões de ação.
   /// Mensagem "Feito" da última ação confirmada (some ao trocar de tela).
   String? _ultimaAcao;
@@ -393,6 +396,10 @@ class _JogoTelaState extends State<JogoTela> {
                         abrirAcao: _abrirAcao,
                         recarregar: _recarregar,
                         abrirAba: (a) => setState(() => _aba = a),
+                        abrirRanking: (t) => setState(() {
+                          _tipoRanking = t;
+                          _aba = .ranking;
+                        }),
                         receberTutorial: (p) => _tutorial(ReceberPasso(p.passo)),
                         pularTutorial: () => _tutorial(const PularTutorial()),
                       ),
@@ -419,7 +426,12 @@ class _JogoTelaState extends State<JogoTela> {
                         aoMudar: _recarregar,
                       ),
                       .alianca => AliancaPainel(api: widget.api, estado: e, aoMudar: _recarregar),
-                      .ranking => RankingPainel(api: widget.api, estado: e),
+                      .ranking => RankingPainel(
+                        api: widget.api,
+                        estado: e,
+                        tipoInicial: _tipoRanking,
+                        aoMudar: _recarregar,
+                      ),
                     },
                   ),
               ],
@@ -428,7 +440,10 @@ class _JogoTelaState extends State<JogoTela> {
           bottomNavigationBar: _BarraAbas(
             atual: _aba,
             guiada: GuiaControlador.of(context)?.abaGuiada,
-            escolher: (a) => setState(() => _aba = a),
+            escolher: (a) => setState(() {
+              _aba = a;
+              _tipoRanking = .dominio;
+            }),
           ),
         );
       },

@@ -37,6 +37,22 @@ String detalheFormacao(Formacao f) => [
 ].join(' · ');
 
 /// "pede 60% de infantaria" (vazio se a formação não pede nada).
+/// Quanto falta para a formação [f] dar o bônus com estas tropas (decisão 48): "1.500 de cavalaria",
+/// "800 de infantaria ou lanceiros". Null se as tropas já atendem.
+String? faltaParaFormacao(Formacao f, Map<String, int> tropas) {
+  final faltas = f.falta(tropas);
+  if (faltas.isEmpty) return null;
+  return [
+    for (final MapEntry(:key, :value) in faltas.entries) '${qtd(value)} de ${key.split('_').map(rotulo).join(' ou ')}',
+  ].join(' e ');
+}
+
+/// O aviso completo: "Atenção: inclua mais 1.500 de cavalaria para ter o bônus da Retirada fingida."
+String? avisoFormacao(Formacao f, Map<String, int> tropas) => switch (faltaParaFormacao(f, tropas)) {
+  null => null,
+  final falta => 'Atenção: inclua mais $falta para ter o bônus da ${nomeFormacao(f.id)}.',
+};
+
 String textoRequisitos(Formacao f) => f.requisitos.isEmpty
     ? ''
     : 'pede ${[for (final MapEntry(:key, :value) in f.requisitos.entries) '${percentual(value)} de ${rotulo(key)}'].join(' e ')}';

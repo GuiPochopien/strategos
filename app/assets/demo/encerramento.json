@@ -25,22 +25,11 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
-      "valor": 379
+      "noAlcance": false,
+      "valor": 448
      },
      {
       "posicao": 2,
-      "id": "9",
-      "nome": "Reino do Sul",
-      "dono": "Aliado",
-      "treino": false,
-      "civilizacao": "esparta",
-      "civilizacaoNome": "Esparta",
-      "proprio": false,
-      "sigla": "LEG",
-      "valor": 270
-     },
-     {
-      "posicao": 3,
       "id": "10",
       "nome": "Vila Nova",
       "dono": "Novato",
@@ -49,7 +38,21 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
-      "valor": 270
+      "noAlcance": true,
+      "valor": 333
+     },
+     {
+      "posicao": 3,
+      "id": "9",
+      "nome": "Reino do Sul",
+      "dono": "Aliado",
+      "treino": false,
+      "civilizacao": "esparta",
+      "civilizacaoNome": "Esparta",
+      "proprio": false,
+      "sigla": "LEG",
+      "noAlcance": true,
+      "valor": 332
      },
      {
       "posicao": 4,
@@ -61,7 +64,8 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
-      "valor": 269
+      "noAlcance": true,
+      "valor": 312
      }
     ],
     "voce": {
@@ -74,7 +78,8 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
-     "valor": 379
+     "noAlcance": false,
+     "valor": 448
     }
    },
    "estratego": {
@@ -89,7 +94,8 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
-      "valor": 1245
+      "noAlcance": false,
+      "valor": 1045
      },
      {
       "posicao": 2,
@@ -101,7 +107,8 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
-      "valor": 1200
+      "noAlcance": true,
+      "valor": 1000
      },
      {
       "posicao": 3,
@@ -113,7 +120,8 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
-      "valor": 1200
+      "noAlcance": true,
+      "valor": 1000
      },
      {
       "posicao": 4,
@@ -125,7 +133,8 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
-      "valor": 1169
+      "noAlcance": true,
+      "valor": 969
      }
     ],
     "voce": {
@@ -138,7 +147,8 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
-     "valor": 1245
+     "noAlcance": false,
+     "valor": 1045
     }
    },
    "alianca": {
@@ -149,8 +159,8 @@
       "nome": "Legião do Leste",
       "sigla": "LEG",
       "membros": 2,
-      "valor": 649,
-      "eloMedio": 1223,
+      "valor": 780,
+      "eloMedio": 1023,
       "propria": true
      },
      {
@@ -159,8 +169,8 @@
       "nome": "Horda do Norte",
       "sigla": "HRD",
       "membros": 1,
-      "valor": 269,
-      "eloMedio": 1169,
+      "valor": 312,
+      "eloMedio": 969,
       "propria": false
      }
     ],
@@ -170,8 +180,8 @@
      "nome": "Legião do Leste",
      "sigla": "LEG",
      "membros": 2,
-     "valor": 649,
-     "eloMedio": 1223,
+     "valor": 780,
+     "eloMedio": 1023,
      "propria": true
     }
    },
@@ -187,6 +197,7 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
+      "noAlcance": false,
       "valor": 0
      },
      {
@@ -199,6 +210,7 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -211,6 +223,7 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -223,6 +236,7 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
+      "noAlcance": true,
       "valor": 0
      }
     ],
@@ -236,6 +250,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
+     "noAlcance": false,
      "valor": 0
     }
    },
@@ -251,6 +266,7 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
+      "noAlcance": false,
       "valor": 1
      },
      {
@@ -263,6 +279,7 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -275,6 +292,7 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -287,6 +305,7 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
+      "noAlcance": true,
       "valor": 0
      }
     ],
@@ -300,6 +319,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
+     "noAlcance": false,
      "valor": 1
     }
    },
@@ -315,6 +335,7 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
+      "noAlcance": false,
       "valor": 0
      },
      {
@@ -327,6 +348,7 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -339,6 +361,7 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -351,6 +374,7 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
+      "noAlcance": true,
       "valor": 0
      }
     ],
@@ -364,6 +388,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
+     "noAlcance": false,
      "valor": 0
     }
    },
@@ -379,6 +404,7 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
+      "noAlcance": false,
       "valor": 0
      },
      {
@@ -391,6 +417,7 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -403,6 +430,7 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -415,6 +443,7 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
+      "noAlcance": true,
       "valor": 0
      }
     ],
@@ -428,6 +457,7 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
+     "noAlcance": false,
      "valor": 0
     }
    },
@@ -443,7 +473,8 @@
       "civilizacaoNome": "Cartago",
       "proprio": true,
       "sigla": "LEG",
-      "valor": 3
+      "noAlcance": false,
+      "valor": 4
      },
      {
       "posicao": 2,
@@ -455,6 +486,7 @@
       "civilizacaoNome": "Roma",
       "proprio": false,
       "sigla": "HRD",
+      "noAlcance": true,
       "valor": 1
      },
      {
@@ -467,6 +499,7 @@
       "civilizacaoNome": "Esparta",
       "proprio": false,
       "sigla": "LEG",
+      "noAlcance": true,
       "valor": 0
      },
      {
@@ -479,6 +512,7 @@
       "civilizacaoNome": "Egito",
       "proprio": false,
       "sigla": null,
+      "noAlcance": true,
       "valor": 0
      }
     ],
@@ -492,7 +526,8 @@
      "civilizacaoNome": "Cartago",
      "proprio": true,
      "sigla": "LEG",
-     "valor": 3
+     "noAlcance": false,
+     "valor": 4
     }
    }
   },
@@ -501,7 +536,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 379,
+    "valor": 448,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -509,29 +544,29 @@
    },
    {
     "ranking": "dominio",
-    "id": "9",
-    "posicao": 2,
-    "valor": 270,
-    "medalha": "prata",
-    "titulo": "Senhor do Mundo Antigo",
-    "nome": "Reino do Sul",
-    "sigla": "LEG"
-   },
-   {
-    "ranking": "dominio",
     "id": "10",
-    "posicao": 3,
-    "valor": 270,
-    "medalha": "bronze",
+    "posicao": 2,
+    "valor": 333,
+    "medalha": "prata",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Vila Nova",
     "sigla": null
    },
    {
+    "ranking": "dominio",
+    "id": "9",
+    "posicao": 3,
+    "valor": 332,
+    "medalha": "bronze",
+    "titulo": "Senhor do Mundo Antigo",
+    "nome": "Reino do Sul",
+    "sigla": "LEG"
+   },
+   {
     "ranking": "estratego",
     "id": "7",
     "posicao": 1,
-    "valor": 1245,
+    "valor": 1045,
     "medalha": "ouro",
     "titulo": "Grande Estratego",
     "nome": "Império do Leste",
@@ -541,7 +576,7 @@
     "ranking": "estratego",
     "id": "9",
     "posicao": 2,
-    "valor": 1200,
+    "valor": 1000,
     "medalha": "prata",
     "titulo": "Grande Estratego",
     "nome": "Reino do Sul",
@@ -551,7 +586,7 @@
     "ranking": "estratego",
     "id": "10",
     "posicao": 3,
-    "valor": 1200,
+    "valor": 1000,
     "medalha": "bronze",
     "titulo": "Grande Estratego",
     "nome": "Vila Nova",
@@ -561,7 +596,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 649,
+    "valor": 780,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",
@@ -571,7 +606,7 @@
     "ranking": "alianca",
     "id": "2",
     "posicao": 2,
-    "valor": 269,
+    "valor": 312,
     "medalha": "prata",
     "titulo": "Aliança Soberana",
     "nome": "Horda do Norte",
@@ -591,7 +626,7 @@
     "ranking": "abatidos",
     "id": "7",
     "posicao": 1,
-    "valor": 3,
+    "valor": 4,
     "medalha": "ouro",
     "titulo": "Terror dos Exércitos",
     "nome": "Império do Leste",
@@ -613,7 +648,7 @@
     "ranking": "dominio",
     "id": "7",
     "posicao": 1,
-    "valor": 379,
+    "valor": 448,
     "medalha": "ouro",
     "titulo": "Senhor do Mundo Antigo",
     "nome": "Império do Leste",
@@ -623,7 +658,7 @@
     "ranking": "estratego",
     "id": "7",
     "posicao": 1,
-    "valor": 1245,
+    "valor": 1045,
     "medalha": "ouro",
     "titulo": "Grande Estratego",
     "nome": "Império do Leste",
@@ -633,7 +668,7 @@
     "ranking": "alianca",
     "id": "1",
     "posicao": 1,
-    "valor": 649,
+    "valor": 780,
     "medalha": "ouro",
     "titulo": "Aliança Soberana",
     "nome": "Legião do Leste",
@@ -653,7 +688,7 @@
     "ranking": "abatidos",
     "id": "7",
     "posicao": 1,
-    "valor": 3,
+    "valor": 4,
     "medalha": "ouro",
     "titulo": "Terror dos Exércitos",
     "nome": "Império do Leste",

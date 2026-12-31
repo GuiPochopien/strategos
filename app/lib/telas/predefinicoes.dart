@@ -79,19 +79,20 @@ class DefesaOpcoes extends StatelessWidget {
     final civAtende = civ?.atende(e.formacoesGerais ? _soldadosEmCasa(e) : e.tropasCivilizacao.defesa) ?? false;
     return _GradeFormacoes(
       cartoes: [
+        // decisão 48: um cartão só para todas as tropas; a formação da civilização entra sozinha quando elas atendem
         _CartaoFormacao(
           chave: const Key('defesa_todas'),
           icone: Icons.groups,
-          titulo: 'Todas as tropas',
+          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Defender com todas',
           linhas: [
             'Todas em casa defendem',
             if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: true) else 'Sem formação',
           ],
-          emUso: e.defesaAtiva == null,
+          emUso: e.defesaAtiva == null || (!e.formacoesGerais && e.defesaAtiva == defesaDaCivilizacao),
           aoTocar: () => escolher(null),
         ),
-        // sem formação de defesa da civilização, não há cartão travado: o servidor dá um espaço livre a mais
-        if (civ != null)
+        // com as formações gerais (rounds antigos), a da civilização tem cartão próprio
+        if (civ != null && e.formacoesGerais)
           _CartaoFormacao(
             chave: const Key('defesa_civilizacao'),
             icone: Icons.flag,
@@ -138,10 +139,15 @@ Formacao? _formacaoCiv(EstadoImperio e, {required bool defesa}) => defesa
     ? _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa)
     : _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
 
-/// "Com a Testudo" quando a formação da civilização vale para estas tropas (decisão 34: ela vale sozinha).
+/// "Com a Testudo" quando a formação da civilização vale para estas tropas (decisão 34: ela vale sozinha); senão,
+/// quanto falta ("Testudo: falta 1.500 de infantaria", decisão 48). Null sem formação da civilização nesse lado.
 String? _comFormacao(EstadoImperio e, Map<String, int> tropas, {required bool defesa}) {
   final f = _formacaoCiv(e, defesa: defesa);
-  return f != null && f.atende(tropas) ? 'Com a ${nomeFormacao(f.id)}' : null;
+  if (f == null || tropas.values.every((q) => q == 0)) return null;
+  return switch (faltaParaFormacao(f, tropas)) {
+    null => 'Com a ${nomeFormacao(f.id)}',
+    final falta => '${nomeFormacao(f.id)}: falta $falta',
+  };
 }
 
 /// As linhas de um espaço montado: a formação (escolhida, ou a da civilização quando vale) e uma tropa por linha.
@@ -353,11 +359,10 @@ class AtaquesOpcoes extends StatelessWidget {
         _CartaoFormacao(
           chave: const Key('ataque_todas'),
           icone: Icons.groups,
-          titulo: 'Todas as tropas',
+          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Atacar com todas',
           linhas: ['Todas em casa atacam', if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false)],
         ),
-        // sem formação de ataque da civilização, não há cartão travado: o servidor dá um espaço livre a mais
-        if (civAtaque != null)
+        if (civAtaque != null && e.formacoesGerais)
           _CartaoFormacao(
             chave: const Key('ataque_civilizacao'),
             icone: Icons.flag,
@@ -505,7 +510,8 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
     final escolhida = _e.formacoesGerais ? _formacoes.where((f) => f.id == _formacao).firstOrNull : null;
     final formacaoVale = escolhida == null || escolhida.atende(tropas);
     final nome = _nome.text.trim();
-    final pronto = total > 0 && nome.isNotEmpty && formacaoVale;
+    final foraPasso = _campos.values.any((c) => foraDoPasso(c.text));
+    final pronto = total > 0 && nome.isNotEmpty && formacaoVale && !foraPasso;
     return SingleChildScrollView(
       padding: const .fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -538,6 +544,7 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             ),
             const SizedBox(height: 6),
           ],
+          if (foraPasso) ...[const Mensagem(.atencao, avisoPasso), const SizedBox(height: 8)],
           const SizedBox(height: 10),
           if (_e.formacoesGerais) ...[
             const TituloSecao('Formação'),
@@ -557,12 +564,10 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             ],
           ] else if (_formacaoCiv(_e, defesa: _defesa) case final f?) ...[
             // decisão 34: a montagem é só de tropas; a formação da civilização vale sozinha quando elas atendem
-            Mensagem(
-              f.atende(tropas) ? .feito : .atencao,
-              f.atende(tropas)
-                  ? 'Feito: com estas tropas, vale a ${nomeFormacao(f.id)} da sua civilização.'
-                  : 'Atenção: a ${nomeFormacao(f.id)} da sua civilização só vale com ${textoRequisitos(f).replaceFirst('pede ', '')}.',
-            ),
+            switch (avisoFormacao(f, tropas)) {
+              null => Mensagem(.feito, 'Feito: com estas tropas, vale a ${nomeFormacao(f.id)} da sua civilização.'),
+              final aviso => Mensagem(.atencao, aviso),
+            },
             const SizedBox(height: 8),
           ],
           Mensagem(

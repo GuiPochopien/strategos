@@ -32,10 +32,10 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   Quadro.pedra => (
     titulo: 'Pedra',
     valor: qtd(e.recursos['pedra'] ?? 0),
-    oQueE: 'Material de obra.',
+    oQueE: 'Material das construções.',
     ganha: ['Minas (rendem mais no dia de colina)', 'Províncias livres', 'Saques'],
     perde: [
-      'Construir (cada obra sai mais cara)',
+      'Construir (cada construção sai mais cara)',
       'Reforçar a muralha',
       'Manutenção da muralha (todo turno)',
       'Tropas de cerco',
@@ -45,7 +45,7 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
   Quadro.ferro => (
     titulo: 'Ferro',
     valor: qtd(e.recursos['ferro'] ?? 0),
-    oQueE: 'Material de armas.',
+    oQueE: 'Usado para treinar tropas e construir quartéis.',
     ganha: ['Minas', 'Saques'],
     perde: ['Treinar tropas', 'Ser saqueado'],
   ),
@@ -54,7 +54,10 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     valor: qtd(e.populacao),
     oQueE: 'Seus habitantes: pagam imposto e formam o exército.',
     ganha: [
-      'Cresce a cada turno gasto, se houver comida',
+      if (e.economia case final ec?)
+        'Cresce sozinha a cada ${minutos(ec.msPorTurno / 60000)}, se houver comida e lugar nas casas'
+      else
+        'Cresce a cada turno gasto, se houver comida',
       'Casas e províncias aumentam o máximo',
       'Imposto baixo acelera o crescimento',
     ],
@@ -71,17 +74,19 @@ Explicacao explicacao(Quadro q, EstadoImperio e) => switch (q) {
     titulo: 'Prestígio',
     valor: inteiro(e.prestigio),
     oQueE: 'A fama do império: conta no ranking e compra estratagemas.',
-    ganha: ['Explorar e construir', 'Vencer batalhas e defender-se', 'Espionar com sucesso'],
-    perde: ['Um pouco a cada virada de dia', 'Comprar estratagemas'],
+    ganha: ['Explorar províncias e construir', 'Vencer batalhas e defender-se', 'Espionar com sucesso'],
+    perde: ['Um pouco a cada virada de dia', 'Comprar estratagemas', 'Demolir (tira o que a construção deu)'],
   ),
   Quadro.riqueza => (
     titulo: 'PIB',
     valor: qtd(e.porHora(e.riquezaPorTurno)),
-    oQueE:
-        'Tudo o que o império produz ${e.porProducao}, somado com um peso para cada recurso. '
-        'Não é dinheiro guardado. Conta no ranking de Domínio.',
-    ganha: ['Mais construções e províncias'],
-    perde: ['Perder províncias e construções'],
+    oQueE: e.relogio
+        ? 'Tudo o que o império produz ${e.porProducao}, já sem a manutenção, em valor de ouro '
+              '(comida vale metade, ferro vale o dobro). Não é dinheiro guardado. Conta no Domínio.'
+        : 'Tudo o que o império produz ${e.porProducao}, somado com um peso para cada recurso. '
+              'Não é dinheiro guardado. Conta no ranking de Domínio.',
+    ganha: ['Mais construções e províncias', 'Mais gente trabalhando'],
+    perde: ['Perder províncias e construções', 'Manutenção das tropas, obras e muralha'],
   ),
   Quadro.turnos when e.energia != null => (
     titulo: 'Turnos',

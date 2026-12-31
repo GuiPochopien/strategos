@@ -873,13 +873,13 @@ export function tropasDaCivilizacao(
 }
 
 /**
- * Quantas composições o jogador pode montar no papel: as do config e, sem formações gerais, mais uma quando a
- * civilização não tem formação própria para esse papel (o cartão dela ficaria travado; decisão 46).
+ * Quantas composições o jogador pode montar no papel: as do config e, sem formações gerais, mais uma (decisão 48:
+ * a formação da civilização não tem cartão próprio, entra sozinha no "com todas" e nas montagens que atendem).
+ * `civilizacao` fica para quando o número depender dela.
  */
-export function espacosPredefinicao(config: Config, civilizacao: string, papel: "ataque" | "defesa"): number {
+export function espacosPredefinicao(config: Config, _civilizacao: string, papel: "ataque" | "defesa"): number {
   const base = config.combate.predefinicoes[papel];
-  if (config.combate.formacoesGerais) return base;
-  return formacaoDaCivilizacao(config, civilizacao, papel) === null ? base + 1 : base;
+  return config.combate.formacoesGerais ? base : base + 1;
 }
 
 /**
