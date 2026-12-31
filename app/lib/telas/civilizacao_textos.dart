@@ -94,15 +94,13 @@ String fraseFormacaoExclusiva(Formacao f) {
       'destroi_cerco_inimigo' => 'Destrói ${_pctFracao(v)} do cerco inimigo antes da batalha',
       'perdas_no_ataque' => 'Perdas no ataque ${_pct(v)}',
       'se_infantaria_lanceiros_ao_menos' => 'se ao menos ${_pctFracao(v)} do exército for infantaria e lanceiros',
-      'infantaria_lanceiros' when e['se_inimigo_cavalaria_acima'] != null =>
-        'Infantaria e lanceiros ${_pct(v)} contra exércitos com até '
-            '${_pctFracao(e['se_inimigo_cavalaria_acima']!)} de cavalaria',
       'infantaria_lanceiros' => 'Infantaria e lanceiros ${_pct(v)}',
-      'cavalaria_se_defensor_nao_espionou_24h' =>
-        'Cavalaria ${_pct(v)} se o defensor não espionou você nas últimas 24 h',
-      // o "senão" do config vira uma frase própria, dizendo em que caso vale
-      'senao' when e['se_inimigo_cavalaria_acima'] != null => 'Contra mais cavalaria que isso: ${_pct(v)}',
-      'senao' when e['cavalaria_se_defensor_nao_espionou_24h'] != null => 'Se o defensor espionou: ${_pct(v)}',
+      'cavalaria_se_defensor_nao_espionou_24h' => 'Cavalaria ${_pct(v)}',
+      // o "senão" do config vira a exceção, dizendo quando o bônus vira perda
+      'senao' when e['se_inimigo_cavalaria_acima'] != null =>
+        'Mas ${_pct(v)} se mais de ${_pctFracao(e['se_inimigo_cavalaria_acima']!)} do exército inimigo for cavalaria',
+      'senao' when e['cavalaria_se_defensor_nao_espionou_24h'] != null =>
+        'Mas ${_pct(v)} se o defensor espionou você nas últimas 24 h',
       'senao' => 'Nos outros casos: ${_pct(v)}',
       'se_inimigo_cavalaria_acima' => null,
       _ => '${rotuloRecurso(chave)} ${_pct(v)}',

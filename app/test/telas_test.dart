@@ -4,6 +4,7 @@ import 'package:strategos/api/demo.dart';
 import 'package:strategos/app.dart';
 import 'package:strategos/formatos.dart';
 import 'package:strategos/modelos.dart';
+import 'package:strategos/telas/imperio_tela.dart';
 import 'package:strategos/telas/componentes.dart';
 import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/terreno_do_dia.dart';
@@ -196,6 +197,8 @@ void main() {
   });
 
   testWidgets('cartão do tutorial: o passo atual, a recompensa e o progresso', (tester) async {
+    mostrarCartaoTutorial = true; // desligado no jogo (decisão 47); o cartão continua conferido
+    addTearDown(() => mostrarCartaoTutorial = false);
     await abrirLogado(
       tester,
       ajustarEstado: (e) {

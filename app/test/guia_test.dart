@@ -25,18 +25,10 @@ void main() {
     await abrirLogado(tester, ajustarEstado: guiado({}));
     await tester.pumpAndSettle();
     expect(find.text('Começar o treino'), findsNothing);
-    // só o cartão do Império (a pílula da tela escura, que também diria o passo, não aparece)
-    expect(find.textContaining('TUTORIAL · PASSO'), findsOneWidget);
+    // nem o cartão do Império (decisão 47)
+    expect(find.textContaining('TUTORIAL · PASSO'), findsNothing);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Tutorial e manual'), findsNothing);
-  });
-
-  testWidgets('round antigo com tutorial pendente: só o cartão, que entrega as recompensas que faltam', (tester) async {
-    final api = await abrirLogado(tester, ajustarEstado: guiado({}));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pular o tutorial').first);
-    await tester.pumpAndSettle();
-    expect(api.pedidosTutorial.last, {'rota': 'previa', 'acao': 'pular_tutorial'});
   });
 }

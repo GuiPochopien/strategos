@@ -99,8 +99,8 @@ void main() {
       naDefesa: false,
     );
     expect(linhasFormacaoExclusiva(falange), [
-      'Infantaria e lanceiros +30% contra exércitos com até 30% de cavalaria',
-      'Contra mais cavalaria que isso: −15%',
+      'Infantaria e lanceiros +30%',
+      'Mas −15% se mais de 30% do exército inimigo for cavalaria',
       'Precisa de 50% de lanceiros',
       'Só no ataque',
     ]);
@@ -112,8 +112,8 @@ void main() {
       naDefesa: false,
     );
     expect(linhasFormacaoExclusiva(retirada), [
-      'Cavalaria +40% se o defensor não espionou você nas últimas 24 h',
-      'Se o defensor espionou: −10%',
+      'Cavalaria +40%',
+      'Mas −10% se o defensor espionou você nas últimas 24 h',
       'Só no ataque',
     ]);
   });

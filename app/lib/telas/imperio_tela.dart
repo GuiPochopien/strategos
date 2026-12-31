@@ -17,6 +17,9 @@ import 'guia.dart';
 
 /// Aba Império do protótipo: recursos, indicadores, ações e construções.
 /// Todos os números vêm do servidor; o app só os exibe.
+/// O cartão do tutorial no Império. Desligado (decisão 47: o tutorial será repensado); os testes antigos o ligam.
+bool mostrarCartaoTutorial = false;
+
 class ImperioPainel extends StatelessWidget {
   const ImperioPainel({
     super.key,
@@ -56,7 +59,8 @@ class ImperioPainel extends StatelessWidget {
         scrollCacheExtent: telaInteira,
         padding: const .fromLTRB(20, 16, 20, 24),
         children: [
-          if (e.tutorial.passos.isNotEmpty && !e.tutorial.concluido) ...[
+          // tutorial fora do app (decisão 47): nem o cartão aparece, também nos rounds antigos que ainda o têm
+          if (mostrarCartaoTutorial && e.tutorial.passos.isNotEmpty && !e.tutorial.concluido) ...[
             TutorialCartao(
               tutorial: e.tutorial,
               receber: receberTutorial,

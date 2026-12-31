@@ -375,8 +375,10 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
 47. Etapa 3 do reteste (decisões do dono, 31/12/2026):
     - Tutorial desligado no servidor em todos os rounds, também nos criados com `tutorial_obrigatorio: true`: a trava
       (`recusaDoTutorial`) só roda com `criarHandler({ travaDoTutorial: true })`, que só o teste do tutorial liga.
-    - O "senão" das formações vira uma linha que diz em que caso vale (Macedônia: "Contra mais cavalaria que isso:
-      −15%"; Mongóis: "Se o defensor espionou: −10%").
+    - O "senão" das formações vira a exceção em linha própria (Macedônia: "Infantaria e lanceiros +30%" / "Mas −15% se
+      mais de 30% do exército inimigo for cavalaria"; Mongóis: "Cavalaria +40%" / "Mas −10% se o defensor espionou você
+      nas últimas 24 h").
+    - O cartão do tutorial também sai do Império (`mostrarCartaoTutorial = false`), mesmo nos rounds antigos.
     - Turnos no topo: "+1 em 3:07" (quando entra o próximo turno, `relogio`), numa linha só, no lugar de "cheio em".
     - `criar_round` mostra os números principais do round criado (custo do ataque, demolir, tutorial obrigatório e
       presentes na entrada; `resumoDoRound`), para conferir na hora que o round saiu com o config certo.
