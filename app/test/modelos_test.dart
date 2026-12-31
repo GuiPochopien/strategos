@@ -39,6 +39,18 @@ void main() {
     expect(hoplita.falta({'infantaria': 70, 'arqueiros': 30, 'espioes': 500}), isEmpty);
   });
 
+  test('tropas de 100 em 100: o campo arredonda para a centena mais próxima (decisão 49)', () {
+    expect(arredondado('98')?.texto, '100');
+    expect(arredondado('149')?.texto, '100');
+    expect(arredondado('150')?.texto, '200');
+    expect(arredondado('49')?.texto, '0');
+    expect(arredondado('300'), isNull);
+    expect(arredondado(''), isNull);
+    // sem passar do máximo: arredonda para baixo
+    expect(arredondado('180', maximo: 1)?.texto, '100');
+    expect(arredondado('98')?.aviso, 'Atenção: 98 virou 100. As tropas vão de 100 em 100.');
+  });
+
   test('tropas de 100 em 100: 98 e 101 ficam fora do passo', () {
     expect(
       [foraDoPasso('98'), foraDoPasso('101'), foraDoPasso('1.000'), foraDoPasso(''), foraDoPasso('300')],

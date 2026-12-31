@@ -154,6 +154,9 @@ Deno.test("combate no servidor", async (t) => {
       assertEquals((await acao(ana, { ...ataque, posicao: 3 })).motivo, "pedido_invalido"); // 2 + 1 de ataque (posições 0 a 2)
       assertEquals((await acao(ana, { ...ataque, tropas: { espioes: 5 } })).motivo, "pedido_invalido");
       assertEquals((await acao(ana, { ...ataque, papel: "nenhum" })).motivo, "pedido_invalido");
+      // decisão 49: só com o que há em casa
+      const demais = { infantaria: e.estado.tropas.infantaria + 1 };
+      assertEquals((await acao(ana, { ...ataque, tropas: demais })).motivo, "pedido_invalido");
       // escolher a defesa: só uma de defesa salva
       assertEquals((await acao(ana, { acao: "formacao_defesa", posicao: 1 })).motivo, "pedido_invalido");
       assert((await acao(ana, { acao: "formacao_defesa", posicao: null })).ok);

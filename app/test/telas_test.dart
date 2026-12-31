@@ -335,7 +335,7 @@ void main() {
     expect(find.byKey(const Key('criar_ataque_1')), findsOneWidget);
     // grade: um cartão "com todas" em cada papel (a formação da civilização entra nele, decisão 48) e o "+"
     expect(find.byKey(const Key('defesa_todas')), findsOneWidget);
-    expect(find.text('Atacar com todas'), findsOneWidget);
+    expect(find.text('Ataque total'), findsOneWidget);
     expect(find.byKey(const Key('ataque_civilizacao')), findsNothing);
     expect(find.byKey(const Key('defesa_civilizacao')), findsNothing);
     expect(find.text('Mais espaços · em breve'), findsNWidgets(2));
@@ -350,8 +350,14 @@ void main() {
     expect(find.textContaining('tem '), findsNothing);
     expect(api.previas, isNot(contains(containsPair('acao', 'treinar')))); // nada escolhido ainda
     // de 100 em 100 na tela; o pedido vai em unidades do servidor (1.000 → 10)
-    await tester.enterText(find.byKey(const Key('treinar_infantaria')), '1000');
+    // decisão 49: 980 vai para 1.000 quando o jogador termina de digitar (ok do teclado), com o aviso
+    await tester.enterText(find.byKey(const Key('treinar_infantaria')), '980');
+    await tester.pump();
+    expect(find.textContaining('ao terminar de digitar'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await esperar(tester);
+    expect(find.text('Atenção: 980 virou 1.000. As tropas vão de 100 em 100.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('treinar_infantaria'))).controller!.text, '1000');
     await tester.tap(find.bySemanticsLabel('Mais 100 arqueiros'));
     await esperar(tester);
     expect(api.previas.last, {
@@ -392,7 +398,12 @@ void main() {
     expect(find.text('Muralha de escudos'), findsNothing);
 
     final salvar = find.widgetWithText(FilledButton, 'Salvar Escudos');
+    // decisão 49: só com o que há em casa (o modo demonstração tem 1.000 de infantaria e nenhum arqueiro)
     await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '3000');
+    await tester.pump();
+    expect(find.text('Falta tropa: você tem 1.000 de infantaria em casa.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(salvar).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('predefinicao_infantaria')), '1000');
     await tester.pump();
     await tester.ensureVisible(salvar);
     await tester.tap(salvar);
@@ -403,7 +414,7 @@ void main() {
       'papel': 'defesa',
       'posicao': 0,
       'nome': 'Escudos',
-      'tropas': {'infantaria': 30, 'arqueiros': 10},
+      'tropas': {'infantaria': 10},
       'formacao': null,
     });
     expect(find.text('Feito: Escudos salvo.'), findsOneWidget);

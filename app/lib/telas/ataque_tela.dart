@@ -11,6 +11,7 @@ import 'folhas_combate.dart';
 import 'painel_acao.dart';
 import 'relatorio_tela.dart';
 import 'guia.dart';
+import 'treino_folha.dart' show CampoArredondado;
 
 /// Tipos de ataque do protótipo. O cerco ainda não existe nas regras (decisão 14).
 const _tiposAtaque = [
@@ -64,6 +65,9 @@ class _AtaqueTelaState extends State<AtaqueTela> {
   bool _ocupado = false;
   String? _erro;
 
+  /// O último arredondamento do passo de 100 ("98 virou 100…"), até a próxima mudança.
+  String? _aviso;
+
   @override
   void dispose() {
     for (final c in _quantidades.values) {
@@ -95,6 +99,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     if (formacao != null && !formacao.atende(_tropas)) _formacao = null;
     _previa = null;
     _erro = null;
+    _aviso = null;
   });
 
   Future<void> _executar(Future<void> Function() f) async {
@@ -306,6 +311,10 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                 disponivel: widget.estado.tropas[t] ?? 0,
                 controlador: _quantidades[t]!,
                 aoMudar: () => _mudou(() {}),
+                aoArredondar: (aviso) {
+                  _mudou(() {});
+                  setState(() => _aviso = aviso);
+                },
               ),
               const SizedBox(height: 8),
             ],
@@ -313,7 +322,8 @@ class _AtaqueTelaState extends State<AtaqueTela> {
             'O resto fica em casa e defende o império.',
             style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
           ),
-          if (_foraDoPasso) ...[const SizedBox(height: 8), const Mensagem(.atencao, avisoPasso)],
+          if (_aviso case final a?) ...[const SizedBox(height: 8), Mensagem(.atencao, a)],
+          if (_foraDoPasso) ...[const SizedBox(height: 8), const Text(avisoPasso, style: estiloNota)],
           const SizedBox(height: 16),
           if (widget.estado.formacoesGerais) ...[
             const TituloSecao('Formação'),
@@ -544,10 +554,14 @@ class _LinhaQuantidade extends StatelessWidget {
     required this.disponivel,
     required this.controlador,
     required this.aoMudar,
+    required this.aoArredondar,
   });
 
   final String tipo;
   final int disponivel;
+
+  /// Decisão 49: ao terminar de digitar, a centena mais próxima (sem passar do que há em casa) e o aviso.
+  final ValueChanged<String> aoArredondar;
   final TextEditingController controlador;
   final VoidCallback aoMudar;
 
@@ -584,21 +598,30 @@ class _LinhaQuantidade extends StatelessWidget {
           ),
           SizedBox(
             width: 64,
-            child: TextField(
-              key: Key('tropa_$tipo'),
-              controller: controlador,
-              textAlign: .center,
-              keyboardType: .number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: estiloNumero,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
+            child: CampoArredondado(
+              aoSair: () {
+                if (arredondado(controlador.text, maximo: disponivel) case (:final texto, :final aviso)) {
+                  controlador.text = texto;
+                  aoArredondar(aviso);
+                }
+              },
+              child: TextField(
+                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+                key: Key('tropa_$tipo'),
+                controller: controlador,
+                textAlign: .center,
+                keyboardType: .number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: estiloNumero,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                ),
+                onChanged: (_) => aoMudar(),
               ),
-              onChanged: (_) => aoMudar(),
             ),
           ),
           IconButton(

@@ -246,7 +246,7 @@ class _SuaDefesa extends StatelessWidget {
         BotaoAcao(
           titulo: switch (e.defesaAtiva) {
             // decisão 48: sem formações gerais, a da civilização entra sozinha no "com todas"
-            null || defesaDaCivilizacao when !e.formacoesGerais => 'Defender com todas',
+            null || defesaDaCivilizacao when !e.formacoesGerais => 'Defesa total',
             defesaDaCivilizacao => '${nomeFormacao(e.formacaoCivilizacao.defesa)} (da civilização)',
             _ => e.defesa?.nome ?? 'Todas as tropas',
           },
@@ -373,8 +373,8 @@ class _CartaoAlvo extends StatelessWidget {
                         [
                           civilizacaoExibida(a.civilizacao),
                           '${inteiro(a.provincias)} províncias',
-                          // a força só como comparação (o número é trabalho do espião)
-                          if (a.forcaTexto case final f?) f else 'prestígio ${inteiro(a.prestigio)}',
+                          // decisão 49: nem a comparação de força (é trabalho do espião)
+                          'prestígio ${inteiro(a.prestigio)}',
                           if (a.treino) 'treino' else ?a.dono,
                         ].join(' · '),
                         style: const TextStyle(fontSize: 12, color: Cores.textoSuave),

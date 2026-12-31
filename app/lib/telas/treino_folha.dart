@@ -53,6 +53,9 @@ class _FolhaTreinoState extends State<FolhaTreino> {
   bool _calculando = false;
   bool _confirmando = false;
   String? _erro;
+
+  /// O último arredondamento ("98 virou 100…"), até a próxima mudança.
+  String? _aviso;
   Timer? _timer;
   int _geracao = 0;
 
@@ -84,6 +87,7 @@ class _FolhaTreinoState extends State<FolhaTreino> {
     setState(() {
       _previa = null;
       _erro = null;
+      _aviso = null;
     });
     _timer?.cancel();
     if (_total > 0 && !_foraDoPasso) _timer = Timer(_espera, _calcular);
@@ -162,12 +166,17 @@ class _FolhaTreinoState extends State<FolhaTreino> {
                 campo: _campos[tipo]!,
                 aoMudar: _mudou,
                 somar: (d) => _somar(tipo, d),
+                aoArredondar: (aviso) {
+                  _mudou();
+                  setState(() => _aviso = aviso);
+                },
               ),
               const SizedBox(height: 6),
             ],
             const SizedBox(height: 10),
+            if (_aviso case final a?) ...[Mensagem(.atencao, a), const SizedBox(height: 8)],
             if (_foraDoPasso)
-              const Mensagem(.atencao, avisoPasso)
+              const Text(avisoPasso, style: estiloNota)
             else if (total == 0)
               const Text('Escolha quantas unidades de cada tropa.', style: estiloNota)
             else
@@ -221,7 +230,14 @@ class LinhaQuantidade extends StatelessWidget {
     required this.campo,
     required this.aoMudar,
     required this.somar,
+    this.aoArredondar,
+    this.maximo,
   });
+
+  /// Decisão 49: ao terminar de digitar (ok do teclado ou toque fora), o campo vai para a centena mais próxima, sem
+  /// passar de [maximo] unidades; recebe o aviso ("98 virou 100…").
+  final ValueChanged<String>? aoArredondar;
+  final int? maximo;
 
   /// Chave do campo de texto (para os testes).
   final Key? chave;
@@ -246,6 +262,13 @@ class LinhaQuantidade extends StatelessWidget {
       ),
     ),
   );
+
+  void _arredondar() {
+    if (arredondado(campo.text, maximo: maximo) case (:final texto, :final aviso)) {
+      campo.text = texto;
+      aoArredondar?.call(aviso);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -276,19 +299,41 @@ class LinhaQuantidade extends StatelessWidget {
         _botao('−', 'Menos 100 ${rotulo(tipo)}', () => somar(-1)),
         SizedBox(
           width: 60,
-          child: TextField(
-            key: chave,
-            controller: campo,
-            textAlign: .center,
-            keyboardType: .number,
-            style: const TextStyle(fontSize: 16, fontWeight: .w700, fontFeatures: [FontFeature.tabularFigures()]),
-            decoration: const InputDecoration(isDense: true, contentPadding: .symmetric(vertical: 10)),
-            onTap: () => campo.selection = TextSelection(baseOffset: 0, extentOffset: campo.text.length),
-            onChanged: (_) => aoMudar(),
+          child: CampoArredondado(
+            aoSair: _arredondar,
+            child: TextField(
+              key: chave,
+              controller: campo,
+              textAlign: .center,
+              keyboardType: .number,
+              style: const TextStyle(fontSize: 16, fontWeight: .w700, fontFeatures: [FontFeature.tabularFigures()]),
+              decoration: const InputDecoration(isDense: true, contentPadding: .symmetric(vertical: 10)),
+              onTap: () => campo.selection = TextSelection(baseOffset: 0, extentOffset: campo.text.length),
+              onChanged: (_) => aoMudar(),
+              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+            ),
           ),
         ),
         _botao('+', 'Mais 100 ${rotulo(tipo)}', () => somar(1)),
       ],
     ),
+  );
+}
+
+/// Chama [aoSair] quando o campo dentro dele perde o foco (ok do teclado ou toque fora): é a hora de arredondar.
+class CampoArredondado extends StatelessWidget {
+  const CampoArredondado({super.key, required this.aoSair, required this.child});
+
+  final VoidCallback aoSair;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (temFoco) {
+      if (!temFoco) aoSair();
+    },
+    child: child,
   );
 }

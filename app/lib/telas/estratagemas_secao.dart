@@ -58,7 +58,7 @@ class EstratagemasSecao extends StatelessWidget {
             ('Você tem', '${inteiro(e.disponiveis)} ${e.disponiveis == 1 ? 'estratagema' : 'estratagemas'}'),
             ('Cada um custa', '${inteiro(e.custoPrestigio.round())} de prestígio'),
             ('Seu prestígio', inteiro(estado.prestigio)),
-            if (e.usosPor24h case final limite?) ('Usados nas últimas 24 h', '${e.usadosEm24h} de $limite'),
+            if (e.usosPor24h case final limite?) ('Usados em 24 h', '${e.usadosEm24h} de $limite'),
           ],
         ),
         if (e.noLimite) ...[

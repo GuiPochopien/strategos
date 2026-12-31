@@ -625,6 +625,17 @@ async function formacaoDefesa(
 }
 
 /**
+ * Decisão 49: a composição só se monta com as tropas em casa na hora de salvar (depois, se algumas morrerem, luta só o
+ * que houver em casa). Devolve o motivo da recusa, ou null.
+ */
+function acimaDoQueTem(pedidas: Record<string, number>, emCasa: Record<string, number>): string | null {
+  for (const [tipo, q] of Object.entries(pedidas)) {
+    if (q > (emCasa[tipo] ?? 0)) return `você tem só ${emCasa[tipo] ?? 0} de ${tipo} em casa`;
+  }
+  return null;
+}
+
+/**
  * Salva ou apaga uma predefinição de ataque ou de defesa (não gasta turnos). Uma defesa salva passa a defender o
  * império se nada estiver escolhido (todas as tropas); apagar a defesa em uso volta para todas as tropas.
  */
@@ -650,7 +661,7 @@ async function predefinicao(
       pedido.posicao,
       // decisão 34: a montagem é só de tropas (a formação da civilização vale sozinha)
       config.combate.formacoesGerais ? p : { ...p, formacao: null },
-    );
+    ) ?? acimaDoQueTem(p.tropas, estadoAgora(config, imp, agora).tropas);
   if (invalida) {
     const r = recusa("pedido_invalido", invalida);
     if (confirmar) await registrar(tx, imp, jogadorId, "predefinicao", corpo, r, 0, antes, null, agora);

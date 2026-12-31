@@ -112,8 +112,22 @@ int unidadesDoCampo(String texto) =>
 /// Se o número digitado não cabe no passo de 100 ("98", "101"): o pedido iria com menos do que o jogador quer.
 bool foraDoPasso(String texto) => (int.tryParse(texto.replaceAll('.', '')) ?? 0) % fatorExibicao != 0;
 
-/// O aviso quando um campo de tropas está fora do passo de 100.
-const avisoPasso = 'Atenção: as tropas vão de 100 em 100 (100, 200, 300…). Corrija o número para seguir.';
+/// A nota enquanto o jogador digita um número fora do passo de 100 (decisão 49: ao terminar, o campo arredonda).
+const avisoPasso = 'As tropas vão de 100 em 100: ao terminar de digitar, o número vai para a centena mais próxima.';
+
+/// Decisão 49: quando o jogador termina de digitar, o campo vai para a centena mais próxima (98 → 100, 149 → 100,
+/// 150 → 200), sem passar de [maximo] unidades do servidor (aí arredonda para baixo). Devolve o texto novo do campo e
+/// o aviso, ou null se o número já estava no passo.
+({String texto, String aviso})? arredondado(String texto, {int? maximo}) {
+  final digitado = int.tryParse(texto.replaceAll('.', ''));
+  if (digitado == null || digitado % fatorExibicao == 0) return null;
+  var n = (digitado / fatorExibicao).round();
+  if (maximo != null && n > maximo) n = maximo;
+  return (
+    texto: campoDeUnidades(n),
+    aviso: 'Atenção: ${inteiro(digitado)} virou ${inteiro(n * fatorExibicao)}. As tropas vão de 100 em 100.',
+  );
+}
 
 /// O texto do campo para [n] unidades do servidor: 2 → "200".
 String campoDeUnidades(int n) => '${n * fatorExibicao}';

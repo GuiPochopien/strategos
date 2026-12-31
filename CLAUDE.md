@@ -405,6 +405,18 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
       "Atacar", que abre a página do império.
     - Império permanente com rounds como eventos: ideia aprovada para depois do reteste (documento com as opções).
 
+49. Etapa 5 do reteste (decisões do dono, 31/12/2026):
+    - Campos de tropas: ao terminar de digitar (ok do teclado ou toque fora), o número vai para a centena mais próxima
+      (98 → 100, 150 → 200), sem passar do que há em casa no ataque e nas composições, com o aviso "98 virou 100. As
+      tropas vão de 100 em 100." (`arredondado`, `CampoArredondado`). Enquanto digita, só uma nota.
+    - Composições só com as tropas em casa: o app não passa do que há e o servidor recusa (`acimaDoQueTem`, na hora de
+      salvar; depois, se morrerem tropas, luta o que houver em casa).
+    - Grade das composições: "Ataque total" / "Defesa total" com "Bônus <formação> ativo" ou "Faltam N de <tropa> para
+      ativar"; os espaços montados com o nome e a mesma linha (contando só o que há em casa); os vazios só "Espaço livre".
+    - Estratagemas: "Usados em 24 h".
+    - Sem a comparação de força (mais fraco, parecido, mais forte) na lista de alvos e no ranking: é trabalho do espião
+      (o servidor ainda manda `forca` em /alvos; o app não mostra).
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -575,7 +587,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 4 feitas (decisões 45 a 48). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 5 feitas (decisões 45 a 49). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

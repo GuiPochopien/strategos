@@ -36,7 +36,7 @@ void main() {
     }
     expect(find.text('Espionado'), findsOneWidget); // etiquetas curtas, de largura fixa
     // Pacote B: só os mais perto no Domínio, no alcance; a força só como comparação; busca por nome
-    expect(find.textContaining(RegExp('mais fraco|parecido|mais forte')), findsWidgets);
+    expect(find.textContaining(RegExp('mais fraco|parecido|mais forte')), findsNothing);
     expect(find.byKey(const Key('buscaAlvo')), findsOneWidget);
     expect(find.text('Seus ataques'), findsOneWidget); // os ataques montados também na aba Atacar
     expect(find.byKey(const Key('ataque_todas')), findsOneWidget);
@@ -77,8 +77,8 @@ void main() {
     expect(find.text('DEFESA'), findsOneWidget);
     // as defesas montadas e os espaços livres
     final folha = find.byType(BottomSheet);
-    expect(find.descendant(of: folha, matching: find.text('Espaço livre 2')), findsOneWidget);
-    await tester.tap(find.descendant(of: folha, matching: find.text('Defender com todas')));
+    expect(find.descendant(of: folha, matching: find.text('Espaço livre')), findsWidgets);
+    await tester.tap(find.descendant(of: folha, matching: find.text('Defesa total')));
     await navegar(tester);
     expect(api.pedidosCombate.last, {'rota': 'acao', 'acao': 'formacao_defesa', 'posicao': null});
     expect(api.leiturasEstado, greaterThan(leituras));

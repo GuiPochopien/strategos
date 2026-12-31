@@ -83,11 +83,10 @@ class DefesaOpcoes extends StatelessWidget {
         _CartaoFormacao(
           chave: const Key('defesa_todas'),
           icone: Icons.groups,
-          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Defender com todas',
-          linhas: [
-            'Todas em casa defendem',
-            if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: true) else 'Sem formação',
-          ],
+          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Defesa total',
+          linhas: e.formacoesGerais
+              ? const ['Todas em casa defendem', 'Sem formação']
+              : [_linhaBonus(e, _soldadosEmCasa(e), defesa: true) ?? 'Todas em casa defendem'],
           emUso: e.defesaAtiva == null || (!e.formacoesGerais && e.defesaAtiva == defesaDaCivilizacao),
           aoTocar: () => escolher(null),
         ),
@@ -112,7 +111,7 @@ class DefesaOpcoes extends StatelessWidget {
             ativo: guiado && i == alvoGuia,
             texto: 'Toque para montar a sua defesa: quais tropas defendem.',
             child: p == null
-                ? _CartaoVazio(chave: Key('criar_defesa_$i'), numero: i + 1, aoTocar: () => editar(i))
+                ? _CartaoVazio(chave: Key('criar_defesa_$i'), aoTocar: () => editar(i))
                 : _CartaoFormacao(
                     chave: Key('defesa_$i'),
                     icone: Icons.shield,
@@ -139,22 +138,27 @@ Formacao? _formacaoCiv(EstadoImperio e, {required bool defesa}) => defesa
     ? _formacao(e.combate.formacoesDefesa, e.formacaoCivilizacao.defesa)
     : _formacao(e.combate.formacoesAtaque, e.formacaoCivilizacao.ataque);
 
-/// "Com a Testudo" quando a formação da civilização vale para estas tropas (decisão 34: ela vale sozinha); senão,
-/// quanto falta ("Testudo: falta 1.500 de infantaria", decisão 48). Null sem formação da civilização nesse lado.
-String? _comFormacao(EstadoImperio e, Map<String, int> tropas, {required bool defesa}) {
+/// "Bônus Testudo ativo" quando a formação da civilização vale para estas tropas (decisão 34: ela vale sozinha);
+/// senão, quanto falta ("Faltam 1.500 de infantaria para ativar", decisões 48 e 49). Null sem formação da
+/// civilização nesse lado ou sem tropas.
+String? _linhaBonus(EstadoImperio e, Map<String, int> tropas, {required bool defesa}) {
   final f = _formacaoCiv(e, defesa: defesa);
   if (f == null || tropas.values.every((q) => q == 0)) return null;
   return switch (faltaParaFormacao(f, tropas)) {
-    null => 'Com a ${nomeFormacao(f.id)}',
-    final falta => '${nomeFormacao(f.id)}: falta $falta',
+    null => 'Bônus ${nomeFormacao(f.id)} ativo',
+    final falta => 'Faltam $falta para ativar',
   };
 }
 
-/// As linhas de um espaço montado: a formação (escolhida, ou a da civilização quando vale) e uma tropa por linha.
-List<String> _linhasMontada(EstadoImperio e, Predefinicao p, {required bool defesa}) => [
-  if (e.formacoesGerais) nomeFormacao(p.formacao) else ?_comFormacao(e, p.tropas, defesa: defesa),
-  ..._linhasTropas(p.tropas),
-];
+/// As linhas de um espaço montado. Sem formações gerais (decisão 49), só o bônus, contando só as tropas em casa (as que
+/// lutam de verdade); nos rounds antigos, a formação escolhida e uma tropa por linha.
+List<String> _linhasMontada(EstadoImperio e, Predefinicao p, {required bool defesa}) => e.formacoesGerais
+    ? [nomeFormacao(p.formacao), ..._linhasTropas(p.tropas)]
+    : [
+        ?_linhaBonus(e, {
+          for (final MapEntry(:key, :value) in p.tropas.entries) key: value.clamp(0, e.tropas[key] ?? 0),
+        }, defesa: defesa),
+      ];
 
 /// Cartão da grade: ícone, nome, algumas linhas curtas, "EM USO" quando é a defesa escolhida e "Editar" nos
 /// espaços montados.
@@ -246,10 +250,9 @@ class _CartaoFormacao extends StatelessWidget {
 
 /// Espaço livre: um toque abre a montagem (as tropas que vão e a formação).
 class _CartaoVazio extends StatelessWidget {
-  const _CartaoVazio({required this.chave, required this.numero, required this.aoTocar});
+  const _CartaoVazio({required this.chave, required this.aoTocar});
 
   final Key chave;
-  final int numero;
   final VoidCallback aoTocar;
 
   @override
@@ -270,12 +273,7 @@ class _CartaoVazio extends StatelessWidget {
           children: [
             const Icon(Icons.add_circle_outline, size: 26, color: Cores.ouroVelho),
             const SizedBox(height: 4),
-            Text('Espaço livre $numero', style: const TextStyle(fontWeight: .w700, fontSize: 13)),
-            const Text(
-              'Toque para escolher as tropas',
-              textAlign: .center,
-              style: TextStyle(fontSize: 11.5, color: Cores.textoSuave),
-            ),
+            const Text('Espaço livre', style: TextStyle(fontWeight: .w700, fontSize: 13)),
           ],
         ),
       ),
@@ -359,8 +357,10 @@ class AtaquesOpcoes extends StatelessWidget {
         _CartaoFormacao(
           chave: const Key('ataque_todas'),
           icone: Icons.groups,
-          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Atacar com todas',
-          linhas: ['Todas em casa atacam', if (!e.formacoesGerais) ?_comFormacao(e, _soldadosEmCasa(e), defesa: false)],
+          titulo: e.formacoesGerais ? 'Todas as tropas' : 'Ataque total',
+          linhas: e.formacoesGerais
+              ? const ['Todas em casa atacam']
+              : [_linhaBonus(e, _soldadosEmCasa(e), defesa: false) ?? 'Todas em casa atacam'],
         ),
         if (civAtaque != null && e.formacoesGerais)
           _CartaoFormacao(
@@ -373,7 +373,7 @@ class AtaquesOpcoes extends StatelessWidget {
           ),
         for (final (i, p) in e.ataquesSalvos.indexed)
           p == null
-              ? _CartaoVazio(chave: Key('criar_ataque_$i'), numero: i + 1, aoTocar: () => editar(i))
+              ? _CartaoVazio(chave: Key('criar_ataque_$i'), aoTocar: () => editar(i))
               : _CartaoFormacao(
                   chave: Key('ataque_$i'),
                   icone: Icons.gps_fixed,
@@ -447,12 +447,19 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
   late String? _formacao = _atual?.formacao;
   late final _nome = TextEditingController(text: _atual?.nome ?? _nomePadrao());
   late final Map<String, TextEditingController> _campos = {
-    // começa com o que já estava salvo ou com tudo o que o império tem em casa
+    // começa com o que já estava salvo (até o que há em casa, decisão 49) ou com tudo o que o império tem em casa
     for (final t in _tipos)
-      t: TextEditingController(text: campoDeUnidades(_atual == null ? _e.tropas[t] ?? 0 : _atual.tropas[t] ?? 0)),
+      t: TextEditingController(
+        text: campoDeUnidades(_atual == null ? _emCasa(t) : (_atual.tropas[t] ?? 0).clamp(0, _emCasa(t))),
+      ),
   };
   bool _ocupado = false;
   String? _erro;
+
+  /// O último arredondamento do passo de 100, até a próxima mudança.
+  String? _aviso;
+
+  int _emCasa(String tipo) => _e.tropas[tipo] ?? 0;
 
   String _nomePadrao() => '${_defesa ? 'Defesa' : 'Ataque'} ${widget.posicao + 1}';
 
@@ -471,11 +478,14 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
 
   List<Formacao> get _formacoes => _defesa ? _e.combate.formacoesDefesa : _e.combate.formacoesAtaque;
 
-  void _mudou() => setState(() => _erro = null);
+  void _mudou() => setState(() {
+    _erro = null;
+    _aviso = null;
+  });
 
   void _somar(String tipo, int delta) {
     final c = _campos[tipo]!;
-    c.text = campoDeUnidades((unidadesDoCampo(c.text) + delta).clamp(0, 1 << 30));
+    c.text = campoDeUnidades((unidadesDoCampo(c.text) + delta).clamp(0, _emCasa(tipo)));
     _mudou();
   }
 
@@ -511,7 +521,12 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
     final formacaoVale = escolhida == null || escolhida.atende(tropas);
     final nome = _nome.text.trim();
     final foraPasso = _campos.values.any((c) => foraDoPasso(c.text));
-    final pronto = total > 0 && nome.isNotEmpty && formacaoVale && !foraPasso;
+    // decisão 49: só com as tropas em casa
+    final acima = [
+      for (final t in _tipos)
+        if ((tropas[t] ?? 0) > _emCasa(t)) t,
+    ];
+    final pronto = total > 0 && nome.isNotEmpty && formacaoVale && !foraPasso && acima.isEmpty;
     return SingleChildScrollView(
       padding: const .fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -537,14 +552,24 @@ class _EditarPredefinicaoState extends State<_EditarPredefinicao> {
             LinhaQuantidade(
               chave: Key('predefinicao_$t'),
               tipo: t,
-              linhas: ['Você tem ${qtd(_e.tropas[t] ?? 0)}'],
+              linhas: ['Em casa: ${qtd(_emCasa(t))}'],
               campo: _campos[t]!,
               aoMudar: _mudou,
               somar: (d) => _somar(t, d),
+              maximo: _emCasa(t),
+              aoArredondar: (aviso) {
+                _mudou();
+                setState(() => _aviso = aviso);
+              },
             ),
             const SizedBox(height: 6),
           ],
-          if (foraPasso) ...[const Mensagem(.atencao, avisoPasso), const SizedBox(height: 8)],
+          if (_aviso case final a?) ...[Mensagem(.atencao, a), const SizedBox(height: 8)],
+          if (foraPasso) ...[const Text(avisoPasso, style: estiloNota), const SizedBox(height: 8)],
+          for (final t in acima) ...[
+            Mensagem(.falta, 'Falta tropa: você tem ${qtd(_emCasa(t))} de ${rotulo(t)} em casa.'),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 10),
           if (_e.formacoesGerais) ...[
             const TituloSecao('Formação'),
