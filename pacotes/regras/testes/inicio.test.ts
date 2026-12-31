@@ -25,7 +25,7 @@ Deno.test("império novo no primeiro dia usa o início do config", () => {
     diaAcaoMilitar: null,
     exercicios: null,
   });
-  assertEquals(r.elo, 1200);
+  assertEquals(r.elo, 1000); // decisão 48: todos começam com 1000
   assertEquals(r.protecaoHoras, 72);
 });
 

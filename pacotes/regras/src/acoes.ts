@@ -401,6 +401,8 @@ function demolir(config: Config, estado: EstadoImperio, ctx: Contexto, tipo: str
   }
   const e = gastarContador(config, estado, ctx, turnos);
   const custo = zeroRecursos();
+  // a construção deu prestígio; demolir tira (decisão 48: construir e demolir não compra prestígio)
+  e.prestigio = Math.max(0, e.prestigio - config.prestigio.construir * n);
   for (let i = 0; i < n; i++) {
     e.construcoes[tipo] -= 1;
     const atual = custoObra(config, e, tipo);

@@ -51,6 +51,10 @@ Deno.test("estratagemas: usar, um de cada tipo por vez, com duração do config"
   assert(m.ok && m.ativos.marchaForcada && m.duracaoHoras === null);
   const sem = usarEstratagema(c, nenhum, 0, "celeiros_cheios", t0);
   assertEquals(sem.ok ? null : sem.motivo, "sem_estratagemas");
+  // no máximo usos_por_24h (2) nas últimas 24 horas, de qualquer tipo (decisão 48)
+  assert(usarEstratagema(c, nenhum, 3, "fortificar", t0, 1).ok);
+  const limite = usarEstratagema(c, nenhum, 3, "fortificar", t0, 2);
+  assertEquals(limite.ok ? null : limite.motivo, "limite_estratagemas");
   const x = usarEstratagema(c, nenhum, 1, "cavalo_de_troia", t0);
   assertEquals(x.ok ? null : x.motivo, "pedido_invalido");
 });

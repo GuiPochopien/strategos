@@ -13,6 +13,7 @@ import {
 } from "../src/economia_relogio.ts";
 import { executarLote, limiteExercito } from "../src/acoes.ts";
 import { RECURSOS } from "../src/config.ts";
+import { pib } from "../src/ranking.ts";
 
 const config = configRelogio();
 const ctx: Contexto = { horasDesdeEntrada: 1000, medianaProvincias: 20, diaDoRound: 0, clima: null };
@@ -141,6 +142,8 @@ Deno.test("construir gasta recursos (custo por tipo, +1% por obra) e 1 turno por
   assertEquals(d.estado.construcoes.mercado, 1);
   assertEquals(d.estado.recursos.pedra - r.estado.recursos.pedra, Math.floor(Math.floor(60 * 1.02) * 0.7));
   assertEquals(d.turnosGastos, 0);
+  // construir deu prestígio; demolir tira (decisão 48: construir e demolir não compra prestígio)
+  assertEquals([r.estado.prestigio - e.prestigio, d.estado.prestigio - r.estado.prestigio], [2, -1]);
   const demais = executarLote(config, r.estado, ctx, { acao: "demolir", tipo: "casa", n: 1 });
   assertEquals(demais.ok ? null : demais.motivo, "sem_construcao");
   // sem turnos, nada feito: o pedido diz quantas cabem
@@ -172,4 +175,18 @@ Deno.test("população: cresce 0,4% + 1 por turno e cai 1% por turno acima da ca
   quase(turnoRelogio(config, e, ctx).populacao, 400 * 1.004 + 1, "crescimento");
   const cheio = { ...e, populacao: 1000 }; // capacidade 300 + 10 × 20 = 500
   quase(turnoRelogio(config, cheio, ctx).populacao, 990, "excesso");
+});
+
+Deno.test("PIB: o saldo líquido de um turno em valor de ouro (manutenção descontada, sem clima nem sabotagem)", () => {
+  const e = imperio(20, 500, { mina: 2, mercado: 2, fazenda: 2 }, 30);
+  const { saldo } = contaDoTurno(config, e, ctx);
+  const esperado = RECURSOS.reduce((s, r) => s + saldo[r] * config.riquezaPesos[r], 0);
+  assertEquals(pib(config, e), esperado);
+  // o mesmo império com tropas a pagar tem PIB menor
+  assertEquals(pib(config, { ...e, tropas: { infantaria: 300 } }) < esperado, true);
+  // o clima do dia e a sabotagem não mexem no PIB (só a produção do momento)
+  assertEquals(
+    pib(config, e) === esperado && contaDoTurno(config, e, { ...ctx, sabotado: true }).saldo.ouro < saldo.ouro,
+    true,
+  );
 });

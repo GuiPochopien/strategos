@@ -703,7 +703,7 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date, corp
   const proprio = estadoAgora(config, imp, agora);
   const { min, max } = alcance(config, proprio.provincias);
   const todas = await sql`
-    select i.id::text as id, i.nome, i.civilizacao, i.provincias, i.prestigio, i.treino,
+    select i.id::text as id, i.nome, i.civilizacao, i.provincias, i.prestigio, i.treino, i.elo,
            i.protegido_ate, i.tregua_ate, j.nome_exibicao
     from imperios i left join jogadores j on j.id = i.jogador_id
     where i.round_id = ${imp.roundId} and i.id <> ${imp.id} and i.entrada_em <= ${agora}
@@ -782,6 +782,9 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date, corp
         civilizacaoNome: config.civilizacoes[l.civilizacao]?.nome ?? l.civilizacao,
         provincias: estados.get(l.id)!.provincias,
         prestigio: Math.floor(estados.get(l.id)!.prestigio),
+        // os números dos rankings (públicos), para o app ordenar por Domínio ou Estratego (decisão 48)
+        dominio: Math.floor(dominio(config, estados.get(l.id)!)),
+        elo: Math.round(l.elo),
         noAlcance: noAlcance(l.id),
         /** A força do exército dele comparada com a sua (nunca o número). */
         forca: comparar(estados.get(l.id)!),

@@ -161,7 +161,9 @@
     }
   },
   "estratagemas": {
-    "obtidos_com": "prestigio", "custo_prestigio": 50, "vendidos_por_dinheiro": false,
+    "obtidos_com": "prestigio", "custo_prestigio": 50,
+    "_usos_por_24h": "quantos estratagemas cada império pode usar nas últimas 24 horas, de qualquer tipo (decisão 48)",
+    "usos_por_24h": 2, "vendidos_por_dinheiro": false,
     "marcha_forcada": { "efeito": "proximo ataque -1 turno", "turnos_ataque": -1 },
     "fortificar": { "muralha_temporaria": 3, "duracao_horas": 12 },
     "espioes_duplos": { "efeito": "proxima espionagem inimiga falha" },
@@ -171,9 +173,15 @@
   "prestigio": { "explorar": 2, "construir": 1, "vitoria_por_R": 10, "defesa_bem_sucedida": 8, "espionagem_bem_sucedida": 2, "envio_por_1000_ouro": 1,
     "vitoria_r_maximo": 2, "_nota_vitoria_r_maximo": "provisorio: o R do premio de vitoria fica limitado (sem isso, atacar quem nao tem tropas daria prestigio sem fim); os ganhos de invasao e saque ja param de crescer perto de R = 2" },
   "ranking": {
-    "dominio": { "_formula": "provincias*10 + riqueza_bruta*0.5 + forca_exercito/10 + prestigio", "provincias": 10, "riqueza_bruta": 0.5, "forca_exercito": 0.1, "prestigio": 1 },
+    "dominio": {
+      "_formula": "provincias*5 + pib*2 + forca_exercito*0.5 + prestigio (decisão 48: economia, exército e terras pesam parecido; pib = saldo líquido de um turno na economia nova, riqueza bruta no modo antigo)",
+      "provincias": 5,
+      "riqueza_bruta": 2,
+      "forca_exercito": 0.5,
+      "prestigio": 1
+    },
     "riqueza_pesos": { "ouro": 1, "comida": 0.5, "pedra": 1, "ferro": 2, "_nota": "riqueza bruta = producao de 1 turno, sem descontar manutencao do exercito" },
-    "estratego_elo": { "inicial": 1200, "k_inicial": 32, "batalhas_ate_k_menor": 30, "k_depois": 24 },
+    "estratego_elo": { "inicial": 1000, "k_inicial": 32, "batalhas_ate_k_menor": 30, "k_depois": 24 },
     "_arrasado": "vitória que deixa o defensor sem soldados em casa (até soldados_max) e com ouro+comida+pedra+ferro até recursos_max; conta no ranking Arrasados",
     "arrasado": { "soldados_max": 0, "recursos_max": 1000 },
     "_contra_treino": "batalhas contra impérios de treino não contam nos rankings de batalha (Arrasados, Defesas, Saque, Conquista)",
@@ -194,7 +202,7 @@
     }
   },
   "_alvos": "Lista de alvos (Pacote B): os impérios no alcance mais perto no Domínio (tantos acima e tantos abaixo), os de treino no alcance e a busca por nome no round todo. A força aparece só como comparação: abaixo de parecido_de = mais fraco, acima de parecido_ate = mais forte (força do exército do ranking).",
-  "alvos": { "acima": 7, "abaixo": 7, "busca_maximo": 20, "parecido_de": 0.8, "parecido_ate": 1.25 },
+  "alvos": { "acima": 15, "abaixo": 15, "busca_maximo": 20, "parecido_de": 0.8, "parecido_ate": 1.25 },
   "entrada_tardia": {
     "turnos": { "base": 36, "por_dia_passado": 24, "max": 300 },
     "ouro": { "base": 2000, "por_dia_passado": 500 },
@@ -263,7 +271,7 @@
       "atacar": 10, "sabotar": 10, "parecer_fraco": 10, "espionar": 5,
       "construir": 1, "explorar": 1, "demolir": 0, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1
     },
-    "treino_por_turno": 10,
+    "treino_por_turno": 5,
     "_nota_acoes": "construir, explorar, demolir e muralha gastam por unidade (demolir 0: sem turnos, decisão do dono); treinar gasta 1 a cada treino_por_turno unidades (somando os tipos); dispensar não gasta"
   },
   "combate_novo": {

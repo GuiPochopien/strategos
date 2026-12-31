@@ -35,11 +35,30 @@ function lerPedido(corpo: unknown): Pedido {
 const iso = (ms: number | null, agora: Date) => ms !== null && ms > agora.getTime() ? new Date(ms).toISOString() : null;
 
 /** Para a tela: quantos o império tem, o preço e o que está em efeito. */
-export function estadoEstratagemas(config: Config, imp: Imperio, agora: Date) {
+/** Quando o império usou estratagemas nas últimas 24 horas, do mais antigo ao mais novo (decisão 48). */
+async function usosRecentes(sql: Sql, imperioId: string, agora: Date): Promise<Date[]> {
+  const linhas = await sql`
+    select criado_em from acoes
+    where imperio_id = ${imperioId} and tipo = 'estratagema' and aceita
+      and criado_em > ${new Date(agora.getTime() - DIA_MS)}
+    order by criado_em`;
+  return linhas.map((l) => l.criado_em as Date);
+}
+
+const DIA_MS = 24 * 3_600_000;
+
+export async function estadoEstratagemas(sql: Sql, config: Config, imp: Imperio, agora: Date) {
   const e = config.estratagemas;
+  const usos = await usosRecentes(sql, imp.id, agora);
   return {
     disponiveis: imp.estratagemas,
     custoPrestigio: e.custoPrestigio,
+    // limite de usos (decisão 48): quantos nas últimas 24 h e quando o próximo libera, se já chegou ao limite
+    usosPor24h: e.usosPor24h,
+    usadosEm24h: usos.length,
+    liberaEm: usos.length >= e.usosPor24h
+      ? new Date(usos[usos.length - e.usosPor24h].getTime() + DIA_MS).toISOString()
+      : null,
     ativos: {
       marchaForcada: imp.ativos.marchaForcada,
       espioesDuplos: imp.ativos.espioesDuplos,
@@ -93,7 +112,9 @@ export async function acaoEstratagema(sql: Sql, jogadorId: string, corpo: unknow
       return { ...base, ...resposta };
     }
 
-    const r = usarEstratagema(config, imp.ativos, imp.estratagemas, pedido.tipo, agora.getTime());
+    // limite de usos nas últimas 24 horas, de qualquer tipo (decisão 48), contado no histórico
+    const usados = (await usosRecentes(tx, imp.id, agora)).length;
+    const r = usarEstratagema(config, imp.ativos, imp.estratagemas, pedido.tipo, agora.getTime(), usados);
     const resposta = r.ok
       ? {
         ok: true as const,

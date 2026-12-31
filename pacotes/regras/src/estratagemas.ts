@@ -46,7 +46,11 @@ export function comprarEstratagemas(config: Config, estado: EstadoImperio, n: nu
 
 export type ResultadoUsoEstratagema =
   | { ok: true; ativos: EstratagemasAtivos; duracaoHoras: number | null }
-  | { ok: false; motivo: "pedido_invalido" | "sem_estratagemas" | "ja_ativo"; mensagem: string };
+  | {
+    ok: false;
+    motivo: "pedido_invalido" | "sem_estratagemas" | "ja_ativo" | "limite_estratagemas";
+    mensagem: string;
+  };
 
 export function ativo(a: EstratagemasAtivos, tipo: TipoEstratagema, agora: number): boolean {
   switch (tipo) {
@@ -61,13 +65,17 @@ export function ativo(a: EstratagemasAtivos, tipo: TipoEstratagema, agora: numbe
   }
 }
 
-/** Usa um estratagema guardado (`disponiveis` é quantos o império tem). */
+/**
+ * Usa um estratagema guardado (`disponiveis` é quantos o império tem). `usadosEm24h`: quantos ele usou nas últimas
+ * 24 horas, de qualquer tipo (até `usos_por_24h`, decisão 48).
+ */
 export function usarEstratagema(
   config: Config,
   ativos: EstratagemasAtivos,
   disponiveis: number,
   tipo: string,
   agora: number,
+  usadosEm24h = 0,
 ): ResultadoUsoEstratagema {
   if (!(TIPOS_ESTRATAGEMA as readonly string[]).includes(tipo)) {
     return { ok: false, motivo: "pedido_invalido", mensagem: `estratagema desconhecido: ${tipo}` };
@@ -78,6 +86,14 @@ export function usarEstratagema(
   }
   if (ativo(ativos, t, agora)) {
     return { ok: false, motivo: "ja_ativo", mensagem: "esse estratagema já está ativo" };
+  }
+  const limite = config.estratagemas.usosPor24h;
+  if (usadosEm24h >= limite) {
+    return {
+      ok: false,
+      motivo: "limite_estratagemas",
+      mensagem: `você já usou ${usadosEm24h} estratagema(s) nas últimas 24 horas (limite: ${limite})`,
+    };
   }
   const a = { ...ativos };
   const horas = (h: number) => agora + h * 3_600_000;

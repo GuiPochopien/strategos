@@ -267,6 +267,8 @@ export interface Config {
   /** Estratagemas: comprados com prestígio, usados sem gastar turnos, um de cada tipo ativo por vez. */
   estratagemas: {
     custoPrestigio: number;
+    /** Quantos estratagemas, de qualquer tipo, cada império usa nas últimas 24 horas (decisão 48). */
+    usosPor24h: number;
     /** Turnos a somar no próximo ataque (negativo: -1 = um a menos). */
     marchaForcadaTurnos: number;
     fortificar: { muralhaTemporaria: number; duracaoHoras: number };
@@ -834,6 +836,7 @@ export function carregarConfig(json: unknown): Config {
     aliancas: lerAliancas(json),
     estratagemas: {
       custoPrestigio: num(json, "estratagemas.custo_prestigio"),
+      usosPor24h: num(json, "estratagemas.usos_por_24h"),
       marchaForcadaTurnos: num(json, "estratagemas.marcha_forcada.turnos_ataque"),
       fortificar: {
         muralhaTemporaria: num(json, "estratagemas.fortificar.muralha_temporaria"),

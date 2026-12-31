@@ -19,6 +19,14 @@ export function configJson(): Record<string, unknown> {
   }
   // o simulador tem as formações gerais (decisão 34 as desliga no jogo)
   (json.combate as Record<string, unknown>).formacoes_gerais = true;
+  // o Domínio com os pesos do simulador (decisão 48 mudou os do jogo), lidos de simulador/regras_v03.json
+  const sim = JSON.parse(Deno.readTextFileSync(new URL("../../../simulador/regras_v03.json", import.meta.url)));
+  (json.ranking as Record<string, unknown>).dominio = {
+    provincias: sim.w_P,
+    riqueza_bruta: sim.w_riq,
+    forca_exercito: sim.w_forca,
+    prestigio: 1,
+  };
   return { ...json, numeros_inteiros: false };
 }
 

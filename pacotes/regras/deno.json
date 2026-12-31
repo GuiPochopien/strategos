@@ -2,7 +2,7 @@
   "name": "@strategos/regras",
   "exports": "./mod.ts",
   "tasks": {
-    "test": "deno test --allow-read=../../game_config.json,testes/referencia",
+    "test": "deno test --allow-read=../../game_config.json,../../simulador/regras_v03.json,testes/referencia",
     "check": "deno check mod.ts testes/"
   },
   "fmt": { "lineWidth": 120, "exclude": ["testes/referencia/"] },

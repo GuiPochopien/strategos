@@ -131,6 +131,23 @@ Deno.test("estratagemas no servidor", async (t) => {
       assert((await estrat(bia)).ativos.fortificadoAte !== null);
       assertEquals((await chamar("previa", ana, pedido)).turnosGastos, normal);
     });
+
+    await t.step("no máximo 2 estratagemas nas últimas 24 horas, de qualquer tipo (decisão 48)", async () => {
+      em(10 * 24);
+      await sql`update imperios set estratagemas = 5 where id = ${anaId}`;
+      assert((await usar(ana, "fortificar")).ok);
+      em(10 * 24 + 1);
+      assert((await usar(ana, "espioes_duplos")).ok);
+      const e = await estrat(ana);
+      assertEquals([e.usosPor24h, e.usadosEm24h, e.liberaEm], [
+        2,
+        2,
+        new Date(T0.getTime() + 11 * 24 * H).toISOString(),
+      ]);
+      assertEquals((await usar(ana, "celeiros_cheios")).motivo, "limite_estratagemas");
+      em(11 * 24 + 0.5); // o primeiro uso saiu da janela de 24 horas
+      assert((await usar(ana, "celeiros_cheios")).ok);
+    });
   } finally {
     await sql.end();
   }

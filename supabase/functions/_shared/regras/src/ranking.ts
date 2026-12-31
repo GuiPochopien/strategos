@@ -3,8 +3,9 @@
  * O Estratego é o ELO, atualizado a cada batalha (combate.ts).
  */
 import { tiposSoldado } from "./combate.ts";
-import type { Config } from "./config.ts";
+import { type Config, RECURSOS } from "./config.ts";
 import { riquezaBruta } from "./economia.ts";
+import { contaDoTurno } from "./economia_relogio.ts";
 import type { EstadoImperio } from "./estado.ts";
 
 /** Força bruta do exército: soldados × média de ataque e defesa (Imperio.forca_bruta do simulador). */
@@ -17,10 +18,21 @@ export function forcaExercito(config: Config, e: EstadoImperio): number {
   );
 }
 
-/** Domínio: províncias, riqueza bruta, força do exército e prestígio, com os pesos do config. */
+/**
+ * PIB de um turno, em valor de ouro (pesos de `ranking.riqueza_pesos`). Na economia pelo relógio (decisão 48) é o
+ * saldo líquido de verdade, já sem a manutenção das obras, das tropas e da muralha, sem os efeitos passageiros
+ * (clima, sabotagem, celeiros, começo da China); no modo antigo, a riqueza bruta (como no simulador).
+ */
+export function pib(config: Config, e: EstadoImperio): number {
+  if (!config.economiaRelogio) return riquezaBruta(config, e);
+  const { saldo } = contaDoTurno(config, e, { horasDesdeEntrada: Infinity, medianaProvincias: 0, diaDoRound: 0 });
+  return RECURSOS.reduce((s, r) => s + saldo[r] * config.riquezaPesos[r], 0);
+}
+
+/** Domínio: províncias, PIB (nunca negativo aqui), força do exército e prestígio, com os pesos do config. */
 export function dominio(config: Config, e: EstadoImperio): number {
   const p = config.dominio;
-  return e.provincias * p.provincias + riquezaBruta(config, e) * p.riquezaBruta +
+  return e.provincias * p.provincias + Math.max(0, pib(config, e)) * p.riquezaBruta +
     forcaExercito(config, e) * p.forcaExercito + e.prestigio * p.prestigio;
 }
 
