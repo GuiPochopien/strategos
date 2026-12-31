@@ -71,7 +71,12 @@ void main() {
     // economia pelo relógio: a energia, chamada de turnos no jogo, com a barra e quando enche
     expect(find.text('TURNOS'), findsOneWidget);
     expect(find.text('${e.turnos}/${e.energia!.maximo}', findRichText: true), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^(cheio em .*|no máximo)$')), findsOneWidget);
+    // quando entra o próximo turno, numa linha curta (não quando enche)
+    expect(find.textContaining(RegExp(r'^(\+1 em \d+:\d\d|no máximo)$')), findsOneWidget);
+    expect(
+      [relogio(const Duration(minutes: 3, seconds: 7)), relogio(const Duration(hours: 1, minutes: 5))],
+      ['3:07', '1:05:00'],
+    );
     // a produção aparece por hora
     final ouroHora = e.porHora(e.producaoPorTurno['ouro']!);
     expect(find.text('${variacaoQtd(ouroHora)}/h'), findsWidgets);

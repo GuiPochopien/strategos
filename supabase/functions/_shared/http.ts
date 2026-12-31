@@ -40,6 +40,11 @@ export interface Dependencias {
   /** Devolve o id do usuário do token, ou lança ErroServico 401. */
   autenticar: (token: string) => Promise<string>;
   agora?: () => Date;
+  /**
+   * Trava do tutorial obrigatório (só a ação do passo atual). Desligada (decisão 47): o app não tem tutorial, então
+   * nenhum round trava, nem os criados com `tutorial_obrigatorio: true`. Só o teste do tutorial a liga.
+   */
+  travaDoTutorial?: boolean;
 }
 
 const TAMANHO_MAXIMO_CORPO = 4096;
@@ -109,8 +114,8 @@ export function criarHandler(deps: Dependencias): (req: Request) => Promise<Resp
           if (ehPedidoAlianca(corpo)) {
             return json(200, await acaoAlianca(deps.sql, jogadorId, corpo, agora(), confirmar));
           }
-          // tutorial obrigatório: enquanto não acaba (ou não é pulado), só a ação do passo atual
-          const recusa = await recusaDoTutorial(deps.sql, jogadorId, corpo);
+          // tutorial obrigatório: enquanto não acaba (ou não é pulado), só a ação do passo atual (desligado, decisão 47)
+          const recusa = deps.travaDoTutorial ? await recusaDoTutorial(deps.sql, jogadorId, corpo) : null;
           if (recusa) return json(200, recusa);
           const executar = ehPedidoTutorial(corpo)
             ? acaoTutorial

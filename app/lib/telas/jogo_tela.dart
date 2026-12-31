@@ -638,20 +638,26 @@ class _TurnosState extends State<_Turnos> {
           ),
           style: estiloNumero.copyWith(fontSize: 18),
         ),
-        Text(
-          proximo == null ? 'no máximo' : '+1 em ${duracao(proximo.difference(DateTime.now()))}',
-          style: const TextStyle(fontSize: 11, color: Cores.textoSuave, fontFeatures: [FontFeature.tabularFigures()]),
-        ),
+        _proximoTurno(proximo),
       ],
     );
   }
 }
 
 extension on _TurnosState {
-  /// Energia (decisão 40): o valor, uma barra e quando enche ("cheia em 2h10").
+  /// Quando entra o próximo turno ("+1 em 3:07"), numa linha só; no máximo, "no máximo".
+  Widget _proximoTurno(DateTime? proximo) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      proximo == null ? 'no máximo' : '+1 em ${relogio(proximo.difference(DateTime.now()))}',
+      maxLines: 1,
+      style: const TextStyle(fontSize: 11, color: Cores.textoSuave, fontFeatures: [FontFeature.tabularFigures()]),
+    ),
+  );
+
+  /// Energia (decisão 40): o valor, uma barra e quando entra o próximo turno (decisão 47: não quando enche).
   Widget _energia(EstadoImperio e, Energia en) {
-    final falta = en.maximo - e.turnos;
-    final cheiaEm = falta <= 0 ? null : Duration(minutes: (falta / en.porHora * 60).ceil());
+    final proximo = e.turnos >= en.maximo ? null : _proximo;
     return SizedBox(
       width: 96,
       child: Column(
@@ -692,10 +698,7 @@ extension on _TurnosState {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            cheiaEm == null ? 'no máximo' : 'cheio em ${duracao(cheiaEm)}',
-            style: const TextStyle(fontSize: 11, color: Cores.textoSuave, fontFeatures: [FontFeature.tabularFigures()]),
-          ),
+          _proximoTurno(proximo),
         ],
       ),
     );

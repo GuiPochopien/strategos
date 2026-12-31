@@ -89,6 +89,35 @@ void main() {
     ]);
   });
 
+  test('o "senão" vira uma linha que diz em que caso vale (Macedônia e Mongóis)', () {
+    const falange = Formacao(
+      id: 'falange',
+      civilizacao: 'macedonia',
+      custoOuroPorSoldado: 0,
+      efeitos: {'infantaria_lanceiros': 1.3, 'se_inimigo_cavalaria_acima': 0.3, 'senao': 0.85},
+      requisitos: {'lanceiros': 0.5},
+      naDefesa: false,
+    );
+    expect(linhasFormacaoExclusiva(falange), [
+      'Infantaria e lanceiros +30% contra exércitos com até 30% de cavalaria',
+      'Contra mais cavalaria que isso: −15%',
+      'Precisa de 50% de lanceiros',
+      'Só no ataque',
+    ]);
+    const retirada = Formacao(
+      id: 'retirada_fingida',
+      civilizacao: 'mongois',
+      custoOuroPorSoldado: 0,
+      efeitos: {'cavalaria_se_defensor_nao_espionou_24h': 1.4, 'senao': 0.9},
+      naDefesa: false,
+    );
+    expect(linhasFormacaoExclusiva(retirada), [
+      'Cavalaria +40% se o defensor não espionou você nas últimas 24 h',
+      'Se o defensor espionou: −10%',
+      'Só no ataque',
+    ]);
+  });
+
   test('o custo do ataque que o servidor manda vale mais que os turnos do config', () {
     const mongois = Civilizacao(
       id: 'mongois',

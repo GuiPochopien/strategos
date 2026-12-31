@@ -20,6 +20,7 @@ Deno.test("tutorial no servidor", async (t) => {
   let agora = new Date(T0.getTime() + 2 * H);
   const handler = criarHandler({
     sql,
+    travaDoTutorial: true, // a trava está desligada no jogo (decisão 47); aqui ela continua conferida
     agora: () => agora,
     autenticar: async (token) => {
       if (!/^[0-9a-f-]{36}$/.test(token)) throw new ErroServico("nao_autenticado", 401, "token inválido");
@@ -90,6 +91,17 @@ Deno.test("tutorial no servidor", async (t) => {
       assertEquals((await acao(ana, { acao: "governar", n: 5 })).motivo, "tutorial");
       assertEquals((await previa(ana, { acao: "construir", tipo: "casa", n: 1 })).motivo, "tutorial");
       assertEquals((await previa(ana, { acao: "treinar", tipo: "infantaria", n: 1 })).motivo, "tutorial");
+      // no jogo a trava está desligada (decisão 47): o mesmo round, sem ela, não recusa nada pelo tutorial
+      const semTrava = criarHandler({ sql, agora: () => agora, autenticar: (token) => Promise.resolve(token) });
+      const r = await semTrava(
+        new Request("http://local/jogo/previa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${ana}` },
+          body: JSON.stringify({ acao: "imposto", n: 20 }),
+        }),
+      );
+      const livre = await r.json();
+      assertEquals([livre.ok, livre.motivo], [true, undefined]);
       assertEquals((await acao(ana, { acao: "tutorial", passo: "governar_em_lote_5" })).motivo, "fora_de_ordem");
       const fazenda = await acao(ana, { acao: "construir", tipo: "fazenda", n: 1 });
       assertEquals([fazenda.ok, fazenda.tutorial], [true, undefined]); // falta o mercado

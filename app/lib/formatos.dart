@@ -29,6 +29,15 @@ String duracao(Duration d) {
   return '${d.inSeconds} s';
 }
 
+/// Contagem de relógio, curta para caber numa linha: "3:07", "12:40", "1:05:00".
+String relogio(Duration d) {
+  final s = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final mm = ((s ~/ 60) % 60).toString();
+  final ss = (s % 60).toString().padLeft(2, '0');
+  if (s >= 3600) return '${s ~/ 3600}:${mm.padLeft(2, '0')}:$ss';
+  return '$mm:$ss';
+}
+
 /// Tempo curto até um instante: "12 min", "1h05", "menos de 1 min".
 String faltaPara(DateTime quando, DateTime agora) {
   final d = quando.difference(agora);

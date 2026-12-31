@@ -372,6 +372,15 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
       folha vazia (era o erro de valor nulo). O app não barra mais ações pelo tutorial (só o servidor, em round antigo).
     - "Produção total" vira "PIB" (provisório, decisão do dono; opções históricas: Erário, Censo).
 
+47. Etapa 3 do reteste (decisões do dono, 31/12/2026):
+    - Tutorial desligado no servidor em todos os rounds, também nos criados com `tutorial_obrigatorio: true`: a trava
+      (`recusaDoTutorial`) só roda com `criarHandler({ travaDoTutorial: true })`, que só o teste do tutorial liga.
+    - O "senão" das formações vira uma linha que diz em que caso vale (Macedônia: "Contra mais cavalaria que isso:
+      −15%"; Mongóis: "Se o defensor espionou: −10%").
+    - Turnos no topo: "+1 em 3:07" (quando entra o próximo turno, `relogio`), numa linha só, no lugar de "cheio em".
+    - `criar_round` mostra os números principais do round criado (custo do ataque, demolir, tutorial obrigatório e
+      presentes na entrada; `resumoDoRound`), para conferir na hora que o round saiu com o config certo.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -542,7 +551,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 e 2 feitas (decisões 45 e 46). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1, 2 e 3 feitas (decisões 45 a 47). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

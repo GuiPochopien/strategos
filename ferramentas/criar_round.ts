@@ -15,7 +15,11 @@
  * Se o mesmo conteúdo de config já estiver no banco, reaproveita a linha (mesmo hash).
  */
 import postgres from "npm:postgres@3.4.11";
-import { carregarConfig } from "../pacotes/regras/mod.ts";
+import {
+  carregarConfig,
+  type Config,
+  turnosAtaque,
+} from "../pacotes/regras/mod.ts";
 import { criarImperiosDeTreino } from "./criar_treino.ts";
 
 type Sql = postgres.Sql;
@@ -85,7 +89,7 @@ export async function criarRound(
   const configJson = op.ajustes
     ? aplicarAjustes(configOriginal, op.ajustes)
     : configOriginal;
-  carregarConfig(configJson); // recusa config inválido antes de gravar
+  const config = carregarConfig(configJson); // recusa config inválido antes de gravar
   const rodada = configJson.round as Record<string, number>;
   const dias = op.alfa ? rodada.dias_beta_alfa : rodada.dias;
   if (typeof dias !== "number" || dias <= 0) {
@@ -121,8 +125,22 @@ export async function criarRound(
       roundId: round.id as string,
       configId: configId as string,
       fim: round.fim as Date,
+      resumo: resumoDoRound(config),
     };
   });
+}
+
+/** Os números que mais mudam entre versões, para conferir na hora que o round saiu com o config certo. */
+export function resumoDoRound(c: Config): string {
+  const sim = (v: boolean) => (v ? "sim" : "não");
+  return [
+    `atacar custa ${turnosAtaque(c, "roma")} turnos (Mongóis ${
+      turnosAtaque(c, "mongois")
+    })`,
+    `demolir ${c.acoesTurnos["demolir"] ?? 0} turno(s)`,
+    `tutorial obrigatório: ${sim(c.tutorialObrigatorio)}`,
+    `presentes do tutorial na criação do império: ${sim(c.tutorialNaEntrada)}`,
+  ].join("; ");
 }
 
 if (import.meta.main) {
@@ -160,6 +178,7 @@ if (import.meta.main) {
     console.log(
       `round ${r.roundId} criado (config ${r.configId}), termina em ${r.fim.toISOString()}`,
     );
+    console.log(r.resumo);
     if (args.includes("--treino")) {
       const ids = await criarImperiosDeTreino(sql, r.roundId);
       console.log(`${ids.length} impérios de treino criados`);
