@@ -119,6 +119,7 @@ export interface AtaquePreparado {
   turnosGastos: number;
   /** O atacante estava protegido e perde a proteção ao atacar. */
   encerraProtecao: boolean;
+  encerraTregua: boolean;
 }
 
 export interface RelatorioBatalha {
@@ -401,7 +402,7 @@ export function prepararAtaque(
     );
   }
 
-  if (situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante) {
+  if (situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante && !config.tregua.atacarEncerra) {
     return recusar("em_tregua", "durante a trégua não se pode atacar");
   }
   if (situacao.atacanteProtegido && !c.atacarEncerraProtecao) {
@@ -467,8 +468,10 @@ export function prepararAtaque(
     custo,
     producao,
     turnosGastos: turnos,
-    // império de treino é alvo de treino: atacá-lo não encerra a proteção (decisão do dono)
-    encerraProtecao: situacao.atacanteProtegido && !situacao.defensorTreino,
+    // império de treino: só encerra a proteção se eles simulam jogadores (decisões 26 e 50)
+    encerraProtecao: situacao.atacanteProtegido && (!situacao.defensorTreino || config.espionagem.valeContraTreino),
+    // decisão 50: atacar em trégua encerra a trégua
+    encerraTregua: situacao.atacanteEmTregua && !config.tregua.podeAtacarDurante,
   };
 }
 

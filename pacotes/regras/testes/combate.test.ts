@@ -166,7 +166,11 @@ Deno.test("ataque recusado: pedido, alvo, proteção, trégua e limites", () => 
   assertEquals(motivo({ tipo: "cerco" as "saque" }), "pedido_invalido");
   assertEquals(motivo({ formacao: "falange" }), "formacao_indisponivel"); // é da Macedônia
   assertEquals(motivo({ formacao: "emboscada" }), "formacao_indisponivel"); // só defesa
-  assertEquals(motivo({}, { atacanteEmTregua: true }), "em_tregua");
+  // decisão 50: em trégua pode atacar (a trégua acaba); sem essa regra, recusa
+  const semEncerrar = { ...c, tregua: { ...c.tregua, atacarEncerra: false } };
+  const cs = caso(a, d, {}, { atacanteEmTregua: true });
+  const r = prepararAtaque(semEncerrar, cs.atacante, cs.contexto, cs.defensor, cs.situacao, cs.pedido);
+  assertEquals(r.ok ? null : r.motivo, "em_tregua");
   assertEquals(motivo({}, { defensorProtegido: true }), "alvo_protegido");
   assertEquals(motivo({}, { defensorEmTregua: true }), "alvo_em_tregua");
   assertEquals(motivo({}, {}, imperio("egito", { provincias: 49 })), "fora_do_alcance");
@@ -213,11 +217,13 @@ Deno.test("prévia do ataque: custo e turnos, sem depender da força do alvo", (
   assertEquals(p1.atacante.turnos, a.turnos - 2);
   assertEquals(p1.encerraProtecao, false);
   assertEquals(preparar(caso(a, fraco, {}, { atacanteProtegido: true })).encerraProtecao, true);
-  // atacar um império de treino não encerra a proteção
+  // decisão 50: os impérios de treino simulam jogadores, então atacar um também encerra a proteção
   assertEquals(
     preparar(caso(a, fraco, {}, { atacanteProtegido: true, defensorTreino: true })).encerraProtecao,
-    false,
+    true,
   );
+  const emTregua = preparar(caso(a, fraco, {}, { atacanteEmTregua: true }));
+  assertEquals([emTregua.encerraTregua, p1.encerraTregua], [true, false]);
   assertEquals(preparar(caso(imperio("roma"), fraco)).turnosGastos, c.acoesTurnos.atacar);
 });
 
@@ -386,7 +392,9 @@ Deno.test("estratagemas no ataque: marcha forçada gasta menos turnos; fortifica
 Deno.test("espionar ou sabotar encerra a proteção e a trégua de quem age, menos contra treino", () => {
   const ambos = { protegido: true, emTregua: true };
   assertEquals(encerraAoEspionar(c, ambos, false), { protecao: true, tregua: true });
-  assertEquals(encerraAoEspionar(c, ambos, true), { protecao: false, tregua: false });
+  assertEquals(encerraAoEspionar(c, ambos, true), { protecao: true, tregua: true }); // decisão 50: treino simula jogador
+  const semTreino = { ...c, espionagem: { ...c.espionagem, valeContraTreino: false } };
+  assertEquals(encerraAoEspionar(semTreino, ambos, true), { protecao: false, tregua: false });
   assertEquals(encerraAoEspionar(c, { protegido: false, emTregua: true }, false), { protecao: false, tregua: true });
   const desligado = { ...c, espionagem: { ...c.espionagem, encerraProtecaoETregua: false } };
   assertEquals(encerraAoEspionar(desligado, ambos, false), { protecao: false, tregua: false });

@@ -125,11 +125,13 @@
     "validade_horas": 24, "compartilhada_na_alianca": true,
     "_encerra_protecao_e_tregua": "espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra império de treino)",
     "encerra_protecao_e_tregua": true,
+    "_vale_contra_treino": "decisão 50: os impérios de treino simulam jogadores; espionar, sabotar ou atacar um deles também encerra a proteção e a trégua",
+    "vale_contra_treino": true,
     "_so_no_alcance": "espionar e sabotar só alvos no alcance do ataque (decisão do dono)",
     "so_no_alcance": true,
     "sabotagem": { "peso_defensor": 1.5, "corte_producao": 0.15, "duracao_horas": 6 }
   },
-  "tregua": { "duracao_horas": 8, "custo_ouro_base": 400, "custo_ouro_por_provincia": 12, "custo_comida_por_soldado": 1, "usos_por_dia": 1, "recarga_horas": 16, "pode_atacar_durante": false, "bloqueia_espionagem": false, "vendida_por_dinheiro": false },
+  "tregua": { "duracao_horas": 8, "custo_ouro_base": 400, "custo_ouro_por_provincia": 12, "custo_comida_por_soldado": 1, "usos_por_dia": 1, "recarga_horas": 16, "pode_atacar_durante": false, "_atacar_encerra": "decisão 50: quem está em trégua pode atacar, e a trégua acaba na hora", "atacar_encerra": true, "bloqueia_espionagem": false, "vendida_por_dinheiro": false },
   "aliancas": {
     "_descricao": "grupos de impérios do round (decisão 35): um líder, conselheiros e membros; aliados não se atacam, não se espionam nem se sabotam e veem as espionagens uns dos outros",
     "max_membros": 8,
@@ -258,6 +260,8 @@
     "crescimento_populacao": { "fracao": 0.004, "fixo": 1, "efeito_imposto_minimo": 0.1 },
     "excesso_populacao_por_turno": 0.01,
     "exercito": { "fracao_populacao": 0.10, "vagas_por_quartel": 20 },
+    "_espioes": "decisão 50: os espiões ficam fora do limite do exército e têm o próprio (fração da população)",
+    "espioes": { "fracao_populacao": 0.03 },
     "explorar": { "base": 30, "a": 2, "b": 1.45, "comida_por_provincia": 2, "usa_maior_tamanho": false },
     "demolir_devolve": 0.7,
     "armazem": { "turnos": 108, "minimo": 3000, "exploracoes": 2.2 },

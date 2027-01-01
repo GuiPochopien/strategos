@@ -9,9 +9,13 @@ import { ErroServico } from "../functions/_shared/erros.ts";
 import { criarImperiosDeTreino } from "../../ferramentas/criar_treino.ts";
 
 // tutorial obrigatório desligado: aqui se testa o resto do jogo (o tutorial tem o próprio teste)
+const BASE = jsonModoAntigo();
+// as regras de antes da decisão 50 (treino não encerra a proteção; em trégua não se ataca): as novas têm teste próprio
 const CONFIG_JSON = {
-  ...jsonModoAntigo(),
+  ...BASE,
   tutorial_obrigatorio: false,
+  espionagem: { ...BASE.espionagem, vale_contra_treino: false },
+  tregua: { ...BASE.tregua, atacar_encerra: false },
 };
 const H = 3_600_000;
 const T0 = new Date(Date.UTC(2026, 11, 1, 12));

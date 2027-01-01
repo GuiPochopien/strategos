@@ -98,12 +98,10 @@ async function espionouComSucesso(sql: Sql, config: Config, espiao: string, alvo
  */
 async function composicaoConhecida(sql: Sql, config: Config, espiao: string, alvo: string, agora: Date) {
   const desde = new Date(agora.getTime() - config.espionagem.validadeHoras * MS_POR_HORA);
-  const equipe = await imperiosDaAlianca(sql, espiao);
+  // decisão 50: a composição só vem dos próprios espiões (o aliado vê só o resumo)
   const [r] = await sql`
     select relatorio->'composicao' as composicao from espionagens
-    where espiao_id in ${
-    sql(equipe)
-  } and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
+    where espiao_id = ${espiao} and alvo_id = ${alvo} and sucesso and criado_em > ${desde} and criado_em <= ${agora}
     order by criado_em desc, id desc limit 1`;
   return (r?.composicao ?? null) as Record<string, number> | null;
 }
@@ -320,6 +318,7 @@ async function atacar(
     producao: preparado.producao,
     turnosGastos: preparado.turnosGastos,
     encerraProtecao: preparado.encerraProtecao,
+    encerraTregua: preparado.encerraTregua, // decisão 50: atacar em trégua encerra a trégua
     // As tropas que sobreviverem voltam em marcha (e trazem o saque); até lá não defendem.
     minutosRetorno: minutosDeRetorno(config, preparado.enviadas, opcoesRetorno),
     // Só com o que o atacante já sabe (as próprias tropas e o relatório do espião dele).
@@ -346,6 +345,7 @@ async function atacar(
     elo: b.elo.atacante.elo,
     nBatalhas: b.elo.atacante.batalhas,
     ...(preparado.encerraProtecao ? { protegidoAte: agora } : {}),
+    ...(preparado.encerraTregua ? { treguaAte: agora } : {}),
     ...(atk.ativos.marchaForcada ? { marchaForcada: false } : {}), // a marcha forçada foi usada
   });
   await salvarDadosCombate(tx, def.id, { elo: b.elo.defensor.elo, nBatalhas: b.elo.defensor.batalhas });
@@ -769,10 +769,18 @@ export async function listarAlvos(sql: Sql, jogadorId: string, agora: Date, corp
     where e.espiao_id in ${sql(equipe)} and e.sucesso and e.criado_em > ${desde} and e.criado_em <= ${agora}
     order by e.alvo_id, e.criado_em desc`
   ) {
+    const proprio = e.espiao === imp.id;
     relatorios.set(e.alvo, {
       em: e.criado_em,
-      relatorio: e.relatorio,
-      por: e.espiao === imp.id ? null : e.espiao_nome,
+      // decisão 50: o aliado recebe só o resumo (a força da defesa), sem as tropas, a formação e a marcha
+      relatorio: proprio ? e.relatorio : {
+        ...e.relatorio,
+        composicao: null,
+        formacaoDefesa: null,
+        emMarcha: null,
+        resumo: true,
+      },
+      por: proprio ? null : e.espiao_nome,
     });
   }
   const siglas = await siglasDe(sql, [imp.id, ...linhas.map((l) => l.id)]);

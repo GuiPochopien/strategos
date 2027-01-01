@@ -65,6 +65,7 @@ export type MotivoRecusa =
   | "muralha_no_maximo"
   | "limite_diario"
   | "limite_exercito"
+  | "limite_espioes"
   | "taxa_invalida";
 
 export interface ResultadoOk {
@@ -135,6 +136,16 @@ export function limiteExercito(config: Config, e: EstadoImperio): number {
     return e.populacao * ec.exercito.fracaoPopulacao + ec.exercito.vagasPorQuartel * (e.construcoes["quartel"] ?? 0);
   }
   return e.populacao * config.treino.limiteExercitoFracaoPopulacao;
+}
+
+/** Decisão 50: máximo de espiões para a população atual (sem limite no modo antigo). */
+export function limiteEspioes(config: Config, e: EstadoImperio): number {
+  const ec = config.economiaRelogio;
+  return ec ? e.populacao * ec.espioes.fracaoPopulacao : Infinity;
+}
+
+function recusaLimiteEspioes(limite: number): string {
+  return `você pode ter até ${Math.floor(limite)} espiões (fração da população)`;
 }
 
 /** Custo de um passo da ação no estado atual (ações feitas passo a passo). */
@@ -487,6 +498,13 @@ function treinar(
       maximo: Math.max(0, Math.floor(limite - soldados(estado))),
       mensagem: `o exército pode ter até ${Math.floor(limite)} soldados (fração da população)`,
     });
+  } else {
+    const limite = limiteEspioes(config, estado);
+    limites.push({
+      motivo: "limite_espioes",
+      maximo: Math.max(0, Math.floor(limite - (estado.tropas[TIPO_ESPIAO] ?? 0))),
+      mensagem: recusaLimiteEspioes(limite),
+    });
   }
   const maximo = Math.min(...limites.map((l) => l.maximo));
   if (n > maximo) {
@@ -557,6 +575,11 @@ function treinarVarios(
       `o exército pode ter até ${Math.floor(limite)} soldados (fração da população)`,
       0,
     );
+  }
+  const novosEspioes = tipos.reduce((s, [tipo, q]) => s + (tipo === TIPO_ESPIAO ? q : 0), 0);
+  const limiteEsp = limiteEspioes(config, estado);
+  if (novosEspioes > 0 && (estado.tropas[TIPO_ESPIAO] ?? 0) + novosEspioes > limiteEsp) {
+    return recusar("limite_espioes", recusaLimiteEspioes(limiteEsp), 0);
   }
   const novo = clonar(estado);
   for (const rec of RECURSOS) novo.recursos[rec] -= custo[rec];

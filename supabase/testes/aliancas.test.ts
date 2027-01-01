@@ -108,12 +108,22 @@ Deno.test("alianças no servidor", async (t) => {
       assert((await al(bia, { op: "responder", convite: c.convite, aceitar: true })).ok);
       const membros = (await chamar("alianca", ana)).alianca.membros;
       assertEquals(membros.map((m: Json) => m.cargo), ["lider", "membro"]);
+      // decisão 50: o líder vê todos os impérios do round sem aliança (não só os de perto)
+      const livres = (await chamar("alianca", ana)).alianca.semAlianca.map((i: Json) => i.id).sort();
+      assertEquals(livres, [caioId, daviId].sort());
+      assertEquals((await chamar("alianca", bia)).alianca.semAlianca, []); // membro não convida
       // membro não convida
       assertEquals((await al(bia, { op: "convidar", imperio: caioId })).motivo, "sem_permissao");
     });
 
     await t.step("pedido: o império pede, um conselheiro aceita", async () => {
       assert((await al(ana, { op: "cargo", imperio: biaId, cargo: "conselheiro" })).ok);
+      // decisão 50: Domínio mínimo para pedir entrada (só o líder muda)
+      assertEquals((await al(bia, { op: "minimo", dominio: 5 })).motivo, "sem_permissao");
+      assert((await al(ana, { op: "minimo", dominio: 1_000_000 })).ok);
+      assertEquals((await chamar("alianca", caio)).aliancas[0].dominioMinimo, 1_000_000);
+      assertEquals((await al(caio, { op: "pedir", alianca: legiao })).motivo, "dominio_baixo");
+      assert((await al(ana, { op: "minimo", dominio: 0 })).ok);
       const pd = await al(caio, { op: "pedir", alianca: legiao });
       assert(pd.ok);
       assertEquals((await chamar("alianca", bia)).alianca.pedidos.length, 1);
@@ -152,8 +162,18 @@ Deno.test("alianças no servidor", async (t) => {
       assert(r.relatorio?.sucesso);
       const daBia = (await chamar("alvos", bia)).alvos.find((x: Json) => x.id === daviId);
       assertEquals(daBia.espionagem.por, "Reino Ana");
+      // decisão 50: o aliado vê só o resumo (a força da defesa), sem as tropas nem a formação
+      assertEquals([daBia.espionagem.relatorio.resumo, daBia.espionagem.relatorio.composicao], [true, null]);
+      assert(daBia.espionagem.relatorio.forcaDefesaEstimada !== null);
       const daAna = (await chamar("alvos", ana)).alvos.find((x: Json) => x.id === daviId);
       assertEquals(daAna.espionagem.por, null);
+      assert(daAna.espionagem.relatorio.composicao !== null);
+      // decisão 50: a espionagem feita entra no histórico de quem espionou
+      const noticias = (await chamar("noticias", ana, { imperio: daviId })).noticias;
+      assert(
+        noticias.some((n: Json) => n.tipo === "espionagem_feita"),
+        JSON.stringify(noticias.map((n: Json) => n.tipo)),
+      );
       assertEquals((await chamar("alvos", davi)).alvos.find((x: Json) => x.id === anaId).espionagem, null);
     });
 

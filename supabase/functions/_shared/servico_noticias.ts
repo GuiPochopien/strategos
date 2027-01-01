@@ -54,6 +54,7 @@ export type Noticia =
     | { tipo: "espionagem_sofrida"; espiao: Participante }
     /** Só para quem espionou: a própria espionagem que falhou (alvo, chance e espiões perdidos). */
     | { tipo: "espionagem_falhou"; alvo: Participante; chance: number; espioesPerdidos: number }
+    | { tipo: "espionagem_feita"; alvo: Participante; chance: number }
     /** Só para quem sabotou: a própria sabotagem, com o resultado. */
     | {
       tipo: "sabotagem_feita";
@@ -144,21 +145,23 @@ export async function listarNoticias(sql: Sql, jogadorId: string, corpo: unknown
     }
   }
 
-  // o que o próprio império tentou (espionagens que falharam e sabotagens): só ele vê, também na página do alvo
-  const falhas = await sql`
-    select id::text as id, criado_em, alvo_id::text as alvo_id, relatorio from espionagens
-    where espiao_id = ${proprio.id} and not sucesso and criado_em <= ${agora}
+  // o que o próprio império tentou (todas as espionagens e sabotagens, decisão 50): só ele vê, também na página do alvo
+  const espionagens = await sql`
+    select id::text as id, criado_em, alvo_id::text as alvo_id, sucesso, relatorio from espionagens
+    where espiao_id = ${proprio.id} and criado_em <= ${agora}
       and (${filtro}::bigint is null or alvo_id = ${filtro}::bigint)
     order by criado_em desc, id desc limit ${TAMANHO_LISTA}`;
-  for (const e of falhas) {
-    noticias.push({
-      id: `espionagem-feita-${e.id}`,
-      em: e.criado_em.toISOString(),
-      tipo: "espionagem_falhou",
-      alvo: p(e.alvo_id),
-      chance: Number(e.relatorio?.chance ?? 0),
-      espioesPerdidos: Number(e.relatorio?.espioesPerdidos ?? 0),
-    });
+  for (const e of espionagens) {
+    const base = { id: `espionagem-feita-${e.id}`, em: e.criado_em.toISOString(), alvo: p(e.alvo_id) };
+    const chance = Number(e.relatorio?.chance ?? 0);
+    noticias.push(
+      e.sucesso ? { ...base, tipo: "espionagem_feita", chance } : {
+        ...base,
+        tipo: "espionagem_falhou",
+        chance,
+        espioesPerdidos: Number(e.relatorio?.espioesPerdidos ?? 0),
+      },
+    );
   }
   const feitas = await sql`
     select id::text as id, criado_em, alvo_id::text as alvo_id, sucesso, relatorio from sabotagens

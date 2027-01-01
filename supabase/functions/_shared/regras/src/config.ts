@@ -259,6 +259,8 @@ export interface Config {
     sabotagem: { pesoDefensor: number; corteProducao: number; duracaoHoras: number };
     /** Espionar ou sabotar encerra a proteção de início e a trégua de quem age (nunca contra treino). */
     encerraProtecaoETregua: boolean;
+    /** Decisão 50: os impérios de treino simulam jogadores (espionar, sabotar ou atacar um deles também encerra). */
+    valeContraTreino: boolean;
     /** Espionar e sabotar só alvos no alcance do ataque. */
     soNoAlcance: boolean;
   };
@@ -284,6 +286,8 @@ export interface Config {
     /** Horas depois do fim de uma trégua até poder começar outra. */
     recargaHoras: number;
     podeAtacarDurante: boolean;
+    /** Decisão 50: quem está em trégua pode atacar, e a trégua acaba na hora. */
+    atacarEncerra: boolean;
   };
   combate: ConfigCombate;
   /** Formações por nome (as das civilizações incluídas). */
@@ -363,6 +367,8 @@ export interface ConfigEconomiaRelogio {
   crescimentoPopulacao: { fracao: number; fixo: number; efeitoImpostoMinimo: number };
   excessoPopulacaoPorTurno: number;
   exercito: { fracaoPopulacao: number; vagasPorQuartel: number };
+  /** Decisão 50: limite próprio dos espiões (fração da população). */
+  espioes: { fracaoPopulacao: number };
   explorar: { base: number; a: number; b: number; comidaPorProvincia: number; usaMaiorTamanho: boolean };
   demolirDevolve: number;
   armazem: { turnos: number; minimo: number; exploracoes: number };
@@ -831,6 +837,7 @@ export function carregarConfig(json: unknown): Config {
         duracaoHoras: num(json, "espionagem.sabotagem.duracao_horas"),
       },
       encerraProtecaoETregua: bool(json, "espionagem.encerra_protecao_e_tregua"),
+      valeContraTreino: bool(json, "espionagem.vale_contra_treino"),
       soNoAlcance: bool(json, "espionagem.so_no_alcance"),
     },
     aliancas: lerAliancas(json),
@@ -855,6 +862,7 @@ export function carregarConfig(json: unknown): Config {
       usosPorDia: num(json, "tregua.usos_por_dia"),
       recargaHoras: num(json, "tregua.recarga_horas"),
       podeAtacarDurante: bool(json, "tregua.pode_atacar_durante"),
+      atacarEncerra: bool(json, "tregua.atacar_encerra"),
     },
     combate: {
       vantagem: { forte: num(json, "tropas.vantagem.forte"), fraca: num(json, "tropas.vantagem.fraca") },
@@ -1113,6 +1121,7 @@ function aplicarModoNovo(json: Obj, config: Config): void {
         fracaoPopulacao: num(json, `${b}.exercito.fracao_populacao`),
         vagasPorQuartel: num(json, `${b}.exercito.vagas_por_quartel`),
       },
+      espioes: { fracaoPopulacao: num(json, `${b}.espioes.fracao_populacao`) },
       explorar: {
         base: num(json, `${b}.explorar.base`),
         a: num(json, `${b}.explorar.a`),

@@ -11,7 +11,7 @@ import {
   tetoArmazem,
   turnoRelogio,
 } from "../src/economia_relogio.ts";
-import { executarLote, limiteExercito } from "../src/acoes.ts";
+import { executarLote, limiteEspioes, limiteExercito } from "../src/acoes.ts";
 import { RECURSOS } from "../src/config.ts";
 import { pib } from "../src/ranking.ts";
 
@@ -158,6 +158,21 @@ Deno.test("treinar gasta 1 turno a cada `treino_por_turno` unidades (somando os 
   assertEquals(r.turnosGastos, Math.ceil(15 / config.energia!.treinoPorTurno!));
   const d = executarLote(config, r.estado, ctx, { acao: "dispensar", tipo: "infantaria", n: 2 });
   assertEquals(d.ok ? d.turnosGastos : null, 0);
+});
+
+Deno.test("espiões: fora do limite do exército, com limite próprio (decisão 50)", () => {
+  const e = { ...imperio(20, 1000, {}), recursos: { ouro: 100000, comida: 10000, pedra: 0, ferro: 10000 } };
+  const limite = limiteEspioes(config, e);
+  assertEquals(limite, 1000 * config.economiaRelogio!.espioes.fracaoPopulacao);
+  const demais = executarLote(config, e, ctx, { acao: "treinar", tipo: "espioes", n: Math.floor(limite) + 1 });
+  assertEquals(demais.ok ? null : [demais.motivo, demais.maximoPossivel], ["limite_espioes", Math.floor(limite)]);
+  const juntos = executarLote(config, e, ctx, {
+    acao: "treinar",
+    tropas: { espioes: Math.floor(limite) + 1 },
+    n: Math.floor(limite) + 1,
+  });
+  assertEquals(juntos.ok ? null : juntos.motivo, "limite_espioes");
+  assertEquals(executarLote(config, e, ctx, { acao: "treinar", tipo: "espioes", n: Math.floor(limite) }).ok, true);
 });
 
 Deno.test("dispensar: na hora, sem custo e sem devolução; governar não existe mais", () => {

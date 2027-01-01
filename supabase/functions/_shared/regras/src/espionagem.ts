@@ -184,6 +184,6 @@ export function encerraAoEspionar(
   quemAge: { protegido: boolean; emTregua: boolean },
   alvoTreino: boolean,
 ): { protecao: boolean; tregua: boolean } {
-  const vale = config.espionagem.encerraProtecaoETregua && !alvoTreino;
+  const vale = config.espionagem.encerraProtecaoETregua && (!alvoTreino || config.espionagem.valeContraTreino);
   return { protecao: vale && quemAge.protegido, tregua: vale && quemAge.emTregua };
 }

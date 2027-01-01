@@ -8,6 +8,7 @@
 import {
   type CargoAlianca,
   type Config,
+  dominio,
   horasParaEntrar,
   normalizarSigla,
   type PermissaoAlianca,
@@ -21,6 +22,7 @@ import {
 } from "./deps.ts";
 import { pedidoInvalido, roundEncerrado, semImperio } from "./erros.ts";
 import { configPorId, type Imperio, imperioDoJogador } from "./repositorio.ts";
+import { estadoAgora } from "./servico_ranking.ts";
 
 const OPERACOES = [
   "criar",
@@ -33,6 +35,7 @@ const OPERACOES = [
   "cargo",
   "lideranca",
   "descricao",
+  "minimo",
   "inimigo",
   "mural",
   "dissolver",
@@ -50,6 +53,7 @@ type Pedido =
   | { op: "cargo"; imperio: string; cargo: "conselheiro" | "membro" }
   | { op: "lideranca"; imperio: string }
   | { op: "descricao"; texto: string }
+  | { op: "minimo"; dominio: number }
   | { op: "inimigo"; alianca: string; inimigo: boolean }
   | { op: "mural"; texto: string }
   | { op: "dissolver" };
@@ -104,6 +108,11 @@ function lerPedido(corpo: unknown): Pedido {
     case "descricao":
     case "mural":
       return { op, texto: texto(o, "texto") };
+    case "minimo":
+      if (typeof o.dominio !== "number" || !Number.isInteger(o.dominio) || o.dominio < 0 || o.dominio > 1e9) {
+        throw pedidoInvalido('campo "dominio" deve ser um inteiro ≥ 0');
+      }
+      return { op, dominio: o.dominio };
     case "inimigo":
       if (typeof o.inimigo !== "boolean") throw pedidoInvalido('campo "inimigo" deve ser true ou false');
       return { op, alianca: id(o, "alianca"), inimigo: o.inimigo };
@@ -183,7 +192,7 @@ export async function painelAlianca(sql: Sql, jogadorId: string, agora: Date) {
     textoMax: c.textoMax,
   };
   const todas = (await sql`
-    select a.id::text as id, a.nome, a.sigla, count(m.*)::int as membros,
+    select a.id::text as id, a.nome, a.sigla, a.dominio_minimo as "dominioMinimo", count(m.*)::int as membros,
            (select i.nome from alianca_membros l join imperios i on i.id = l.imperio_id
             where l.alianca_id = a.id and l.cargo = 'lider') as lider
     from aliancas a left join alianca_membros m on m.alianca_id = a.id
@@ -212,7 +221,15 @@ export async function painelAlianca(sql: Sql, jogadorId: string, agora: Date) {
     from alianca_membros m join imperios i on i.id = m.imperio_id
     where m.alianca_id = ${minha.id}
     order by case m.cargo when 'lider' then 0 when 'conselheiro' then 1 else 2 end, i.provincias desc`;
-  const [dados] = await sql`select descricao, criada_em from aliancas where id = ${minha.id}`;
+  const [dados] = await sql`select descricao, criada_em, dominio_minimo from aliancas where id = ${minha.id}`;
+  // decisão 50: todos os impérios do round sem aliança (para convidar), não só os que estão perto no Domínio
+  const semAlianca = podeNaAlianca(config, minha.cargo, "convidar")
+    ? await sql`
+      select i.id::text as id, i.nome, i.civilizacao, i.provincias from imperios i
+      where i.round_id = ${imp.roundId} and not i.treino and i.entrada_em <= ${agora}
+        and not exists (select 1 from alianca_membros m where m.imperio_id = i.id)
+      order by i.provincias desc, i.nome limit 200`
+    : [];
   const abertos = await sql`
     select c.id::text as id, c.tipo, c.criado_em, i.id::text as imperio_id, i.nome, i.civilizacao, i.provincias
     from alianca_convites c join imperios i on i.id = c.imperio_id
@@ -239,6 +256,7 @@ export async function painelAlianca(sql: Sql, jogadorId: string, agora: Date) {
       nome: minha.nome,
       sigla: minha.sigla,
       descricao: dados.descricao,
+      dominioMinimo: dados.dominio_minimo,
       criadaEm: dados.criada_em.toISOString(),
       cargo: minha.cargo,
       // o que o cargo do jogador pode fazer, para o app mostrar só os botões que valem
@@ -255,6 +273,7 @@ export async function painelAlianca(sql: Sql, jogadorId: string, agora: Date) {
       })),
       convites: abertos.filter((x) => x.tipo === "convite").map(convite),
       pedidos: abertos.filter((x) => x.tipo === "pedido").map(convite),
+      semAlianca: semAlianca.map((i) => ({ ...i })),
       inimigos: inimigos.map((a) => ({ ...a })),
       inimigoDe: inimigoDe.map((a) => ({ ...a })),
       mural: mural.map((r) => ({
@@ -421,9 +440,15 @@ async function executar(ctx: Ctx, p: Pedido): Promise<Resultado> {
       const espera = await esperaParaEntrar(ctx, imp.id);
       if (espera) return so(espera);
       const [a] = await tx`
-        select id::text as id, nome, sigla from aliancas
+        select id::text as id, nome, sigla, dominio_minimo from aliancas
         where id = ${p.alianca} and round_id = ${imp.roundId} and dissolvida_em is null`;
       if (!a) return so(recusa("pedido_invalido", "aliança não encontrada"));
+      // decisão 50: a aliança pode pedir um Domínio mínimo
+      const meuDominio = Math.floor(dominio(config, estadoAgora(config, imp, agora)));
+      if (meuDominio < a.dominio_minimo) {
+        return so(recusa("dominio_baixo", `${a.nome} pede Domínio ${a.dominio_minimo} ou mais; o seu é ${meuDominio}`));
+      }
+      delete a.dominio_minimo;
       if (await numeroDeMembros(tx, a.id) >= c.membrosMax) {
         return so(recusa("alianca_cheia", `a aliança já tem ${c.membrosMax} membros`));
       }
@@ -560,6 +585,14 @@ async function executar(ctx: Ctx, p: Pedido): Promise<Resultado> {
       if (problema) return so(recusa("pedido_invalido", problema));
       if (confirmar) await tx`update aliancas set descricao = ${p.texto.trim()} where id = ${minha!.id}`;
       return so({ ok: true });
+    }
+
+    case "minimo": {
+      // decisão 50: quem muda a descrição muda o mínimo (o líder)
+      const negado = semPermissao(ctx, "descricao");
+      if (negado) return negado;
+      if (confirmar) await tx`update aliancas set dominio_minimo = ${p.dominio} where id = ${minha!.id}`;
+      return so({ ok: true, dominioMinimo: p.dominio });
     }
 
     case "inimigo": {

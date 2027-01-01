@@ -33,6 +33,7 @@ import {
   exerciciosRestantes,
   formacaoDaCivilizacao,
   formacoesDisponiveis,
+  limiteEspioes,
   limiteExercito,
   manutencao,
   msAteProximoTurno,
@@ -383,6 +384,10 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
       militar: {
         soldados: soldados(estado),
         limiteExercito: Math.floor(limiteExercito(config, estado)),
+        // decisão 50: o limite próprio dos espiões (null no modo antigo, sem limite)
+        limiteEspioes: Number.isFinite(limiteEspioes(config, estado))
+          ? Math.floor(limiteEspioes(config, estado))
+          : null,
         tiposTropa: Object.keys(config.tropas),
         custoTreino: Object.fromEntries(Object.keys(config.tropas).map((t) => [t, custoTreino(config, estado, t)])),
         /** Cada lote de turnos de treino forma até `porLote` unidades e gasta `turnos`. */

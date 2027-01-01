@@ -147,7 +147,7 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
       const outra = await previa(bia, { acao: "parecer_fraco" });
       assertEquals([outra.ok, outra.motivo], [false, "ja_ativo"]);
       // um espião da Ana espiona a Bia: o relatório nunca diz se foi enganado
-      assert((await acao(ana, { acao: "treinar", tropas: { espioes: 20 } })).ok);
+      assert((await acao(ana, { acao: "treinar", tropas: { espioes: 5 } })).ok); // até o limite próprio (decisão 50)
       const esp = await acao(ana, { acao: "espionar", alvo: biaId });
       if (esp.ok) assertEquals(esp.relatorio?.enganado, undefined);
       const rel = await chamar("relatorios", ana);
@@ -163,6 +163,18 @@ Deno.test("economia pelo relógio no servidor", async (t) => {
         // sem energia suficiente, a recusa fala em turnos (o nome da energia no jogo)
         assert(/turnos/.test(p.mensagem), p.mensagem);
       }
+    });
+
+    await t.step("decisão 50: em trégua pode atacar (a trégua acaba); o treino conta como jogador", async () => {
+      await sql`update imperios set tregua_ate = ${new Date(agora.getTime() + H)} where id = ${anaId}`;
+      const esp = await previa(ana, { acao: "espionar", alvo: t12 });
+      assertEquals([esp.ok, esp.encerraTregua], [true, true], JSON.stringify(esp));
+      const atk = await previa(ana, { acao: "atacar", alvo: t12, tipo: "saque", tropas: { infantaria: 1 } });
+      assertEquals([atk.ok, atk.encerraTregua], [true, true], JSON.stringify(atk));
+      // os espiões têm limite próprio
+      const demais = await previa(ana, { acao: "treinar", tropas: { espioes: 10 } });
+      assertEquals(demais.motivo, "limite_espioes");
+      await sql`update imperios set tregua_ate = null where id = ${anaId}`;
     });
 
     await t.step("dois pedidos ao mesmo tempo não pagam nem produzem duas vezes", async () => {
