@@ -436,7 +436,18 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
       ({acao: "alianca", op: "minimo", dominio}, permissão da descrição; recusa `dominio_baixo`; coluna
       `aliancas.dominio_minimo`; a lista mostra o mínimo e o painel sem aliança traz `meuDominio`). Convidar lista todos os
       impérios do round sem aliança (`semAlianca` no painel de quem convida), com busca pelo nome.
-    - A propor ao dono: treino que fica mais caro em turnos com o império grande e invasão menos severa.
+    - Treino com custo crescente em turnos: cada lote de `treino_por_turno` paga 1 + (soldados que o exército já tem naquele
+      ponto, em casa e em marcha) ÷ `energia.treino_crescimento` (100, 10.000 na tela); a soma é
+      k × (1 + (a + (n − L)/2) ÷ S), arredondada para cima (regras `turnosTreino`). O custo depende só de onde o exército
+      começa e termina: dispensar para treinar de novo e dividir em pedidos nunca barateiam. /estado traz
+      `energia.treinoCrescimento`.
+    - Invasão pela faixa (`combate_novo.invasao_faixa`, regras `invadirPelaFaixa`): a vitória atinge 5% das províncias por
+      ponto de R (até 15%); nela, 10% (+10% × a fração de províncias vazias do defensor) são destruídas (a construção some
+      e a província fica vazia com o defensor; a vazia é arrasada e o defensor a perde), 20% + 10% por ponto de R acima de 1
+      (até 40%) vão ao atacante com a construção, e o resto fica com o defensor. Construídas e vazias entram na proporção
+      do defensor. O relatório traz `provinciasArrasadas` e `provinciasPreservadas`. Os ganhos pela metade contra quem foi
+      atacado nas últimas 6 h continuam.
+    - Ataques sofridos por dia: 5 (`combate_novo.limite_ataques_sofridos_por_dia`, era 1; a rever no balanceamento).
 
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.

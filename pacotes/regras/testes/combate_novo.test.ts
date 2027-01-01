@@ -67,21 +67,22 @@ Deno.test("energia: começa com 100, recupera 15 por hora e o ataque gasta 10 (4
   assertEquals(cansado.ok ? "" : cansado.mensagem, "faltam turnos: o ataque gasta 10, você tem 5");
 });
 
-Deno.test("1 ataque sofrido por dia, com a hora em que o alvo volta", () => {
+Deno.test("5 ataques sofridos por dia (decisão 50), com a hora em que o alvo volta", () => {
+  assertEquals(config.combate.limiteAtaquesSofridosPorDia, 5);
   const a = imperio("roma", { infantaria: 100 });
   const r = prepararAtaque(
     config,
     a,
     ctx,
     imperio("roma", {}),
-    situacao({ ataquesSofridosHoje: 1, horasAteAmanha: 5.2 }),
+    situacao({ ataquesSofridosHoje: 5, horasAteAmanha: 5.2 }),
     {
       tipo: "saque",
       tropas: { infantaria: 100 },
       formacao: null,
     },
   );
-  assertEquals(r.ok ? "" : r.mensagem, "o alvo já sofreu 1 ataque hoje; volta a ficar disponível em 6 h");
+  assertEquals(r.ok ? "" : r.mensagem, "o alvo já sofreu 5 ataques hoje; volta a ficar disponível em 6 h");
 });
 
 Deno.test("defesa vencida: 5% das tropas enviadas viram soldados do defensor e 5% do ouro passa a ele", () => {
@@ -113,15 +114,44 @@ Deno.test("defesa vencida: 5% das tropas enviadas viram soldados do defensor e 5
   assertEquals(marcha.tropas.infantaria, 200 - b.relatorio.perdas.atacante.infantaria - 10);
 });
 
-Deno.test("invasão toma até 8% e a vitória dá +2 de moral", () => {
-  const a = imperio("roma", { infantaria: 3000 }, { provincias: 200, moral: 50 });
-  const d = imperio("roma", { infantaria: 10 }, { provincias: 200 });
-  const pedido = { tipo: "invasao" as const, tropas: { infantaria: 3000 }, formacao: null };
+function invadir(d: EstadoImperio, infantaria: number) {
+  const a = imperio("roma", { infantaria }, { provincias: 200, moral: 50 });
+  const pedido = { tipo: "invasao" as const, tropas: { infantaria }, formacao: null };
   const p = prepararAtaque(config, a, ctx, d, situacao(), pedido);
   if (!p.ok) throw new Error(p.mensagem);
-  const b = resolverBatalha(config, p, ctx, d, situacao(), pedido, SORTEIO_NEUTRO);
-  assertEquals(b.relatorio.ganhos.provincias, 16);
+  return resolverBatalha(config, p, ctx, d, situacao(), pedido, SORTEIO_NEUTRO);
+}
+
+Deno.test("invasão pela faixa (decisão 50): uma parte destruída, outra ao atacante, o resto fica; +2 de moral", () => {
+  // defensor todo construído e vitória esmagadora: faixa de 15%, 10% dela destruída, 40% ao atacante
+  const cheio = imperio("roma", { infantaria: 10 }, { provincias: 200, construcoes: { mercado: 100, fazenda: 100 } });
+  const b = invadir(cheio, 3000);
+  const g = b.relatorio.ganhos;
+  assertEquals([g.provincias, g.provinciasArrasadas, g.provinciasPreservadas], [12, 0, 15]); // faixa de 30
+  assertEquals(Object.values(g.construcoesRecebidas).reduce((s, n) => s + n, 0), 12);
+  assertEquals(Object.values(g.construcoesDestruidas).reduce((s, n) => s + n, 0), 3);
+  assertEquals(b.defensor.provincias, 188); // as destruídas ficam com ele, vazias
+  assertEquals(b.defensor.construcoes.mercado + b.defensor.construcoes.fazenda, 200 - 12 - 3);
+  assertEquals(b.atacante.provincias, 212);
   assertEquals(b.relatorio.moral.atacante, 2);
+
+  // metade vazia: a parte destruída cresce (15%) e as vazias destruídas são arrasadas
+  const meio = imperio("roma", { infantaria: 10 }, { provincias: 200, construcoes: { mercado: 100 } });
+  const g2 = invadir(meio, 3000).relatorio.ganhos;
+  assertEquals(g2.provincias, 12);
+  assertEquals(Object.values(g2.construcoesRecebidas).reduce((s, n) => s + n, 0), 6); // metade das levadas
+  assertEquals(Object.values(g2.construcoesDestruidas).reduce((s, n) => s + n, 0) + g2.provinciasArrasadas!, 5);
+  assert(g2.provinciasArrasadas! > 0);
+});
+
+Deno.test("invasão pela faixa: vitória apertada atinge pouco e quase tudo fica com o defensor", () => {
+  const d = imperio("roma", { infantaria: 1000 }, { provincias: 200, construcoes: { mercado: 200 } });
+  const b = invadir(d, 2500);
+  const r = b.relatorio;
+  assert(r.atacanteVenceu && r.razao < 2, `razão ${r.razao}`);
+  const faixa = Math.floor(200 * 0.05 * r.razao);
+  assertEquals(r.ganhos.provincias, Math.round(faixa * (0.2 + 0.1 * (r.razao - 1))));
+  assert(r.ganhos.provinciasPreservadas! > faixa / 2);
 });
 
 Deno.test("moral: na virada do dia, abaixo de 60 volta 4, depois do desgaste de −1", () => {

@@ -259,6 +259,33 @@ export function treinoPorLote(config: Config, e: EstadoImperio): number {
   return Math.max(1, e.populacao * config.treino.maxFracaoPopulacaoPorTurno);
 }
 
+/**
+ * Turnos para treinar `n` unidades. Decisão 50: com `energia.treino_crescimento`, cada lote de `treinoPorLote` paga
+ * 1 + (soldados que o exército já tem naquele ponto) ÷ crescimento, contando a partir do exército atual (em casa e em
+ * marcha). A soma dos lotes é k × (1 + (a + (n − L)/2) ÷ S): começa igual ao custo fixo e cresce com o exército.
+ * Como o custo depende só de onde o exército começa e termina, dispensar para treinar de novo nunca compensa.
+ */
+export function turnosTreino(config: Config, e: EstadoImperio, n: number): number {
+  const porLote = treinoPorLote(config, e);
+  const porTurno = config.acoesTurnos.treinar;
+  const S = config.economiaRelogio ? config.energia?.treinoCrescimento ?? null : null;
+  if (!S || n <= 0) return Math.ceil(n / porLote) * porTurno;
+  const lotes = n / porLote;
+  const meio = soldados(e) + Math.max(0, (n - porLote) / 2);
+  return Math.ceil(lotes * (1 + meio / S) * porTurno - 1e-9);
+}
+
+/** O maior n cujo treino cabe nos turnos que o império tem. */
+function maximoPelosTurnos(config: Config, e: EstadoImperio): number {
+  let baixo = 0, alto = Math.max(1, Math.ceil(e.turnos * treinoPorLote(config, e)));
+  while (baixo < alto) {
+    const meio = Math.ceil((baixo + alto) / 2);
+    if (turnosTreino(config, e, meio) <= e.turnos) baixo = meio;
+    else alto = meio - 1;
+  }
+  return baixo;
+}
+
 function recusar(motivo: MotivoRecusa, mensagem: string, maximoPossivel: number): ResultadoRecusado {
   return { ok: false, motivo, mensagem, maximoPossivel };
 }
@@ -471,15 +498,12 @@ function treinar(
 ): Resultado {
   const { tipo, n } = pedido;
   const custoUnidade = custoTreino(config, estado, tipo);
-  const porLote = treinoPorLote(config, estado);
-  const turnosPorLote = config.acoesTurnos.treinar;
-
   // Maior N possível por cada limite, para o app oferecer quando o pedido não cabe.
   const limites: { motivo: MotivoRecusa; maximo: number; mensagem: string }[] = [
     {
       motivo: "turnos_insuficientes",
-      maximo: Math.floor(Math.floor(estado.turnos / turnosPorLote) * porLote),
-      mensagem: `faltam turnos: cada ${Math.floor(porLote)} unidades gastam ${turnosPorLote}, restam ${estado.turnos}`,
+      maximo: maximoPelosTurnos(config, estado),
+      mensagem: `faltam turnos: este treino gasta ${turnosTreino(config, estado, n)}, restam ${estado.turnos}`,
     },
   ];
   for (const rec of RECURSOS) {
@@ -519,7 +543,7 @@ function treinar(
     novo.recursos[rec] -= custo[rec];
   }
   novo.tropas[tipo] = (novo.tropas[tipo] ?? 0) + n;
-  const turnosGastos = Math.ceil(n / porLote) * turnosPorLote;
+  const turnosGastos = turnosTreino(config, estado, n);
   const e = gastarContador(config, novo, ctx, turnosGastos);
 
   const producao = zeroRecursos();
@@ -548,8 +572,7 @@ function treinarVarios(
   const tipos = Object.entries(pedido).filter(([, q]) => q > 0);
   if (tipos.length === 1) return treinar(config, estado, ctx, { tipo: tipos[0][0], n: tipos[0][1] });
   const total = tipos.reduce((s, [, q]) => s + q, 0);
-  const porLote = treinoPorLote(config, estado);
-  const turnosGastos = Math.ceil(total / porLote) * config.acoesTurnos.treinar;
+  const turnosGastos = turnosTreino(config, estado, total);
   if (estado.turnos < turnosGastos) {
     return recusar(
       "turnos_insuficientes",

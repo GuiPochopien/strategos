@@ -120,7 +120,13 @@ class AvisoRecurso {
 
 /// Energia (decisão 40): enche sozinha com o tempo e é gasta só por atacar, espionar, sabotar e parecer fraco.
 class Energia {
-  const Energia({required this.maximo, required this.porHora, required this.acoes, this.treinoPorTurno});
+  const Energia({
+    required this.maximo,
+    required this.porHora,
+    required this.acoes,
+    this.treinoPorTurno,
+    this.treinoCrescimento,
+  });
 
   final int maximo;
   final double porHora;
@@ -131,6 +137,9 @@ class Energia {
   /// Unidades treinadas por turno gasto (unidades do servidor; o app mostra ×100), ou null sem lote.
   final double? treinoPorTurno;
 
+  /// Decisão 50: a cada tantos soldados no exército, treinar custa +1 turno por lote (null = custo fixo).
+  final double? treinoCrescimento;
+
   static Energia? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     return Energia(
@@ -138,6 +147,7 @@ class Energia {
       porHora: _d(json['porHora']),
       acoes: _numeros(json['acoes']),
       treinoPorTurno: (json['treinoPorTurno'] as num?)?.toDouble(),
+      treinoCrescimento: (json['treinoCrescimento'] as num?)?.toDouble(),
     );
   }
 }

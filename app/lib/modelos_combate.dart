@@ -460,7 +460,15 @@ class Ganhos {
     required this.comida,
     this.pedra = 0,
     this.ferro = 0,
+    this.provinciasArrasadas,
+    this.provinciasPreservadas,
   });
+
+  /// Decisão 50: províncias vazias da faixa atingida que foram arrasadas (o defensor perde; ninguém ganha).
+  final int? provinciasArrasadas;
+
+  /// Decisão 50: províncias da faixa atingida que ficaram com o defensor, intactas.
+  final int? provinciasPreservadas;
 
   /// Menor que 1 se o alvo foi atacado há pouco (ou tem bônus de entrada tardia).
   final double fator;
@@ -481,6 +489,8 @@ class Ganhos {
     comida: _d(j['comida']),
     pedra: _d(j['pedra']),
     ferro: _d(j['ferro']),
+    provinciasArrasadas: (j['provinciasArrasadas'] as num?)?.toInt(),
+    provinciasPreservadas: (j['provinciasPreservadas'] as num?)?.toInt(),
   );
 }
 

@@ -15,6 +15,7 @@ import {
   arredondar,
   type Config,
   type ConfigFormacao,
+  type ConfigInvasaoFaixa,
   fatorCiv,
   RECURSOS,
   type Recursos,
@@ -142,6 +143,10 @@ export interface RelatorioBatalha {
     construcoesRecebidas: Record<string, number>;
     /** Construções destruídas na invasão, por tipo. */
     construcoesDestruidas: Record<string, number>;
+    /** Decisão 50: províncias vazias da faixa atingida que foram arrasadas (o defensor as perde; ninguém as ganha). */
+    provinciasArrasadas?: number;
+    /** Decisão 50: províncias da faixa atingida que ficaram com o defensor, intactas. */
+    provinciasPreservadas?: number;
     ouro: number;
     comida: number;
     pedra: number;
@@ -610,7 +615,10 @@ export function resolverBatalha(
     pedra: 0,
     ferro: 0,
   };
-  if (venceu && pedido.tipo === "invasao") {
+  const faixa = config.combateNovo?.invasaoFaixa ?? null;
+  if (venceu && pedido.tipo === "invasao" && faixa) {
+    invadirPelaFaixa(faixa, c.invasao.provinciasMinimasDefensor, razao, fator, atacante, defensor, ganhos);
+  } else if (venceu && pedido.tipo === "invasao") {
     const P = defensor.provincias;
     let k = Math.floor(P * Math.min(c.invasao.max, c.invasao.porR * razao) * fator);
     k = Math.min(k, Math.max(0, P - c.invasao.provinciasMinimasDefensor));
@@ -717,6 +725,83 @@ export function resolverBatalha(
  * arredondada; se ainda sobrarem mais construções que províncias, tira mais das
  * construções mais numerosas.
  */
+/**
+ * Invasão pela faixa atingida (decisão 50): a vitória atinge `porR × R` das províncias do defensor (até `max`). Na
+ * faixa, uma parte é destruída (a construção some e a província fica vazia; a província que já era vazia é arrasada e o
+ * defensor a perde), uma parte vai ao atacante com a construção, e o resto fica com o defensor, intacto. A parte
+ * destruída cresce com a fração de províncias vazias do defensor; a do atacante, com R. Construídas e vazias entram
+ * na proporção em que o defensor as tem.
+ */
+function invadirPelaFaixa(
+  f: ConfigInvasaoFaixa,
+  provinciasMinimas: number,
+  razao: number,
+  fator: number,
+  atacante: EstadoImperio,
+  defensor: EstadoImperio,
+  ganhos: RelatorioBatalha["ganhos"],
+): void {
+  const P = defensor.provincias;
+  if (P <= 0) return;
+  const k = Math.min(Math.floor(P * Math.min(f.max, f.porR * razao) * fator), Math.max(0, P - provinciasMinimas));
+  if (k <= 0) return;
+  const construidas = Math.min(P, Object.values(defensor.construcoes).reduce((s, n) => s + n, 0));
+  const fracVazias = (P - construidas) / P;
+  const destruidas = Math.round(k * (f.destruidas + f.destruidasExtraVazias * fracVazias));
+  const paraAtacante = Math.min(
+    k - destruidas,
+    Math.round(k * Math.min(f.atacanteMax, f.atacanteBase + f.atacantePorR * Math.max(0, razao - 1))),
+  );
+
+  // o que vai ao atacante: províncias com as construções que estiverem nelas
+  const levadas = Math.min(construidas, Math.round(paraAtacante * (1 - fracVazias)));
+  for (const [tipo, n] of Object.entries(tirarConstrucoes(defensor.construcoes, levadas))) {
+    atacante.construcoes[tipo] = (atacante.construcoes[tipo] ?? 0) + n;
+    ganhos.construcoesRecebidas[tipo] = n;
+  }
+  defensor.provincias -= paraAtacante;
+  atacante.provincias += paraAtacante;
+  atacante.provinciasMax = Math.max(atacante.provinciasMax, atacante.provincias);
+  ganhos.provincias = paraAtacante;
+
+  // o que é destruído: as construções somem; as províncias vazias são arrasadas
+  const restantes = Object.values(defensor.construcoes).reduce((s, n) => s + n, 0);
+  const semConstrucao = Math.min(restantes, Math.round(destruidas * (1 - fracVazias)));
+  for (const [tipo, n] of Object.entries(tirarConstrucoes(defensor.construcoes, semConstrucao))) {
+    ganhos.construcoesDestruidas[tipo] = n;
+  }
+  const arrasadas = Math.min(destruidas - semConstrucao, Math.max(0, defensor.provincias - restantes + semConstrucao));
+  defensor.provincias -= arrasadas;
+  ganhos.provinciasArrasadas = arrasadas;
+  ganhos.provinciasPreservadas = k - paraAtacante - destruidas;
+}
+
+/** Tira `q` construções do defensor, na proporção de cada tipo (maiores restos primeiro); devolve o que tirou. */
+function tirarConstrucoes(construcoes: Record<string, number>, q: number): Record<string, number> {
+  const total = Object.values(construcoes).reduce((s, n) => s + n, 0);
+  const tiradas: Record<string, number> = {};
+  if (q <= 0 || total <= 0) return tiradas;
+  const alvo = Math.min(q, total);
+  const partes = Object.entries(construcoes).map(([t, n]) => ({ t, n, exato: (n * alvo) / total }));
+  let soma = 0;
+  for (const p of partes) {
+    tiradas[p.t] = Math.floor(p.exato);
+    soma += tiradas[p.t];
+  }
+  for (const p of [...partes].sort((a, b) => (b.exato % 1) - (a.exato % 1))) {
+    if (soma >= alvo) break;
+    if (tiradas[p.t] < p.n) {
+      tiradas[p.t] += 1;
+      soma += 1;
+    }
+  }
+  for (const [t, n] of Object.entries(tiradas)) {
+    construcoes[t] -= n;
+    if (n === 0) delete tiradas[t];
+  }
+  return tiradas;
+}
+
 function construcoesPerdidas(
   construcoes: Record<string, number>,
   frac: number,

@@ -18,7 +18,7 @@
     "proprio": true,
     "sigla": "LEG",
     "noAlcance": false,
-    "valor": 471
+    "valor": 458
    },
    {
     "posicao": 2,
@@ -57,7 +57,7 @@
     "proprio": false,
     "sigla": "HRD",
     "noAlcance": true,
-    "valor": 318
+    "valor": 330
    }
   ],
   "voce": {
@@ -71,7 +71,7 @@
    "proprio": true,
    "sigla": "LEG",
    "noAlcance": false,
-   "valor": 471
+   "valor": 458
   }
  },
  "estratego": {
@@ -87,7 +87,7 @@
     "proprio": true,
     "sigla": "LEG",
     "noAlcance": false,
-    "valor": 1045
+    "valor": 1017
    },
    {
     "posicao": 2,
@@ -126,7 +126,7 @@
     "proprio": false,
     "sigla": "HRD",
     "noAlcance": true,
-    "valor": 969
+    "valor": 968
    }
   ],
   "voce": {
@@ -140,7 +140,7 @@
    "proprio": true,
    "sigla": "LEG",
    "noAlcance": false,
-   "valor": 1045
+   "valor": 1017
   }
  },
  "arrasados": {
@@ -432,7 +432,7 @@
     "proprio": true,
     "sigla": "LEG",
     "noAlcance": false,
-    "valor": 4
+    "valor": 3
    },
    {
     "posicao": 2,
@@ -485,7 +485,7 @@
    "proprio": true,
    "sigla": "LEG",
    "noAlcance": false,
-   "valor": 4
+   "valor": 3
   }
  },
  "aliancas": {
@@ -496,8 +496,8 @@
     "nome": "Legião do Leste",
     "sigla": "LEG",
     "membros": 2,
-    "valor": 803,
-    "eloMedio": 1023,
+    "valor": 790,
+    "eloMedio": 1009,
     "propria": true
    },
    {
@@ -506,8 +506,8 @@
     "nome": "Horda do Norte",
     "sigla": "HRD",
     "membros": 1,
-    "valor": 318,
-    "eloMedio": 969,
+    "valor": 330,
+    "eloMedio": 968,
     "propria": false
    }
   ],
@@ -517,8 +517,8 @@
    "nome": "Legião do Leste",
    "sigla": "LEG",
    "membros": 2,
-   "valor": 803,
-   "eloMedio": 1023,
+   "valor": 790,
+   "eloMedio": 1009,
    "propria": true
   }
  }

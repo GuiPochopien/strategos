@@ -163,6 +163,9 @@ class RelatorioTela extends StatelessWidget {
                         ('Províncias tomadas', inteiro(g.provincias)),
                         ('Construções que mudaram de dono', _lista(g.construcoesRecebidas)),
                         ('Construções destruídas', _lista(g.construcoesDestruidas)),
+                        if ((g.provinciasArrasadas ?? 0) > 0)
+                          ('Províncias vazias arrasadas', inteiro(g.provinciasArrasadas!)),
+                        if (g.provinciasPreservadas case final p?) ('Ficaram com o defensor', inteiro(p)),
                       ],
                       if (g.fator < 1) ('Ganhos reduzidos (alvo atacado há pouco)', '×${decimal(g.fator, casas: 2)}'),
                     ],

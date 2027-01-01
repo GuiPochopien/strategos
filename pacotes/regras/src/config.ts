@@ -345,7 +345,12 @@ export interface Config {
    */
   energia: ConfigEnergia | null;
   /** Prêmio da defesa vencida e recuperação da moral (decisão 41); null nos rounds antigos. */
-  combateNovo: { moralRecupera: { porDia: number; ate: number }; premioDefesa: ConfigPremioDefesa } | null;
+  combateNovo: {
+    /** Decisão 50: invasão pela faixa atingida (null = a regra de antes: tudo o que é tomado vai ao atacante). */
+    invasaoFaixa: ConfigInvasaoFaixa | null;
+    moralRecupera: { porDia: number; ate: number };
+    premioDefesa: ConfigPremioDefesa;
+  } | null;
   /** Erro extra do espião e "parecer fraco" (decisão 42); null nos rounds antigos. */
   engano: { erroExtra: number; fatorVisto: number; horas: number; reveladoComChance: number } | null;
 }
@@ -389,6 +394,18 @@ export interface ConfigEnergia {
   acoes: Record<string, number>;
   /** Unidades treinadas por turno gasto (`treino_por_turno`); sem ele, treinar não tem lote. */
   treinoPorTurno: number | null;
+  /** Decisão 50: soldados já no exército que somam +1 turno por lote de treino (null = custo fixo). */
+  treinoCrescimento: number | null;
+}
+
+export interface ConfigInvasaoFaixa {
+  porR: number;
+  max: number;
+  destruidas: number;
+  destruidasExtraVazias: number;
+  atacanteBase: number;
+  atacantePorR: number;
+  atacanteMax: number;
 }
 
 export interface ConfigPremioDefesa {
@@ -1158,6 +1175,7 @@ function aplicarModoNovo(json: Obj, config: Config): void {
       turnosAtaqueAntigo: config.acoesTurnos["atacar"],
       acoes,
       treinoPorTurno: "treino_por_turno" in obj(json, "energia") ? num(json, "energia.treino_por_turno") : null,
+      treinoCrescimento: "treino_crescimento" in obj(json, "energia") ? num(json, "energia.treino_crescimento") : null,
     };
     // O contador de turnos do império vira a energia; as ações que não estão na lista não gastam nada.
     config.turnos = {
@@ -1180,7 +1198,19 @@ function aplicarModoNovo(json: Obj, config: Config): void {
     config.combate.invasao.max = num(json, `${b}.invasao.max`);
     config.combate.moralVitoria = num(json, `${b}.moral_vitoria`);
     config.combate.limiteAtaquesSofridosPorDia = num(json, `${b}.limite_ataques_sofridos_por_dia`);
+    const f = `${b}.invasao_faixa`;
     config.combateNovo = {
+      invasaoFaixa: "invasao_faixa" in obj(json, b)
+        ? {
+          porR: num(json, `${f}.por_R`),
+          max: num(json, `${f}.max`),
+          destruidas: num(json, `${f}.destruidas`),
+          destruidasExtraVazias: num(json, `${f}.destruidas_extra_vazias`),
+          atacanteBase: num(json, `${f}.atacante_base`),
+          atacantePorR: num(json, `${f}.atacante_por_R`),
+          atacanteMax: num(json, `${f}.atacante_max`),
+        }
+        : null,
       moralRecupera: { porDia: num(json, `${b}.moral_recupera.por_dia`), ate: num(json, `${b}.moral_recupera.ate`) },
       premioDefesa: {
         tropasEnviadas: num(json, `${b}.premio_defesa.tropas_enviadas`),

@@ -24,11 +24,11 @@
    "provinciasTomadas": 0,
    "entreInimigos": false,
    "papel": "ataque",
-   "prestigio": 12.253173741161332,
+   "prestigio": 11.69076613054707,
    "enganoFuncionou": false
   },
   {
-   "id": "tregua-27",
+   "id": "tregua-33",
    "em": "2026-12-06T10:00:00.000Z",
    "tipo": "tregua",
    "imperio": {
@@ -40,11 +40,63 @@
    }
   },
   {
-   "id": "sabotagem-2",
+   "id": "sabotagem-6",
    "em": "2026-12-06T10:00:00.000Z",
    "tipo": "sabotagem_sofrida",
    "sucesso": true,
    "sabotador": null
+  },
+  {
+   "id": "sabotagem-5",
+   "em": "2026-12-06T10:00:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "sigla": "HRD"
+   }
+  },
+  {
+   "id": "sabotagem-4",
+   "em": "2026-12-06T10:00:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "sigla": "HRD"
+   }
+  },
+  {
+   "id": "sabotagem-3",
+   "em": "2026-12-06T10:00:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "sigla": "HRD"
+   }
+  },
+  {
+   "id": "sabotagem-2",
+   "em": "2026-12-06T10:00:00.000Z",
+   "tipo": "sabotagem_sofrida",
+   "sucesso": false,
+   "sabotador": {
+    "id": "8",
+    "nome": "Liga do Norte",
+    "civilizacao": "roma",
+    "civilizacaoNome": "Roma",
+    "sigla": "HRD"
+   }
   },
   {
    "id": "entrada-9",
@@ -163,7 +215,7 @@
    "enganoFuncionou": false
   },
   {
-   "id": "espionagem-3",
+   "id": "espionagem-5",
    "em": "2026-12-06T05:10:00.000Z",
    "tipo": "espionagem_sofrida",
    "espiao": {
@@ -236,11 +288,11 @@
     "sigla": null
    },
    "tipoAtaque": "saque",
-   "atacanteVenceu": true,
+   "atacanteVenceu": false,
    "provinciasTomadas": 0,
    "entreInimigos": false,
    "papel": "ataque",
-   "prestigio": 11.7721518629975,
+   "prestigio": 0,
    "enganoFuncionou": false
   },
   {

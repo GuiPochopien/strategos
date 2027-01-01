@@ -276,13 +276,21 @@
       "construir": 1, "explorar": 1, "demolir": 0, "treinar": 1, "reforcar_muralha": 1, "exercicio": 1
     },
     "treino_por_turno": 5,
+    "_treino_crescimento": "decisão 50: cada treino_crescimento soldados que o império já tem (10.000 na tela) somam +1 turno a cada treino_por_turno unidades; cada lote paga pelo tamanho do exército naquele ponto, então dispensar e treinar de novo nunca sai mais barato",
+    "treino_crescimento": 100,
     "_nota_acoes": "construir, explorar, demolir e muralha gastam por unidade (demolir 0: sem turnos, decisão do dono); treinar gasta 1 a cada treino_por_turno unidades (somando os tipos); dispensar não gasta"
   },
   "combate_novo": {
     "invasao": { "por_R": 0.04, "max": 0.08 },
+    "_invasao_faixa": "decisão 50: a vitória atinge uma faixa de províncias (por_R × R, até max); nela, destruidas (+ destruidas_extra_vazias × a fração de províncias vazias do defensor) perdem a construção, ou, se vazias, são arrasadas (o defensor perde a província); atacante_base + atacante_por_R × (R − 1), até atacante_max, vão para o atacante com a construção; o resto fica com o defensor",
+    "invasao_faixa": {
+      "por_R": 0.05, "max": 0.15, "destruidas": 0.1, "destruidas_extra_vazias": 0.1,
+      "atacante_base": 0.2, "atacante_por_R": 0.1, "atacante_max": 0.4
+    },
     "moral_vitoria": 2,
     "moral_recupera": { "por_dia": 4, "ate": 60 },
-    "limite_ataques_sofridos_por_dia": 1,
+    "_limite_ataques": "decisão 50: o jogo é sobre guerra; subiu de 1 para 5 (a rever no balanceamento)",
+    "limite_ataques_sofridos_por_dia": 5,
     "premio_defesa": { "tropas_enviadas": 0.05, "ouro": 0.05, "max_sobreviventes": 0.5 }
   },
   "engano": { "erro_extra": 0.25, "fator_visto": 0.5, "horas": 24, "revelado_com_chance": 0.8 }

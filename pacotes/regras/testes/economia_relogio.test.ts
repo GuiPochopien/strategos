@@ -1,5 +1,5 @@
 /** Economia pelo relógio (decisão 39): os casos de referência do documento do dono e as regras de falta. */
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import { configRelogio, quase } from "./ajuda.ts";
 import { criarImperio } from "../src/inicio.ts";
 import type { Contexto, EstadoImperio } from "../src/estado.ts";
@@ -11,7 +11,7 @@ import {
   tetoArmazem,
   turnoRelogio,
 } from "../src/economia_relogio.ts";
-import { executarLote, limiteEspioes, limiteExercito } from "../src/acoes.ts";
+import { executarLote, limiteEspioes, limiteExercito, turnosTreino } from "../src/acoes.ts";
 import { RECURSOS } from "../src/config.ts";
 import { pib } from "../src/ranking.ts";
 
@@ -155,9 +155,29 @@ Deno.test("treinar gasta 1 turno a cada `treino_por_turno` unidades (somando os 
   const e = imperio(20, 2000, { quartel: 1 });
   const r = executarLote(config, e, ctx, { acao: "treinar", tropas: { infantaria: 12, arqueiros: 3 }, n: 15 });
   if (!r.ok) throw new Error(r.mensagem);
-  assertEquals(r.turnosGastos, Math.ceil(15 / config.energia!.treinoPorTurno!));
+  assertEquals(r.turnosGastos, turnosTreino(config, e, 15));
   const d = executarLote(config, r.estado, ctx, { acao: "dispensar", tipo: "infantaria", n: 2 });
   assertEquals(d.ok ? d.turnosGastos : null, 0);
+});
+
+Deno.test("treino: os turnos crescem com o exército e dispensar para treinar nunca compensa (decisão 50)", () => {
+  const L = config.energia!.treinoPorTurno!, S = config.energia!.treinoCrescimento!;
+  const com = (soldados: number) => ({ ...imperio(20, 100000, {}), tropas: { infantaria: soldados } });
+  assertEquals(turnosTreino(config, com(0), L), 1); // o primeiro lote custa como antes
+  assertEquals(turnosTreino(config, com(0), 10 * L), 13); // 10 lotes: 10 + 0,05 × 45
+  assertEquals(turnosTreino(config, com(S), L), 2); // exército de S: cada lote custa 2
+  assertEquals(turnosTreino(config, com(5 * S), 10 * L), 63);
+  // de 500 para 550: 63 turnos; dispensar tudo e voltar a 550: muito mais
+  assert(turnosTreino(config, com(0), 5.5 * S) > 6 * turnosTreino(config, com(5 * S), 10 * L));
+  // dividir em pedidos não barateia
+  const meio = turnosTreino(config, com(5 * S), 5 * L) + turnosTreino(config, com(5 * S + 5 * L), 5 * L);
+  assert(meio >= turnosTreino(config, com(5 * S), 10 * L));
+  // o máximo oferecido cabe nos turnos
+  const e = { ...com(5 * S), turnos: 30, recursos: { ouro: 1e7, comida: 1e7, pedra: 1e7, ferro: 1e7 } };
+  const r = executarLote(config, e, ctx, { acao: "treinar", tipo: "infantaria", n: 1000 });
+  if (r.ok) throw new Error("devia faltar turnos");
+  assertEquals(r.motivo, "turnos_insuficientes");
+  assert(turnosTreino(config, e, r.maximoPossivel) <= 30 && turnosTreino(config, e, r.maximoPossivel + 1) > 30);
 });
 
 Deno.test("espiões: fora do limite do exército, com limite próprio (decisão 50)", () => {

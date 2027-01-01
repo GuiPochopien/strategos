@@ -349,6 +349,7 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
           porHora: config.energia.porHora,
           acoes: config.energia.acoes,
           treinoPorTurno: config.energia.treinoPorTurno,
+          treinoCrescimento: config.energia.treinoCrescimento,
         }
         : null,
       /** Decisão 42: até quando o império parece fraco para os espiões, ou null. */
