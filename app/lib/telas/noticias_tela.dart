@@ -32,6 +32,10 @@ String _provincias(int n) => n == 1 ? '1 província' : '${inteiro(n)} província
         '${qtd(espioesPerdidos)} espiões perdidos.',
     .ruim,
   ),
+  NoticiaEspionagemFeita(:final alvo, :final chance) => (
+    'Seus espiões viram o exército de ${alvo.nome} (chance de ${percentual(chance)}).',
+    .bom,
+  ),
   NoticiaEspionagemFalhou(:final alvo, :final chance, :final espioesPerdidos) => (
     'Sua espionagem contra ${alvo.nome} falhou (chance de ${percentual(chance)}). '
         '${qtd(espioesPerdidos)} espiões perdidos.',

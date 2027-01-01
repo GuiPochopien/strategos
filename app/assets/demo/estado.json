@@ -4,7 +4,7 @@
   "nome": "Império do Leste",
   "civilizacao": "cartago",
   "civilizacaoNome": "Cartago",
-  "terreno": "floresta"
+  "terreno": "montanha"
  },
  "round": {
   "id": "1",
@@ -207,10 +207,10 @@
     "infantaria": 8
    },
    "saque": {
-    "ouro": 849,
-    "ferro": 287,
-    "pedra": 448,
-    "comida": 978
+    "ouro": 738,
+    "ferro": 250,
+    "pedra": 389,
+    "comida": 850
    }
   }
  ],
@@ -263,18 +263,18 @@
  },
  "estado": {
   "civilizacao": "cartago",
-  "terreno": "floresta",
+  "terreno": "montanha",
   "provincias": 24,
   "provinciasMax": 24,
   "recursos": {
-   "ouro": 5891,
-   "comida": 9101.338582677165,
-   "pedra": 4454.51968503937,
+   "ouro": 6575.358425196851,
+   "comida": 9102.338582677165,
+   "pedra": 4455.51968503937,
    "ferro": 3069
   },
   "populacao": 537,
   "moral": 79,
-  "prestigio": 58.588958103979124,
+  "prestigio": 56.7622560482689,
   "construcoes": {
    "mina": 3,
    "fazenda": 2,
@@ -282,7 +282,7 @@
   },
   "tropas": {
    "infantaria": 10,
-   "espioes": 25,
+   "espioes": 15,
    "arqueiros": 0,
    "cavalaria": 0
   },
@@ -304,8 +304,8 @@
   "provinciasLivres": 16,
   "capacidadePopulacao": 540,
   "producaoPorTurno": {
-   "ouro": 23,
-   "comida": 35,
+   "ouro": 28,
+   "comida": 36,
    "pedra": 30,
    "ferro": 14
   },
@@ -335,7 +335,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -27.099999999999998
+      "valor": -22.099999999999998
      }
     ],
     "comida": [
@@ -357,7 +357,7 @@
      },
      {
       "fonte": "tropas",
-      "valor": -14.4
+      "valor": -13.4
      },
      {
       "fonte": "populacao",
@@ -388,8 +388,8 @@
   },
   "economia": {
    "saldoPorTurno": {
-    "ouro": 23,
-    "comida": 35,
+    "ouro": 28,
+    "comida": 36,
     "pedra": 30,
     "ferro": 14
    },
@@ -530,7 +530,7 @@
     {
      "recurso": "ouro",
      "tipo": "cheio",
-     "msAte": 62400000
+     "msAte": 22800000
     }
    ]
   },
@@ -622,17 +622,18 @@
   ],
   "turnosMaximo": 100,
   "moralMaximo": 100,
-  "riquezaPorTurno": 98.5,
+  "riquezaPorTurno": 104,
   "msAteProximoTurno": 240000,
   "desgaste": {
    "msAteVirada": 60600000,
-   "prestigio": -1.7576687431193747,
+   "prestigio": -1.702867681448069,
    "muralha": -1,
    "moral": 0
   },
   "militar": {
    "soldados": 40,
    "limiteExercito": 53,
+   "limiteEspioes": 16,
    "tiposTropa": [
     "cerco",
     "espioes",
@@ -747,9 +748,9 @@
  },
  "exibir": {
   "recursos": {
-   "ouro": 5891,
-   "comida": 9101,
-   "pedra": 4454,
+   "ouro": 6575,
+   "comida": 9102,
+   "pedra": 4455,
    "ferro": 3069
   },
   "populacao": 537

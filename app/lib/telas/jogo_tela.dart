@@ -384,6 +384,7 @@ class _JogoTelaState extends State<JogoTela> {
                   sair: widget.sair,
                 ),
                 if (_acabou(e)) _FaixaFim(abrir: _abrirEncerramento),
+                _FaixaProtecao(estado: e),
                 if (snap.hasError)
                   _Erro(mensagem: '${snap.error}', tentar: _recarregar, sair: widget.sair)
                 else
@@ -563,6 +564,43 @@ class _FaixaFim extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Decisão 50: a trégua (ou a proteção de novato) sempre à vista, em todas as abas, com a hora em que acaba.
+class _FaixaProtecao extends StatelessWidget {
+  const _FaixaProtecao({required this.estado});
+
+  final EstadoImperio estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final agora = DateTime.now();
+    final texto = switch ((estado.treguaAte, estado.protegidoAte)) {
+      (final t?, _) when agora.isBefore(t) => 'Trégua até ${dataHora(t)}: ninguém ataca você',
+      (_, final p) when agora.isBefore(p) => 'Proteção de novato até ${dataHora(p)}',
+      _ => null,
+    };
+    if (texto == null) return const SizedBox.shrink();
+    return Container(
+      key: const Key('faixa_protecao'),
+      color: Cores.avisoFundo,
+      padding: const .symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.shield_outlined, size: 16, color: Cores.ouroVelho),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              texto,
+              maxLines: 1,
+              overflow: .ellipsis,
+              style: const TextStyle(fontSize: 12.5, fontWeight: .w600, color: Cores.textoMedio),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// "TURNOS 56/108" e a contagem até o próximo; ao chegar a zero, pede o estado de novo.

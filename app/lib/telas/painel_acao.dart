@@ -563,6 +563,7 @@ class MensagemRecusa extends StatelessWidget {
     'turnos_insuficientes' => (.falta, 'Faltam turnos. Você tem ${inteiro(turnos)}.'),
     'sem_provincia_livre' => (.falta, 'Falta província livre. Explore para ganhar mais.'),
     'limite_exercito' => (.falta, 'Falta população: o exército chegou ao limite.'),
+    'limite_espioes' => (.falta, 'Falta população: os espiões chegaram ao limite (uma parte da população).'),
     'muralha_no_maximo' => (.atencao, 'Atenção: a muralha já está no nível máximo.'),
     'limite_diario' => (.atencao, 'Atenção: o exercício de hoje já foi feito. Volte amanhã.'),
     // pedido mal formado ("campo n deve ser…"): quase sempre app e servidor em versões diferentes

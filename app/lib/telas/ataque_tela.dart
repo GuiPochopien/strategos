@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +72,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     for (final c in _quantidades.values) {
       c.dispose();
     }
@@ -92,7 +95,27 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     formacao: widget.estado.formacoesGerais ? _formacao : null,
   );
 
-  void _mudou(VoidCallback f) => setState(() {
+  /// Decisão 50: o custo é pedido sozinho ao servidor, um pouco depois da última mudança (sem "Ver custo").
+  Timer? _timer;
+  int _geracao = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _agendarCusto();
+  }
+
+  void _agendarCusto() {
+    _timer?.cancel();
+    if (_totalEnviado > 0 && !_foraDoPasso) _timer = Timer(const Duration(milliseconds: 300), _verCusto);
+  }
+
+  void _mudou(VoidCallback f) {
+    _mudar(f);
+    _agendarCusto();
+  }
+
+  void _mudar(VoidCallback f) => setState(() {
     f();
     // a formação escolhida deixa de valer se as tropas mudarem e não tiverem mais a parte mínima pedida
     final formacao = widget.estado.combate.formacoesAtaque.where((x) => x.id == _formacao).firstOrNull;
@@ -145,10 +168,35 @@ class _AtaqueTelaState extends State<AtaqueTela> {
     });
   }
 
-  Future<void> _verCusto() => _executar(() async {
+  Future<void> _verCusto() async {
     final pedido = _pedido;
-    _previa = (pedido, await widget.api.previaCombate(pedido));
-  });
+    final geracao = ++_geracao;
+    try {
+      final r = await widget.api.previaCombate(pedido);
+      if (mounted && geracao == _geracao) setState(() => _previa = (pedido, r));
+    } on ErroJogo catch (e) {
+      if (mounted && geracao == _geracao) setState(() => _erro = e.mensagem);
+    }
+  }
+
+  /// Decisão 50: em trégua dá para atacar, mas a trégua acaba; pergunta antes.
+  Future<void> _atacar(CombateAceito previa, Atacar pedido) async {
+    if (previa.encerraTregua) {
+      final sim = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Encerrar a trégua?'),
+          content: const Text('Atacar encerra a sua trégua agora: você volta a poder ser atacado.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Voltar')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Atacar mesmo assim')),
+          ],
+        ),
+      );
+      if (sim != true || !mounted) return;
+    }
+    await _confirmar(pedido);
+  }
 
   Future<void> _confirmar(Atacar pedido) => _executar(() async {
     final r = await widget.api.acaoCombate(pedido);
@@ -387,6 +435,13 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                       'Até lá, não defendem o império.',
                     ),
                   ],
+                  if (resultado.encerraTregua) ...[
+                    const SizedBox(height: 8),
+                    const Aviso(
+                      titulo: 'Fim da trégua',
+                      texto: 'Atacar agora encerra a sua trégua: você volta a poder ser atacado.',
+                    ),
+                  ],
                   if (resultado.encerraProtecao) ...[
                     const SizedBox(height: 8),
                     const Aviso(
@@ -400,7 +455,7 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                     balaoNoTopo: true,
                     texto: 'Tudo pronto: toque para atacar.',
                     child: FilledButton(
-                      onPressed: _ocupado ? null : () => _confirmar(pedido),
+                      onPressed: _ocupado ? null : () => _atacar(resultado, pedido),
                       child: Text('Atacar com ${qtd(pedido.tropas.values.fold(0, (a, b) => a + b))}'),
                     ),
                   ),
@@ -418,16 +473,11 @@ class _AtaqueTelaState extends State<AtaqueTela> {
                 },
               ),
             }
+          else if (_totalEnviado == 0)
+            const Text('Escolha as tropas que vão no ataque.', style: estiloNota)
           else
-            AlvoGuia(
-              ativo: guiado && !faltaComposicao && _totalEnviado > 0,
-              balaoNoTopo: true,
-              texto: 'Todas as tropas já vão no ataque. Toque para ver o custo antes de confirmar.',
-              child: OutlinedButton(
-                onPressed: _totalEnviado > 0 && !_foraDoPasso && !_ocupado ? _verCusto : null,
-                child: Text('Ver custo: ${qtd(_totalEnviado)} soldados, ${c.turnosAtaque} turnos'),
-              ),
-            ),
+            // o custo está a caminho: o botão já aparece, esperando a resposta do servidor
+            FilledButton(onPressed: null, child: Text('Atacar com ${qtd(_totalEnviado)}')),
           if (_erro case final e?) Padding(padding: const .only(top: 8), child: Mensagem(.falta, e)),
         ],
       ),

@@ -72,6 +72,12 @@ sealed class Noticia {
         sabotadaAte: j['sabotadaAte'] == null ? null : DateTime.parse(j['sabotadaAte'] as String),
         espioesPerdidos: _i(j['espioesPerdidos']),
       ),
+      'espionagem_feita' => NoticiaEspionagemFeita(
+        id: id,
+        em: em,
+        alvo: c('alvo'),
+        chance: (j['chance'] as num?)?.toDouble() ?? 0,
+      ),
       'espionagem_falhou' => NoticiaEspionagemFalhou(
         id: id,
         em: em,
@@ -140,6 +146,14 @@ class NoticiaEspionagemSofrida extends Noticia {
   const NoticiaEspionagemSofrida({required super.id, required super.em, required this.espiao});
 
   final Citado espiao;
+}
+
+/// Só quem espionou vê: a própria espionagem que deu certo (decisão 50: todas entram no histórico).
+class NoticiaEspionagemFeita extends Noticia {
+  const NoticiaEspionagemFeita({required super.id, required super.em, required this.alvo, required this.chance});
+
+  final Citado alvo;
+  final double chance;
 }
 
 /// Só quem espionou vê: a própria espionagem que falhou.

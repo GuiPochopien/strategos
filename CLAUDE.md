@@ -417,6 +417,27 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
     - Sem a comparação de força (mais fraco, parecido, mais forte) na lista de alvos e no ranking: é trabalho do espião
       (o servidor ainda manda `forca` em /alvos; o app não mostra).
 
+50. Etapa 6 do reteste (decisões do dono, 01/01/2027):
+    - Construções: sexto quadro "Províncias livres" na grade.
+    - Espiões fora do limite do exército, com limite próprio: `economia_relogio.espioes.fracao_populacao` (3% da
+      população; regras `limiteEspioes`, recusa `limite_espioes`; /estado traz `militar.limiteEspioes`, null no modo antigo).
+    - Estratagema: "Usar" aceso (carmim) quando dá; depois "Usado" apagado, com "Ativo até".
+    - Faixa fixa no topo de todas as abas: "Trégua até HH:MM" ou "Proteção de novato até…".
+    - Em trégua dá para atacar (invasão e saque): `tregua.atacar_encerra`; a trégua acaba na hora (prévia e resposta com
+      `encerraTregua`) e o app pergunta antes ("Atacar encerra a sua trégua agora").
+    - Os impérios de treino simulam jogadores: espionar, sabotar e atacar um deles também encerra a proteção e a trégua
+      (`espionagem.vale_contra_treino`; trocou a decisão 26 nos rounds com a chave). Os testes antigos desligam as duas.
+    - Folha do ataque: o custo vem sozinho (sem "Ver custo") e o botão "Atacar com N" fica sempre à vista.
+    - Histórico: todas as espionagens de quem espionou (notícia `espionagem_feita`, além da `espionagem_falhou`);
+      a página do alvo recarrega o histórico depois de espionar, sabotar ou atacar; o aviso da última falha some depois
+      de um sucesso. A folha do resultado rola (a do espião estourava em telas baixas).
+    - Alianças: os aliados veem só o resumo das minhas espionagens (a força da defesa, `resumo: true`, sem tropas, formação
+      e marcha); a força estimada do ataque usa só os próprios espiões. Domínio mínimo para pedir entrada
+      ({acao: "alianca", op: "minimo", dominio}, permissão da descrição; recusa `dominio_baixo`; coluna
+      `aliancas.dominio_minimo`; a lista mostra o mínimo e o painel sem aliança traz `meuDominio`). Convidar lista todos os
+      impérios do round sem aliança (`semAlianca` no painel de quem convida), com busca pelo nome.
+    - A propor ao dono: treino que fica mais caro em turnos com o império grande e invasão menos severa.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -587,7 +608,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 5 feitas (decisões 45 a 49). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 6 feitas (decisões 45 a 50). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

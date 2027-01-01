@@ -4,6 +4,7 @@
   "nome": "Legião do Leste",
   "sigla": "LEG",
   "descricao": "Defesa mútua e saques combinados. Avise no mural antes de atacar.",
+  "dominioMinimo": 0,
   "criadaEm": "2026-12-06T10:00:00.000Z",
   "cargo": "lider",
   "permissoes": [
@@ -23,7 +24,7 @@
     "nome": "Império do Leste",
     "civilizacao": "cartago",
     "provincias": 24,
-    "prestigio": 58,
+    "prestigio": 56,
     "cargo": "lider",
     "entrouEm": "2026-12-06T10:00:00.000Z",
     "eu": true
@@ -50,6 +51,14 @@
      "civilizacao": "egito",
      "provincias": 20
     }
+   }
+  ],
+  "semAlianca": [
+   {
+    "id": "10",
+    "nome": "Vila Nova",
+    "civilizacao": "egito",
+    "provincias": 20
    }
   ],
   "inimigos": [
@@ -86,6 +95,7 @@
    "id": "1",
    "nome": "Legião do Leste",
    "sigla": "LEG",
+   "dominioMinimo": 0,
    "membros": 2,
    "lider": "Império do Leste"
   },
@@ -93,6 +103,7 @@
    "id": "2",
    "nome": "Horda do Norte",
    "sigla": "HRD",
+   "dominioMinimo": 0,
    "membros": 1,
    "lider": "Liga do Norte"
   }

@@ -144,6 +144,43 @@ void main() {
     expect(find.textContaining('Feito: a aliança [AUR] Liga Áurea foi criada.'), findsOneWidget);
   });
 
+  testWidgets('convidar: todos os impérios sem aliança, com busca (decisão 50)', (tester) async {
+    final api = await abrirAlianca(tester);
+    final livre = minha.semAlianca.first;
+    await tester.ensureVisible(find.byKey(const Key('convidar')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('convidar')));
+    await navegar(tester);
+    expect(find.text('Convidar ${livre.nome}'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('busca_convidar')), 'zzz');
+    await tester.pump();
+    expect(find.text('Nenhum império sem aliança com esse nome.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('busca_convidar')), livre.nome.substring(0, 3));
+    await tester.pump();
+    await tester.tap(find.text('Convidar ${livre.nome}'));
+    await navegar(tester);
+    expect(api.pedidosAlianca.last, {'rota': 'acao', 'acao': 'alianca', 'op': 'convidar', 'imperio': livre.id});
+  });
+
+  testWidgets('sem aliança: abaixo do Domínio mínimo, sem "Pedir para entrar" (decisão 50)', (tester) async {
+    await abrirAlianca(
+      tester,
+      painel: () {
+        final p = semAlianca();
+        return {
+          ...p,
+          'meuDominio': 10,
+          'aliancas': [
+            for (final a in p['aliancas'] as List) {...a as Map<String, dynamic>, 'dominioMinimo': 1000},
+          ],
+        };
+      },
+    );
+    expect(find.text('Pedir para entrar'), findsNothing);
+    expect(find.text('Seu Domínio: 10'), findsWidgets);
+    expect(find.textContaining('pede Domínio 1.000'), findsWidgets);
+  });
+
   test('notícias de alianças e de guerra', () {
     final textos = noticiasDoJson(respostaDemo('noticias')).map((n) => textoNoticia(n).$1).toList();
     expect(textos, contains(startsWith('Império do Leste criou a aliança [LEG]')));

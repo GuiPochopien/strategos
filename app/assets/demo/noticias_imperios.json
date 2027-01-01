@@ -26,7 +26,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 14.097037609802872,
+     "prestigio": 12.253173741161332,
      "enganoFuncionou": false
     },
     {
@@ -52,7 +52,7 @@
      "provinciasTomadas": 0,
      "entreInimigos": false,
      "papel": "ataque",
-     "prestigio": 11.754459272346656,
+     "prestigio": 11.7721518629975,
      "enganoFuncionou": false
     }
    ]
@@ -72,10 +72,23 @@
       "sigla": null
      },
      "sucesso": true,
-     "chance": 0.7763975155279503,
+     "chance": 0.6756756756756757,
      "corteProducao": 0.15,
      "sabotadaAte": "2026-12-06T04:00:00.000Z",
      "espioesPerdidos": 0
+    },
+    {
+     "id": "espionagem-feita-1",
+     "em": "2026-12-05T21:00:00.000Z",
+     "alvo": {
+      "id": "2",
+      "nome": "Treino 20",
+      "civilizacao": "egito",
+      "civilizacaoNome": "Egito",
+      "sigla": null
+     },
+     "tipo": "espionagem_feita",
+     "chance": 0.7225433526011561
     }
    ]
   },
@@ -118,7 +131,7 @@
    "imperio": "8",
    "noticias": [
     {
-     "id": "tregua-28",
+     "id": "tregua-27",
      "em": "2026-12-06T10:00:00.000Z",
      "tipo": "tregua",
      "imperio": {

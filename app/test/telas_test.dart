@@ -458,7 +458,7 @@ void main() {
       expect(find.text(efeitoEstratagema(e.estratagemas, tipo)), findsOneWidget);
     }
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Usar').at(1)); // fortificar
+    await tester.tap(find.widgetWithText(FilledButton, 'Usar').at(1)); // fortificar (aceso, decisão 50)
     await esperar(tester);
     expect(api.pedidosEstratagema.last, {'rota': 'previa', 'acao': 'estratagema', 'tipo': 'fortificar'});
     expect(find.text('Dura até'), findsOneWidget);

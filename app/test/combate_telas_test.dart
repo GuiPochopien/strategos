@@ -106,6 +106,15 @@ void main() {
     expect(find.textContaining('Feito: trégua até'), findsOneWidget);
   });
 
+  testWidgets('faixa da trégua no topo de todas as abas (decisão 50)', (tester) async {
+    final fim = DateTime.now().add(const Duration(hours: 3));
+    await abrirLogado(tester, ajustarEstado: (e) => e['treguaAte'] = fim.toUtc().toIso8601String());
+    expect(find.text('Trégua até ${dataHora(fim)}: ninguém ataca você'), findsOneWidget);
+    await tester.tap(find.text('Exército').last);
+    await tester.pump();
+    expect(find.byKey(const Key('faixa_protecao')), findsOneWidget);
+  });
+
   testWidgets('oponente: relatório válido e espionar de novo', (tester) async {
     final api = await abrirAtacar(tester);
     final novo = RelatorioEspionagem.fromJson({
@@ -217,7 +226,8 @@ void main() {
     };
     // decisão 34: sem escolha de formação; a da civilização (os mercenários de Cartago) vale sozinha
     expect(find.textContaining('vale a Mercenários da sua civilização'), findsOneWidget);
-    await tester.tap(find.textContaining('Ver custo'));
+    // decisão 50: o custo é pedido sozinho, um pouco depois da última mudança
+    await tester.pump(const Duration(milliseconds: 400));
     await esperar(tester);
     expect(api.pedidosCombate.last, {
       'rota': 'previa',

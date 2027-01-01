@@ -38,6 +38,9 @@ class _OponenteTelaState extends State<OponenteTela> {
   /// A última tentativa de espionagem que falhou nesta visita (aparece no quadro do espião).
   (DateTime, RelatorioEspionagem)? _falha;
 
+  /// Muda depois de cada ação, para o histórico embaixo ser pedido de novo (decisão 50).
+  int _versaoHistorico = 0;
+
   Future<void> _espionar() async {
     if (!GuiaControlador.permite(context, 'espionar')) return;
     final r = await confirmarCombate(
@@ -52,7 +55,12 @@ class _OponenteTelaState extends State<OponenteTela> {
     widget.aoMudar();
     final rel = r.espionagem;
     setState(() {
-      if (rel != null && rel.sucesso) _relatorio = (DateTime.now(), rel);
+      _versaoHistorico++;
+      // decisão 50: um sucesso apaga o aviso da última falha
+      if (rel != null && rel.sucesso) {
+        _relatorio = (DateTime.now(), rel);
+        _falha = null;
+      }
       if (rel != null && !rel.sucesso) _falha = (DateTime.now(), rel);
     });
     if (rel == null) return;
@@ -74,11 +82,13 @@ class _OponenteTelaState extends State<OponenteTela> {
     List<(String, String)> linhas = const [],
   }) => showModalBottomSheet<void>(
     context: context,
+    // a folha rola e pode crescer: o relatório do espião não cabia em telas baixas (decisão 50)
+    isScrollControlled: true,
     backgroundColor: Cores.fundo,
     shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
     showDragHandle: true,
     builder: (context) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const .fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: .min,
@@ -113,6 +123,7 @@ class _OponenteTelaState extends State<OponenteTela> {
     );
     if (r == null || !mounted) return;
     widget.aoMudar();
+    setState(() => _versaoHistorico++);
     final rel = r.sabotagem;
     if (rel == null) return;
     await _mostrarResultado(
@@ -138,6 +149,7 @@ class _OponenteTelaState extends State<OponenteTela> {
         ),
       ),
     );
+    if (mounted) setState(() => _versaoHistorico++);
   }
 
   @override
@@ -265,7 +277,7 @@ class _OponenteTelaState extends State<OponenteTela> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                HistoricoPublico(api: widget.api, imperio: a.id),
+                HistoricoPublico(key: ValueKey(_versaoHistorico), api: widget.api, imperio: a.id),
               ],
             ),
           ),

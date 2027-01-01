@@ -105,9 +105,11 @@ List<(String, String)> linhasEspionagem(RelatorioEspionagem r) {
       '${r.forcaDefesaEstimada == null ? '?' : inteiro(r.forcaDefesaEstimada!.round())}'
           '${r.margemErro == null ? '' : ' (±${percentual(r.margemErro!)})'}',
     ),
-    if (itens.isEmpty) ('Soldados', 'nenhum'),
+    // decisão 50: do aliado vem só o resumo
+    if (r.resumo) ('Tropas', 'só com os seus espiões'),
+    if (!r.resumo && itens.isEmpty) ('Soldados', 'nenhum'),
     for (final e in itens) (rotuloRecurso(e.key), percentual(e.value)),
-    ('Formação', nomeFormacao(r.formacaoDefesa)),
+    if (!r.resumo) ('Formação', nomeFormacao(r.formacaoDefesa)),
     if ((r.emMarcha ?? 0) > 0) ('Fora, em marcha', percentual(r.emMarcha!)),
     ('Chance', percentual(r.chance)),
   ];

@@ -315,7 +315,11 @@ class RelatorioEspionagem {
     required this.formacaoDefesa,
     required this.espioesPerdidos,
     this.emMarcha,
+    this.resumo = false,
   });
+
+  /// Decisão 50: relatório de um aliado, só com o resumo (a força da defesa), sem as tropas e a formação.
+  final bool resumo;
 
   final bool sucesso;
   final double chance;
@@ -345,6 +349,7 @@ class RelatorioEspionagem {
     formacaoDefesa: j['formacaoDefesa'] as String?,
     espioesPerdidos: _i(j['espioesPerdidos']),
     emMarcha: (j['emMarcha'] as num?)?.toDouble(),
+    resumo: j['resumo'] as bool? ?? false,
   );
 }
 

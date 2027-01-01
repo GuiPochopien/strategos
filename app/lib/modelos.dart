@@ -553,6 +553,7 @@ class Militar {
   const Militar({
     required this.soldados,
     required this.limiteExercito,
+    this.limiteEspioes,
     required this.tiposTropa,
     required this.custoTreino,
     required this.treinoPorLote,
@@ -574,6 +575,9 @@ class Militar {
 
   final int soldados;
   final int limiteExercito;
+
+  /// Limite próprio dos espiões (decisão 50); null num round antigo (sem limite).
+  final int? limiteEspioes;
   final List<String> tiposTropa;
 
   /// Custo de uma unidade, por tipo de tropa.
@@ -615,6 +619,7 @@ class Militar {
     return Militar(
       soldados: (j['soldados'] as num).toInt(),
       limiteExercito: (j['limiteExercito'] as num).toInt(),
+      limiteEspioes: (j['limiteEspioes'] as num?)?.toInt(),
       tiposTropa: _ordenar([for (final t in j['tiposTropa'] as List) t as String], ordemTropas),
       custoTreino: (j['custoTreino'] as Map<String, dynamic>).map((k, v) => MapEntry(k, _mapaNumeros(v))),
       treinoPorLote: (treino['porLote'] as num).toInt(),

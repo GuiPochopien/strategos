@@ -121,7 +121,9 @@ Deno.test("alianças no servidor", async (t) => {
       // decisão 50: Domínio mínimo para pedir entrada (só o líder muda)
       assertEquals((await al(bia, { op: "minimo", dominio: 5 })).motivo, "sem_permissao");
       assert((await al(ana, { op: "minimo", dominio: 1_000_000 })).ok);
-      assertEquals((await chamar("alianca", caio)).aliancas[0].dominioMinimo, 1_000_000);
+      const painelCaio = await chamar("alianca", caio);
+      assertEquals(painelCaio.aliancas[0].dominioMinimo, 1_000_000);
+      assert(painelCaio.meuDominio > 0);
       assertEquals((await al(caio, { op: "pedir", alianca: legiao })).motivo, "dominio_baixo");
       assert((await al(ana, { op: "minimo", dominio: 0 })).ok);
       const pd = await al(caio, { op: "pedir", alianca: legiao });

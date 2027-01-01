@@ -211,6 +211,8 @@ export async function painelAlianca(sql: Sql, jogadorId: string, agora: Date) {
       convites: convites.filter((x) => x.tipo === "convite").map(conviteParaImperio),
       pedidos: convites.filter((x) => x.tipo === "pedido").map(conviteParaImperio),
       horasParaEntrar: horasParaEntrar(config, saiu?.saiu_alianca_em?.getTime() ?? null, agora.getTime()),
+      // decisão 50: para o app esconder "Pedir para entrar" nas alianças que pedem mais
+      meuDominio: Math.floor(dominio(config, estadoAgora(config, imp, agora))),
       aliancas: todas,
       limites,
     };

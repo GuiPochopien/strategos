@@ -242,6 +242,8 @@ class ImperioPainel extends StatelessWidget {
             filhos: [
               for (final t in e.tiposConstrucao)
                 Indicador(rotulo: rotuloRecurso(t), valor: inteiro(e.construcoes[t] ?? 0)),
+              // decisão 50: onde ainda dá para construir
+              Indicador(rotulo: 'Províncias livres', valor: inteiro(e.provinciasLivres)),
             ],
           ),
           const SizedBox(height: 6),

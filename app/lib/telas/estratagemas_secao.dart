@@ -128,11 +128,19 @@ class _Linha extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton(
-          onPressed: usar,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), textStyle: const TextStyle(fontSize: 13)),
-          child: const Text('Usar'),
-        ),
+        // decisão 50: aceso (carmim) quando dá para usar; "Usado" depois de usado
+        if (usar != null)
+          FilledButton(
+            onPressed: usar,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 34), textStyle: const TextStyle(fontSize: 13)),
+            child: const Text('Usar'),
+          )
+        else
+          OutlinedButton(
+            onPressed: null,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), textStyle: const TextStyle(fontSize: 13)),
+            child: Text(situacao == null ? 'Usar' : 'Usado'),
+          ),
       ],
     ),
   );

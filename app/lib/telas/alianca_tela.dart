@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/jogo_api.dart';
@@ -171,10 +172,14 @@ class _AliancaPainelState extends State<AliancaPainel> {
           detalhe: [
             '${a.membros} de ${l.membrosMax} membros',
             if (a.lider case final lider?) 'líder: $lider',
+            if (a.dominioMinimo > 0) 'pede Domínio ${inteiro(a.dominioMinimo)}',
           ].join(' · '),
           acoes: [
             if (pedidas.contains(a.id))
               const Text('Pedido enviado', style: estiloNota)
+            // decisão 50: abaixo do mínimo, sem o botão (o servidor também recusa)
+            else if (p.meuDominio case final meu? when meu < a.dominioMinimo)
+              Text('Seu Domínio: ${inteiro(meu)}', style: estiloNota)
             else
               OutlinedButton(
                 key: Key('pedir_${a.id}'),
@@ -220,7 +225,11 @@ class _AliancaPainelState extends State<AliancaPainel> {
       ),
       const SizedBox(height: 4),
       Text(
-        'Você é ${a.cargo.rotulo.toLowerCase()} · ${a.membros.length} de ${l.membrosMax} membros',
+        [
+          'Você é ${a.cargo.rotulo.toLowerCase()}',
+          '${a.membros.length} de ${l.membrosMax} membros',
+          if (a.dominioMinimo > 0) 'pede Domínio ${inteiro(a.dominioMinimo)} para entrar',
+        ].join(' · '),
         style: estiloNota,
       ),
       if (a.descricao.isNotEmpty) ...[
@@ -349,6 +358,12 @@ class _AliancaPainelState extends State<AliancaPainel> {
                 key: const Key('editar_descricao'),
                 titulo: 'Editar descrição',
                 aoTocar: _ocupado ? null : () => _editarDescricao(context, a, l),
+              ),
+            if (a.pode(.descricao))
+              BotaoAcao(
+                key: const Key('dominio_minimo'),
+                titulo: 'Domínio mínimo',
+                aoTocar: _ocupado ? null : () => _editarMinimo(context, a),
               ),
             if (a.pode(.dissolver))
               BotaoAcao(
@@ -480,12 +495,17 @@ class _AliancaPainelState extends State<AliancaPainel> {
   Future<bool> _escrever(String texto) => _executar(EscreverNoMural(texto), 'recado no mural.');
 
   Future<void> _convidar(BuildContext context, MinhaAlianca a) async {
-    final escolhido = await showModalBottomSheet<Alvo>(
+    final escolhido = await showModalBottomSheet<ImperioSemAlianca>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Cores.fundo,
       shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
-      builder: (_) => _FolhaConvidar(api: widget.api, convidados: {for (final c in a.convites) c.imperioId}),
+      builder: (_) => _FolhaConvidar(
+        imperios: [
+          for (final i in a.semAlianca)
+            if (!a.convites.any((c) => c.imperioId == i.id)) i,
+        ],
+      ),
     );
     if (escolhido != null) await _executar(ConvidarImperio(escolhido.id), 'convite enviado para ${escolhido.nome}.');
   }
@@ -544,6 +564,32 @@ class _AliancaPainelState extends State<AliancaPainel> {
           _FolhaTexto(titulo: 'DESCRIÇÃO', inicial: a.descricao, limite: l.textoMax, botao: 'Salvar descrição'),
     );
     if (texto != null) await _executar(MudarDescricao(texto), 'descrição salva.');
+  }
+
+  /// Decisão 50: quem tem Domínio abaixo do mínimo não pode pedir para entrar.
+  Future<void> _editarMinimo(BuildContext context, MinhaAlianca a) async {
+    final texto = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Cores.fundo,
+      shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
+      builder: (_) => _FolhaTexto(
+        titulo: 'DOMÍNIO MÍNIMO',
+        inicial: a.dominioMinimo == 0 ? '' : '${a.dominioMinimo}',
+        limite: 9,
+        botao: 'Salvar mínimo',
+        numero: true,
+        nota: 'Quem tem Domínio menor não pode pedir para entrar. Deixe vazio para aceitar pedidos de todos.',
+      ),
+    );
+    if (texto == null) return;
+    final n = int.tryParse(texto) ?? 0;
+    await _executar(
+      MudarMinimo(n),
+      n == 0
+          ? 'qualquer império pode pedir para entrar.'
+          : 'só pede para entrar quem tem Domínio ${inteiro(n)} ou mais.',
+    );
   }
 }
 
@@ -735,12 +781,23 @@ class _MuralState extends State<_Mural> {
 }
 
 class _FolhaTexto extends StatefulWidget {
-  const _FolhaTexto({required this.titulo, required this.inicial, required this.limite, required this.botao});
+  const _FolhaTexto({
+    required this.titulo,
+    required this.inicial,
+    required this.limite,
+    required this.botao,
+    this.numero = false,
+    this.nota,
+  });
 
   final String titulo;
   final String inicial;
   final int limite;
   final String botao;
+
+  /// Só números (o Domínio mínimo).
+  final bool numero;
+  final String? nota;
 
   @override
   State<_FolhaTexto> createState() => _FolhaTextoState();
@@ -766,13 +823,16 @@ class _FolhaTextoState extends State<_FolhaTexto> {
           crossAxisAlignment: .stretch,
           children: [
             TituloTela(widget.titulo),
+            if (widget.nota case final nota?) ...[const SizedBox(height: 6), Text(nota, style: estiloNota)],
             const SizedBox(height: 10),
             TextField(
               key: const Key('texto_folha'),
               controller: _texto,
               maxLength: widget.limite,
-              minLines: 2,
-              maxLines: 5,
+              minLines: widget.numero ? 1 : 2,
+              maxLines: widget.numero ? 1 : 5,
+              keyboardType: widget.numero ? TextInputType.number : null,
+              inputFormatters: widget.numero ? [FilteringTextInputFormatter.digitsOnly] : null,
               decoration: const InputDecoration(border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
@@ -907,56 +967,67 @@ class _FolhaFundarState extends State<_FolhaFundar> {
   }
 }
 
-/// Folha "Convidar império": os impérios do round sem aliança (lista de /alvos).
+/// Folha "Convidar império": todos os impérios do round sem aliança, com busca pelo nome (decisão 50).
 class _FolhaConvidar extends StatefulWidget {
-  const _FolhaConvidar({required this.api, required this.convidados});
+  const _FolhaConvidar({required this.imperios});
 
-  final JogoApi api;
-  final Set<String> convidados;
+  final List<ImperioSemAlianca> imperios;
 
   @override
   State<_FolhaConvidar> createState() => _FolhaConvidarState();
 }
 
 class _FolhaConvidarState extends State<_FolhaConvidar> {
-  late final Future<ListaAlvos> _alvos = widget.api.alvos();
+  String _busca = '';
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: FutureBuilder<ListaAlvos>(
-      future: _alvos,
-      builder: (context, snap) {
-        final livres = [
-          for (final a in snap.data?.alvos ?? const <Alvo>[])
-            if (!a.treino && a.sigla == null && !widget.convidados.contains(a.id)) a,
-        ];
-        return ListView(
+  Widget build(BuildContext context) {
+    final busca = _busca.trim().toLowerCase();
+    final lista = [
+      for (final i in widget.imperios)
+        if (busca.isEmpty || i.nome.toLowerCase().contains(busca)) i,
+    ];
+    return Padding(
+      padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: ListView(
           shrinkWrap: true,
           padding: const .fromLTRB(20, 16, 20, 20),
           children: [
             const TituloTela('CONVIDAR IMPÉRIO'),
             const SizedBox(height: 6),
             const Text('Impérios do round que ainda não estão em uma aliança.', style: estiloNota),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('busca_convidar'),
+              onChanged: (v) => setState(() => _busca = v),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Buscar pelo nome',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
             const SizedBox(height: 12),
-            if (snap.data == null)
-              Text(snap.hasError ? 'Não foi possível carregar os impérios.' : 'Carregando…', style: estiloNota)
-            else if (livres.isEmpty)
-              const Text('Todos os impérios por perto já estão em alianças.', style: estiloNota),
-            for (final a in livres)
+            if (widget.imperios.isEmpty)
+              const Text('Todos os impérios do round já estão em alianças.', style: estiloNota)
+            else if (lista.isEmpty)
+              const Text('Nenhum império sem aliança com esse nome.', style: estiloNota),
+            for (final i in lista)
               Padding(
                 padding: const .only(bottom: 8),
                 child: BotaoAcao(
-                  key: Key('convidar_${a.id}'),
-                  titulo: 'Convidar ${a.nome}',
-                  detalhe: '${civilizacaoExibida(a.civilizacao)} · ${a.provincias} províncias',
-                  aoTocar: () => Navigator.pop(context, a),
+                  key: Key('convidar_${i.id}'),
+                  titulo: 'Convidar ${i.nome}',
+                  detalhe: '${civilizacaoExibida(i.civilizacao)} · ${i.provincias} províncias',
+                  aoTocar: () => Navigator.pop(context, i),
                 ),
               ),
           ],
-        );
-      },
-    ),
-  );
+        ),
+      ),
+    );
+  }
 }
 
 /// Subtítulo dentro de uma seção ("Recebidos", "Enviados").

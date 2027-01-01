@@ -52,7 +52,11 @@ class AliancaPublica {
     required this.sigla,
     required this.membros,
     required this.lider,
+    this.dominioMinimo = 0,
   });
+
+  /// Decisão 50: Domínio mínimo para pedir entrada (0 = aberta a todos).
+  final int dominioMinimo;
 
   final String id;
   final String nome;
@@ -66,6 +70,7 @@ class AliancaPublica {
     sigla: j['sigla'] as String,
     membros: _i(j['membros']),
     lider: j['lider'] as String?,
+    dominioMinimo: _i(j['dominioMinimo']),
   );
 }
 
@@ -227,12 +232,20 @@ class MinhaAlianca {
     required this.inimigos,
     required this.inimigoDe,
     required this.mural,
+    this.dominioMinimo = 0,
+    this.semAlianca = const [],
   });
 
   final String id;
   final String nome;
   final String sigla;
   final String descricao;
+
+  /// Decisão 50: Domínio mínimo para pedir entrada (0 = aberta a todos).
+  final int dominioMinimo;
+
+  /// Decisão 50: todos os impérios do round sem aliança (só para quem pode convidar).
+  final List<ImperioSemAlianca> semAlianca;
   final DateTime criadaEm;
   final Cargo cargo;
   final Set<PermissaoAlianca> permissoes;
@@ -261,6 +274,25 @@ class MinhaAlianca {
     inimigos: _lista(j['inimigos'], AliancaCurta.fromJson),
     inimigoDe: _lista(j['inimigoDe'], AliancaCurta.fromJson),
     mural: _lista(j['mural'], RecadoMural.fromJson),
+    dominioMinimo: _i(j['dominioMinimo']),
+    semAlianca: _lista(j['semAlianca'], ImperioSemAlianca.fromJson),
+  );
+}
+
+/// Um império do round que ainda não está em aliança (para convidar).
+class ImperioSemAlianca {
+  const ImperioSemAlianca({required this.id, required this.nome, required this.civilizacao, required this.provincias});
+
+  final String id;
+  final String nome;
+  final String civilizacao;
+  final int provincias;
+
+  factory ImperioSemAlianca.fromJson(Map<String, dynamic> j) => ImperioSemAlianca(
+    id: j['id'] as String,
+    nome: j['nome'] as String,
+    civilizacao: j['civilizacao'] as String,
+    provincias: _i(j['provincias']),
   );
 }
 
@@ -318,9 +350,13 @@ class PainelAlianca {
     required this.horasParaEntrar,
     required this.aliancas,
     required this.limites,
+    this.meuDominio,
   });
 
   final MinhaAlianca? alianca;
+
+  /// Sem aliança: o Domínio do império, para comparar com o mínimo de cada aliança (decisão 50).
+  final int? meuDominio;
 
   /// Sem aliança: convites recebidos e pedidos de entrada feitos.
   final List<ConviteDoImperio> convites;
@@ -343,6 +379,7 @@ class PainelAlianca {
     horasParaEntrar: _d(j['horasParaEntrar']),
     aliancas: _lista(j['aliancas'], AliancaPublica.fromJson),
     limites: LimitesAlianca.fromJson(j['limites'] as Map<String, dynamic>?),
+    meuDominio: (j['meuDominio'] as num?)?.toInt(),
   );
 }
 
@@ -392,6 +429,19 @@ class PedirEntrada extends PedidoAlianca {
 
   @override
   Map<String, Object?> get campos => {'alianca': alianca};
+}
+
+/// Decisão 50: o líder define o Domínio mínimo para pedir entrada (0 = aberta a todos).
+class MudarMinimo extends PedidoAlianca {
+  const MudarMinimo(this.dominio);
+
+  final int dominio;
+
+  @override
+  String get op => 'minimo';
+
+  @override
+  Map<String, Object?> get campos => {'dominio': dominio};
 }
 
 class ResponderConvite extends PedidoAlianca {

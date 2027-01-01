@@ -108,14 +108,14 @@ try {
     await exigir(u.id, p);
     agora = new Date(agora.getTime() + H);
   }
-  // o rival já tem as 50 infantarias que entram com o império
-  await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 20 });
+  // o rival já tem as 50 infantarias e os 10 espiões que entram com o império (os espiões vão até 3% da população)
+  await exigir(rival.id, { acao: "treinar", tipo: "espioes", n: 5 });
 
   agora = new Date(T0.getTime() + 4 * 24 * H + 9 * H); // dia 4: há desgaste e a proteção de início acabou
   // dispensar abre espaço no exército para a cavalaria (o limite vem da população)
   await exigir(u.id, { acao: "dispensar", tipo: "infantaria", n: 20 });
   await exigir(u.id, { acao: "treinar", tipo: "cavalaria", n: 15 });
-  await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 15 });
+  await exigir(u.id, { acao: "treinar", tipo: "espioes", n: 5 });
   await exigir(u.id, {
     acao: "predefinicao",
     posicao: 0,

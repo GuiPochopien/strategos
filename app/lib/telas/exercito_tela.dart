@@ -64,7 +64,8 @@ class ExercitoPainel extends StatelessWidget {
       children: [
         const TituloTela('EXÉRCITO'),
         Text(
-          '${qtd(m.soldados)} / ${qtd(m.limiteExercito)} soldados · ${qtd(espioes)} espiões',
+          '${qtd(m.soldados)} / ${qtd(m.limiteExercito)} soldados · '
+          '${qtd(espioes)}${m.limiteEspioes == null ? '' : ' / ${qtd(m.limiteEspioes!)}'} espiões',
           style: const TextStyle(fontSize: 13, color: Cores.textoSuave),
         ),
         const SizedBox(height: 16),
