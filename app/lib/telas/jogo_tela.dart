@@ -155,10 +155,8 @@ class _JogoTelaState extends State<JogoTela> {
         ),
         .construir => (c) => _frase(oQueConstrucaoFaz(c)),
         .demolir =>
-          (c) =>
-              'Você tem ${e.construcoes[c] ?? 0}. Cada uma devolve '
-              '${percentual(e.economia?.demolirDevolve ?? 0)} do custo '
-              '(${listaCusto(e.economia?.obras[c]?.devolve ?? const {}, separador: ', ')}) e libera a província.',
+          // o quanto devolve já está no quadro "Devolve" logo abaixo (checklist do reteste)
+          (c) => 'Você tem ${e.construcoes[c] ?? 0}. Cada uma demolida libera a província.',
         .dispensar => (
           t,
         ) => 'Você tem ${qtd(e.tropas[t] ?? 0)}. Saem na hora, sem custo, e param de gastar manutenção.',

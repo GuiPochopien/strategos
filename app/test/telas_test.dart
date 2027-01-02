@@ -135,7 +135,7 @@ void main() {
     final quadro = find.byType(CartaoTerreno);
     expect(find.descendant(of: quadro, matching: find.text('Terreno')), findsOneWidget);
     expect(find.descendant(of: quadro, matching: find.text(nomeClima(clima.hoje))), findsOneWidget);
-    expect(find.descendant(of: quadro, matching: find.textContaining('Muda em')), findsOneWidget);
+    expect(find.descendant(of: quadro, matching: find.textContaining('Troca em')), findsOneWidget);
     await tester.tap(quadro);
     await tester.pumpAndSettle();
     for (final nome in clima.efeitos.keys) {
@@ -155,12 +155,14 @@ void main() {
     expect(find.text(inteiro(primeiro.valor)), findsWidgets);
     expect(find.text('${r.dominio.voce!.nomeComSigla} (você)'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('ranking_estratego'))); // a faixa rola para o lado
     await tester.tap(find.byKey(const Key('ranking_estratego')));
     await tester.pumpAndSettle();
     expect(find.text(inteiro(r.estratego.lista.first.valor)), findsWidgets);
     expect(find.textContaining('ELO das batalhas'), findsOneWidget);
 
     // alianças: soma do Domínio dos membros, a própria em destaque
+    await tester.ensureVisible(find.byKey(const Key('ranking_alianca'))); // a faixa rola para o lado
     await tester.tap(find.byKey(const Key('ranking_alianca')));
     await tester.pumpAndSettle();
     final legiao = r.aliancas.lista.firstWhere((a) => a.propria);
@@ -168,6 +170,7 @@ void main() {
     expect(find.text(inteiro(legiao.valor)), findsWidgets);
 
     // de batalha: sem os impérios de treino
+    await tester.ensureVisible(find.byKey(const Key('ranking_defesas'))); // a faixa rola para o lado
     await tester.tap(find.byKey(const Key('ranking_defesas')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Batalhas contra impérios de treino não contam'), findsOneWidget);
@@ -467,7 +470,7 @@ void main() {
     expect(api.pedidosEstratagema.last, {'rota': 'acao', 'acao': 'estratagema', 'tipo': 'fortificar'});
   });
 
-  testWidgets('demolir sem nenhuma construção avisa em vez de quebrar a tela', (tester) async {
+  testWidgets('demolir sem nenhuma construção fica apagado, com o motivo', (tester) async {
     await abrirLogado(
       tester,
       ajustarEstado: (e) {
@@ -479,6 +482,7 @@ void main() {
     await tester.tap(find.text('Demolir'));
     await esperar(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('Falta construção: você ainda não tem nada para demolir.'), findsOneWidget);
+    expect(find.text('Nada para demolir'), findsOneWidget);
+    expect(find.text('DEMOLIR'), findsNothing); // a folha não abriu
   });
 }

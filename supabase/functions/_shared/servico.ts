@@ -16,6 +16,7 @@ import {
   type Contexto,
   criarImperio,
   custoConstruir as custoConstruirProxima,
+  custoDoPedido,
   custoExercicio,
   custoExplorar,
   custoExplorarNovo,
@@ -45,6 +46,7 @@ import {
   producaoDetalhada,
   provinciasLivres,
   provinciasParaExplorar,
+  type Recursos,
   type Resultado,
   saldoPorTurno,
   soldados,
@@ -436,7 +438,9 @@ export async function obterEstado(sql: Sql, jogadorId: string, agora: Date) {
 
 export type RespostaAcao =
   & { confirmada: boolean; pedido: Pedido | null }
-  & (Resultado | { ok: false; motivo: "pedido_invalido"; mensagem: string; maximoPossivel: 0 });
+  & (Resultado | { ok: false; motivo: "pedido_invalido"; mensagem: string; maximoPossivel: 0 })
+  // recusa por falta de turnos ou de recursos: quanto o pedido inteiro custaria (checklist do reteste)
+  & { custoPedido?: { turnos: number; recursos: Recursos } | null };
 
 /**
  * Prévia (`confirmar = false`) ou execução (`confirmar = true`) de uma ação em lote.
@@ -464,6 +468,11 @@ export async function acaoEmLote(
     try {
       pedido = lerPedidoAcao(corpo);
       resultado = { confirmada: confirmar, pedido, ...executarLote(config, estado, ctx, pedido) };
+      if (
+        !resultado.ok && (resultado.motivo === "turnos_insuficientes" || resultado.motivo.endsWith("_insuficiente"))
+      ) {
+        resultado.custoPedido = custoDoPedido(config, estado, ctx, pedido);
+      }
     } catch (e) {
       if (!(e instanceof ErroServico) || e.codigo !== "pedido_invalido") throw e;
       resultado = {

@@ -5,6 +5,7 @@ import 'package:strategos/telas/ausencia_folha.dart';
 import 'package:strategos/telas/combate_textos.dart';
 import 'package:strategos/telas/terreno_do_dia.dart';
 import 'package:strategos/telas/noticias_tela.dart';
+import 'package:strategos/telas/painel_acao.dart';
 import 'package:strategos/telas/tutorial_cartao.dart';
 
 import 'apoio.dart';
@@ -20,7 +21,7 @@ void main() {
     );
     // 10 de cavalaria em 70: faltam n com (10 + n) / (70 + n) >= 0,6 → n = 80
     expect(retirada.falta({'cavalaria': 10, 'infantaria': 60}), {'cavalaria': 80});
-    expect(faltaParaFormacao(retirada, {'cavalaria': 10, 'infantaria': 60}), '8.000 de cavalaria');
+    expect(faltaParaFormacao(retirada, {'cavalaria': 10, 'infantaria': 60}), '8.000 de cavalaria (60%)');
     expect(retirada.falta({'cavalaria': 90, 'infantaria': 60}), isEmpty);
     expect(avisoFormacao(retirada, {'cavalaria': 90, 'infantaria': 60}), isNull);
     // a Muralha hoplita pede infantaria e lanceiros somados (condição de grupo do config)
@@ -33,7 +34,7 @@ void main() {
     expect(hoplita.falta({'infantaria': 30, 'lanceiros': 10, 'arqueiros': 60}), {'infantaria_lanceiros': 100});
     expect(
       avisoFormacao(hoplita, {'infantaria': 30, 'lanceiros': 10, 'arqueiros': 60}),
-      'Atenção: inclua mais 10.000 de infantaria ou lanceiros para ter o bônus da Muralha hoplita.',
+      'Atenção: inclua mais 10.000 de infantaria ou lanceiros (70%) para ter o bônus da Muralha hoplita.',
     );
     // os espiões não contam
     expect(hoplita.falta({'infantaria': 70, 'arqueiros': 30, 'espioes': 500}), isEmpty);
@@ -429,5 +430,31 @@ void main() {
     expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 1, 20)), const Duration(hours: 14));
     expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 3, 9, 30)), const Duration(minutes: 30));
     expect(ateMudarTerreno(inicio, DateTime.utc(2026, 12, 3, 10)), const Duration(hours: 24));
+  });
+
+  test('recusa por falta de turnos ou de recursos diz o custo do pedido (checklist do reteste)', () {
+    final r = ResultadoAcao.fromJson({
+      'ok': false,
+      'motivo': 'turnos_insuficientes',
+      'mensagem': 'faltam turnos',
+      'maximoPossivel': 2,
+      'custoPedido': {
+        'turnos': 12,
+        'recursos': {'ouro': 30, 'comida': 0, 'pedra': 5, 'ferro': 0},
+      },
+    }) as AcaoRecusada;
+    expect(r.custoTurnos, 12);
+    expect(
+      textoRecusa(r.motivo, r.mensagem, turnos: 8, custoTurnos: r.custoTurnos).$2,
+      'Faltam turnos. Custa 12, você tem 8.',
+    );
+    expect(
+      textoRecusa('ouro_insuficiente', '', recursos: {'ouro': 10}, custoRecursos: r.custoRecursos).$2,
+      'Falta ouro. Custa 3.000, você tem 1.000.',
+    );
+    // servidor antigo, sem o custo: como antes
+    expect(textoRecusa('turnos_insuficientes', '', turnos: 8).$2, 'Faltam turnos. Você tem 8.');
+    expect(textoTrocaTerreno(const Duration(hours: 5, minutes: 40)), 'Troca em 5 h');
+    expect(textoTrocaTerreno(const Duration(minutes: 40)), 'Troca em menos de 1 h');
   });
 }

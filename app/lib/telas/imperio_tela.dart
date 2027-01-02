@@ -54,7 +54,6 @@ class ImperioPainel extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = estado;
     final comidaPorTurno = e.producaoPorTurno['comida'] ?? 0;
-    final protegido = e.protegidoAte.isAfter(DateTime.now());
     final guia = GuiaControlador.of(context);
     bool guiaAcao(TipoAcao t) => guia?.guiaAcao(t) ?? false;
     return RefreshIndicator(
@@ -159,7 +158,10 @@ class ImperioPainel extends StatelessWidget {
           ],
           // economia pelo relógio: avisa quando um recurso vai acabar e quando o armazém já encheu
           if (e.economia case final ec?)
-            for (final a in ec.avisos.where((a) => a.acaba || a.msAte <= 0).take(3)) ...[
+            for (final a
+                in ec.avisos
+                    .where((a) => (a.acaba && a.falta < _avisoAcaba) || (!a.acaba && a.msAte <= 0))
+                    .take(3)) ...[
               const SizedBox(height: 12),
               Aviso(
                 titulo: a.acaba ? '${rotuloRecurso(a.recurso)} acabando' : 'Armazém cheio',
@@ -195,10 +197,6 @@ class ImperioPainel extends StatelessWidget {
                   'até ${dataHora(ate)}. Mais espiões dificultam novas sabotagens.',
             ),
           ],
-          if (protegido) ...[
-            const SizedBox(height: 16),
-            Aviso(titulo: 'Proteção de novato', texto: 'Ninguém pode atacar você até ${dataHora(e.protegidoAte)}.'),
-          ],
           const SizedBox(height: 16),
           const Text('Ações', style: estiloTitulo),
           const SizedBox(height: 8),
@@ -222,7 +220,11 @@ class ImperioPainel extends StatelessWidget {
                 texto: 'Toque em Construir.',
                 child: BotaoAcao(titulo: 'Construir', aoTocar: () => abrirAcao(.construir)),
               ),
-              if (e.relogio) BotaoAcao(titulo: 'Demolir', aoTocar: () => abrirAcao(.demolir)),
+              // sem construções o botão fica apagado, com o motivo, em vez de abrir e avisar (checklist do reteste)
+              if (e.relogio)
+                e.tiposConstrucao.any((t) => (e.construcoes[t] ?? 0) > 0)
+                    ? BotaoAcao(titulo: 'Demolir', aoTocar: () => abrirAcao(.demolir))
+                    : const BotaoAcao(titulo: 'Demolir', detalhe: 'Nada para demolir'),
               BotaoAcao(titulo: 'Exército', aoTocar: () => abrirAba(.exercito)),
               BotaoAcao(titulo: 'Atacar', aoTocar: () => abrirAba(.atacar)),
               BotaoAcao(
@@ -379,6 +381,9 @@ class _AvisoDesgasteState extends State<_AvisoDesgaste> {
     );
   }
 }
+
+/// Aviso de recurso acabando só quando falta pouco (checklist do reteste: menos de 4 horas).
+const _avisoAcaba = Duration(hours: 4);
 
 /// População e trabalho num quadro só: quantos trabalham, quantos estão no exército, quantos sobram e, se faltar
 /// gente para as construções, quanto elas produzem.

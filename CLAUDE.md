@@ -449,6 +449,21 @@ comparam com o simulador e os antigos usam o config sem eles (`jsonModoAntigo()`
       atacado nas últimas 6 h continuam.
     - Ataques sofridos por dia: 5 (`combate_novo.limite_ataques_sofridos_por_dia`, era 1; a rever no balanceamento).
 
+51. Etapa 7 do reteste (checklist na planilha do dono, 02/01/2027):
+    - O aviso "Proteção de novato" sai do Império (a faixa do topo já mostra).
+    - Terreno: "Um terreno por dia, igual para todos os impérios. Troca em N h." e o quadro diz "Troca em N h"
+      (`textoTrocaTerreno`).
+    - Aviso de recurso acabando só quando faltam menos de 4 horas (`_avisoAcaba`, a reavaliar no teste).
+    - Folha dos Turnos: "Treinar: 1 a cada 500 soldados. Fica mais caro conforme o exército cresce".
+    - Recusa por falta de turnos ou de recursos diz o custo do pedido inteiro ("Faltam turnos. Custa 12, você tem 8.";
+      "Falta ouro. Custa 3.000, você tem 1.000."): a prévia e a ação mandam `custoPedido {turnos, recursos}` (regras
+      `custoDoPedido`, o mesmo pedido com turnos e recursos à vontade).
+    - Demolir: o texto de ajuda não repete o quanto devolve (o quadro "Devolve" mostra); sem construções, o botão fica
+      apagado com "Nada para demolir".
+    - Composições: a falta diz a parte que a formação pede ("Faltam 1.500 de cavalaria (30%) para ativar").
+    - Ranking: os chips numa linha só que rola para o lado.
+    - Presentes da entrada: ficam para o tutorial, refeito no fim do projeto. Contraespionagem fica na aba Atacar.
+
 Também explicitados no config: `moral.minimo/maximo` e a penalidade da China como
 `producao_inicial: { fator, horas }`.
 
@@ -619,7 +634,7 @@ Também explicitados no config: `moral.minimo/maximo` e a penalidade da China co
   novo. Pacote C (chat, avisos no celular, prêmios, guerra de 120 dias, capítulos) fica para depois do reteste.
   A decidir com o dono: o título de Inimigos Abatidos, se as mortes entram no título principal da guerra e se o império
   continua entre os capítulos.
-- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 6 feitas (decisões 45 a 50). O tutorial será
+- Reteste em etapas (o dono apresenta, aprova e só então se corrige): Etapas 1 a 7 feitas (decisões 45 a 51). O tutorial será
   repensado depois.
 - Publicação preparada (PUBLICAR.md): as regras vão para o deploy pela cópia em `_shared/regras/`
   (o deploy só empacota `supabase/functions`); `criar_round` com opções de teste acelerado; a chave publicável

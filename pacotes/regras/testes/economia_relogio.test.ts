@@ -11,7 +11,7 @@ import {
   tetoArmazem,
   turnoRelogio,
 } from "../src/economia_relogio.ts";
-import { executarLote, limiteEspioes, limiteExercito, turnosTreino } from "../src/acoes.ts";
+import { custoDoPedido, executarLote, limiteEspioes, limiteExercito, turnosTreino } from "../src/acoes.ts";
 import { RECURSOS } from "../src/config.ts";
 import { pib } from "../src/ranking.ts";
 
@@ -224,4 +224,26 @@ Deno.test("PIB: o saldo líquido de um turno em valor de ouro (manutenção desc
     pib(config, e) === esperado && contaDoTurno(config, e, { ...ctx, sabotado: true }).saldo.ouro < saldo.ouro,
     true,
   );
+});
+
+Deno.test("custoDoPedido: o custo do pedido inteiro, para a recusa dizer quanto custa (checklist do reteste)", () => {
+  const e = { ...imperio(50, 5000, { casa: 5 }), turnos: 2 };
+  const pedido = { acao: "construir" as const, tipo: "mina", n: 5 };
+  const recusa = executarLote(config, e, ctx, pedido);
+  assert(!recusa.ok && recusa.motivo === "turnos_insuficientes");
+  const c = custoDoPedido(config, e, ctx, pedido);
+  assert(c !== null);
+  // com turnos à vontade, o mesmo pedido gasta o que a recusa vai mostrar
+  const farto = executarLote(
+    config,
+    { ...e, turnos: 100, recursos: { ouro: 1e9, comida: 1e9, pedra: 1e9, ferro: 1e9 } },
+    ctx,
+    pedido,
+  );
+  assert(farto.ok);
+  assertEquals(c.turnos, farto.turnosGastos);
+  assertEquals(c.recursos, farto.custo);
+  // recusa por outro motivo (sem província livre) não tem custo
+  const cheio = { ...e, provincias: 5, provinciasMax: 5 };
+  assertEquals(custoDoPedido(config, cheio, ctx, pedido), null);
 });

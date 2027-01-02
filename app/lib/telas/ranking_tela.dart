@@ -117,26 +117,29 @@ class _RankingPainelState extends State<RankingPainel> {
                 style: const TextStyle(fontSize: 12, color: Cores.textoSuave),
               ),
               const SizedBox(height: 14),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final t in TipoRanking.values)
-                    ChoiceChip(
-                      key: Key('ranking_${t.name}'),
-                      label: Text(t.rotulo),
-                      selected: t == _tipo,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _tipo = t),
-                      selectedColor: Cores.carmim,
-                      backgroundColor: Cores.cartao,
-                      side: BorderSide(color: t == _tipo ? Cores.carmim : Cores.borda),
-                      labelStyle: TextStyle(
-                        color: t == _tipo ? Cores.textoClaro : Cores.textoMedio,
-                        fontWeight: t == _tipo ? .w700 : .w500,
+              // uma linha só, que rola para o lado (checklist do reteste: a grade 3 + 3 + 2 ficava desarrumada)
+              SingleChildScrollView(
+                scrollDirection: .horizontal,
+                child: Row(
+                  spacing: 6,
+                  children: [
+                    for (final t in TipoRanking.values)
+                      ChoiceChip(
+                        key: Key('ranking_${t.name}'),
+                        label: Text(t.rotulo),
+                        selected: t == _tipo,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _tipo = t),
+                        selectedColor: Cores.carmim,
+                        backgroundColor: Cores.cartao,
+                        side: BorderSide(color: t == _tipo ? Cores.carmim : Cores.borda),
+                        labelStyle: TextStyle(
+                          color: t == _tipo ? Cores.textoClaro : Cores.textoMedio,
+                          fontWeight: t == _tipo ? .w700 : .w500,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               Text(

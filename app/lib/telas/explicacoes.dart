@@ -130,7 +130,7 @@ String _porUnidade(String acao, Energia en) => switch (acao) {
   'explorar' => ' por província',
   'reforcar_muralha' => ' por nível',
   'treinar' when en.treinoPorTurno != null && en.treinoCrescimento != null =>
-    ' a cada ${qtd(en.treinoPorTurno!)} soldados, +1 a cada ${qtd(en.treinoCrescimento!)} no exército',
+    ' a cada ${qtd(en.treinoPorTurno!)} soldados. Fica mais caro conforme o exército cresce',
   'treinar' when en.treinoPorTurno != null => ' a cada ${qtd(en.treinoPorTurno!)} soldados',
   _ => '',
 };

@@ -37,13 +37,17 @@ String detalheFormacao(Formacao f) => [
 ].join(' · ');
 
 /// "pede 60% de infantaria" (vazio se a formação não pede nada).
-/// Quanto falta para a formação [f] dar o bônus com estas tropas (decisão 48): "1.500 de cavalaria",
+/// Quanto falta para a formação [f] dar o bônus com estas tropas (decisão 48): "1.500 de cavalaria (30%)",
 /// "800 de infantaria ou lanceiros". Null se as tropas já atendem.
 String? faltaParaFormacao(Formacao f, Map<String, int> tropas) {
   final faltas = f.falta(tropas);
   if (faltas.isEmpty) return null;
+  // a parte que a formação pede daquela tropa, entre parênteses (checklist do reteste): "1.500 de cavalaria (30%)"
+  final pede = {for (final (tipos, p) in f.condicoes) tipos.join('_'): p};
   return [
-    for (final MapEntry(:key, :value) in faltas.entries) '${qtd(value)} de ${key.split('_').map(rotulo).join(' ou ')}',
+    for (final MapEntry(:key, :value) in faltas.entries)
+      '${qtd(value)} de ${key.split('_').map(rotulo).join(' ou ')}'
+          '${pede[key] == null ? '' : ' (${percentual(pede[key]!)})'}',
   ].join(' e ');
 }
 

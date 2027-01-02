@@ -255,7 +255,7 @@ export function custoTreino(config: Config, e: EstadoImperio, tipo: string): Rec
 /** Quantas unidades cabem num lote de turnos de treino. */
 export function treinoPorLote(config: Config, e: EstadoImperio): number {
   // economia pelo relógio: o lote é `energia.treino_por_turno` (sem ele, treinar não tem lote)
-  if (config.economiaRelogio) return config.energia?.treinoPorTurno ?? Number.MAX_SAFE_INTEGER;
+  if (config.economiaRelogio) return config.energia?.treinoPorTurno ?? 1e12;
   return Math.max(1, e.populacao * config.treino.maxFracaoPopulacaoPorTurno);
 }
 
@@ -308,6 +308,24 @@ function validarPedido(config: Config, pedido: Pedido): string | null {
     return `tropa desconhecida: ${pedido.tipo}`;
   }
   return null;
+}
+
+/**
+ * Quanto o pedido inteiro custaria (turnos e recursos), sem olhar o que o império tem: para a recusa por falta de
+ * turnos ou de recursos dizer o custo junto com o que falta (checklist do reteste). null se o pedido seria recusado
+ * por outro motivo mesmo com turnos e recursos à vontade.
+ */
+export function custoDoPedido(
+  config: Config,
+  estado: EstadoImperio,
+  ctx: Contexto,
+  pedido: Pedido,
+): { turnos: number; recursos: Recursos } | null {
+  const farto = clonar(estado);
+  farto.turnos = 1e12;
+  for (const rec of RECURSOS) farto.recursos[rec] = 1e12;
+  const r = executarLote(config, farto, ctx, pedido);
+  return r.ok ? { turnos: r.turnosGastos, recursos: r.custo } : null;
 }
 
 export function executarLote(config: Config, estado: EstadoImperio, ctx: Contexto, pedido: Pedido): Resultado {

@@ -45,6 +45,12 @@ Duration ateMudarTerreno(DateTime inicioRound, DateTime agora) {
   return dia * (passado.inMinutes ~/ dia.inMinutes + 1) - passado;
 }
 
+/// "Troca em 5 h" / "Troca em menos de 1 h": a contagem para o próximo terreno.
+String textoTrocaTerreno(Duration falta) {
+  final horas = falta.inHours;
+  return horas < 1 ? 'Troca em menos de 1 h' : 'Troca em $horas h';
+}
+
 /// Quadro pequeno da aba Império (Terreno e Impostos lado a lado): rótulo, valor grande, uma linha de efeito
 /// e uma nota curta. O toque abre a folha com os detalhes.
 class QuadroSituacao extends StatelessWidget {
@@ -127,14 +133,14 @@ class CartaoTerreno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final efeitos = textosClima(clima.efeito(clima.hoje));
-    final horas = ateMudarTerreno(inicioRound, agora ?? DateTime.now()).inHours;
+    final troca = textoTrocaTerreno(ateMudarTerreno(inicioRound, agora ?? DateTime.now()));
     return QuadroSituacao(
       rotulo: 'Terreno',
       icone: _icone(clima.hoje),
       valor: nomeClima(clima.hoje),
       efeito: efeitos.isEmpty ? 'Sem efeito' : efeitos.join(' · '),
-      nota: horas < 1 ? 'Muda em menos de 1 hora' : 'Muda em $horas ${horas == 1 ? 'hora' : 'horas'}',
-      aoTocar: () => mostrarClima(context, clima),
+      nota: troca,
+      aoTocar: () => mostrarClima(context, clima, inicioRound: inicioRound),
       semantica: 'Terreno: ${nomeClima(clima.hoje)}. Toque para ver os quatro terrenos.',
     );
   }
@@ -170,36 +176,38 @@ class CartaoImposto extends StatelessWidget {
 }
 
 /// Folha do clima: o que é, o de hoje e todos os climas possíveis (o de amanhã é surpresa).
-Future<void> mostrarClima(BuildContext context, ClimaDoDia clima) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  backgroundColor: Cores.fundo,
-  shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
-  builder: (_) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const .fromLTRB(20, 16, 20, 20),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        mainAxisSize: .min,
-        children: [
-          const TituloTela('TERRENO'),
-          const SizedBox(height: 8),
-          const Text(
-            'Muda todo dia e vale para todos. O de amanhã é surpresa.',
-            style: TextStyle(fontSize: 14, height: 1.4),
+Future<void> mostrarClima(BuildContext context, ClimaDoDia clima, {required DateTime inicioRound}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Cores.fundo,
+      shape: const RoundedRectangleBorder(borderRadius: .vertical(top: .circular(16))),
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const .fromLTRB(20, 16, 20, 20),
+          child: Column(
+            crossAxisAlignment: .stretch,
+            mainAxisSize: .min,
+            children: [
+              const TituloTela('TERRENO'),
+              const SizedBox(height: 8),
+              Text(
+                'Um terreno por dia, igual para todos os impérios. '
+                '${textoTrocaTerreno(ateMudarTerreno(inicioRound, DateTime.now()))}.',
+                style: const TextStyle(fontSize: 14, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              for (final nome in clima.efeitos.keys)
+                _LinhaClima(
+                  nome: nome,
+                  efeitos: textosClima(clima.efeito(nome)),
+                  etiqueta: nome == clima.hoje ? 'Hoje' : null,
+                ),
+            ],
           ),
-          const SizedBox(height: 12),
-          for (final nome in clima.efeitos.keys)
-            _LinhaClima(
-              nome: nome,
-              efeitos: textosClima(clima.efeito(nome)),
-              etiqueta: nome == clima.hoje ? 'Hoje' : null,
-            ),
-        ],
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 class _LinhaClima extends StatelessWidget {
   const _LinhaClima({required this.nome, required this.efeitos, this.etiqueta});

@@ -271,6 +271,8 @@ Deno.test("servidor do jogo (função jogo)", async (t) => {
       const [s, b] = await acao;
       assertEquals([s, b.ok, b.motivo, b.maximoPossivel], [200, false, "turnos_insuficientes", 5]);
       assertEquals((await linhaImperio(bia)).turnos, 5);
+      // a recusa diz quanto o pedido inteiro custaria (checklist do reteste): 30 turnos de governar
+      assertEquals(b.custoPedido.turnos, 30);
     });
 
     await t.step("governar grava a produção calculada pelas regras", async () => {

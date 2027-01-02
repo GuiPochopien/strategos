@@ -543,7 +543,14 @@ class MensagemRecusa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (tipo, texto) = textoRecusa(recusa.motivo, recusa.mensagem, recursos: recursos, turnos: turnos);
+    final (tipo, texto) = textoRecusa(
+      recusa.motivo,
+      recusa.mensagem,
+      recursos: recursos,
+      turnos: turnos,
+      custoTurnos: recusa.custoTurnos,
+      custoRecursos: recusa.custoRecursos,
+    );
     return Mensagem(tipo, texto);
   }
 }
@@ -554,12 +561,24 @@ class MensagemRecusa extends StatelessWidget {
   String mensagem, {
   Map<String, int> recursos = const {},
   int turnos = 0,
+  int? custoTurnos,
+  Map<String, double> custoRecursos = const {},
 }) {
   if (motivo.endsWith('_insuficiente') && motivo != 'turnos_insuficientes') {
     final r = motivo.replaceFirst('_insuficiente', '');
-    return (.falta, 'Falta $r. Você tem ${qtd(recursos[r] ?? 0)}.');
+    final custo = custoRecursos[r];
+    return (
+      .falta,
+      custo == null
+          ? 'Falta $r. Você tem ${qtd(recursos[r] ?? 0)}.'
+          : 'Falta $r. Custa ${qtd(custo)}, você tem ${qtd(recursos[r] ?? 0)}.',
+    );
   }
   return switch (motivo) {
+    'turnos_insuficientes' when custoTurnos != null => (
+      .falta,
+      'Faltam turnos. Custa ${inteiro(custoTurnos)}, você tem ${inteiro(turnos)}.',
+    ),
     'turnos_insuficientes' => (.falta, 'Faltam turnos. Você tem ${inteiro(turnos)}.'),
     'sem_provincia_livre' => (.falta, 'Falta província livre. Explore para ganhar mais.'),
     'limite_exercito' => (.falta, 'Falta população: o exército chegou ao limite.'),

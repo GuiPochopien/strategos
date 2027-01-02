@@ -805,6 +805,11 @@ sealed class ResultadoAcao {
           motivo: j['motivo'] as String,
           mensagem: j['mensagem'] as String,
           maximoPossivel: (j['maximoPossivel'] as num).toInt(),
+          custoTurnos: ((j['custoPedido'] as Map<String, dynamic>?)?['turnos'] as num?)?.toInt(),
+          custoRecursos: switch ((j['custoPedido'] as Map<String, dynamic>?)?['recursos']) {
+            final Map<String, dynamic> m => _mapaNumeros(m),
+            _ => const {},
+          },
         );
 }
 
@@ -831,11 +836,21 @@ class AcaoAceita extends ResultadoAcao {
 }
 
 class AcaoRecusada extends ResultadoAcao {
-  const AcaoRecusada({required this.motivo, required this.mensagem, required this.maximoPossivel});
+  const AcaoRecusada({
+    required this.motivo,
+    required this.mensagem,
+    required this.maximoPossivel,
+    this.custoTurnos,
+    this.custoRecursos = const {},
+  });
 
   final String motivo;
   final String mensagem;
 
   /// Quantos passos do lote caberiam (0 se nem o primeiro).
   final int maximoPossivel;
+
+  /// Quanto o pedido inteiro custaria, quando a recusa é por falta de turnos ou de recursos (null: o servidor não mandou).
+  final int? custoTurnos;
+  final Map<String, double> custoRecursos;
 }
